@@ -1,0 +1,153 @@
+// Penarik data Accurate -> Supabase. Dipanggil terjadwal (pg_cron) atau oleh admin.
+// job=list   : daftar faktur tahun berjalan -> antrian (bertahap per halaman)
+// job=detail : rincian faktur di antrian -> sales_lines (sedikit-sedikit, hemat CPU)
+// job=items  : master barang + stok -> items (bertahap)
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { acc, isoDate } from "./accurate.ts";
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-key",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const YEAR = new Date().getFullYear();
+const PAGE = 100;
+const DETAIL_MAX = 12; // faktur per panggilan (batas CPU paket gratis)
+const BUDGET_MS = 45_000;
+
+async function getState(key: string) {
+  const { data } = await db.from("sync_state").select("value").eq("key", key).maybeSingle();
+  return data?.value ?? null;
+}
+async function setState(key: string, value: unknown) {
+  await db.from("sync_state").upsert({ key, value, updated_at: new Date().toISOString() });
+}
+async function log(job: string, ok: boolean, note: string) {
+  await db.from("sync_log").insert({ job, ok, note: note.slice(0, 500) });
+}
+
+async function jobList(t0: number) {
+  let st = (await getState("list")) ?? { page: 1, round: 0 };
+  let pages = 0, changed = 0;
+  while (Date.now() - t0 < BUDGET_MS) {
+    const r = await acc("sales-invoice/list.do", {
+      fields: "id,number,transDate,optLock", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
+      "filter.transDate.op": "BETWEEN", "filter.transDate.val[0]": `01/01/${YEAR}`, "filter.transDate.val[1]": `31/12/${YEAR}`,
+    });
+    // deno-lint-ignore no-explicit-any
+    const list = (r.d ?? []).map((x: any) => ({ id: x.id, number: x.number, trans_date: isoDate(x.transDate), opt_lock: x.optLock ?? null }))
+      // deno-lint-ignore no-explicit-any
+      .filter((x: any) => x.trans_date && x.trans_date.startsWith(String(YEAR)));
+    if (list.length) {
+      // deno-lint-ignore no-explicit-any
+      const { data: old } = await db.from("invoice_queue").select("id,opt_lock").in("id", list.map((x: any) => x.id));
+      // deno-lint-ignore no-explicit-any
+      const m = new Map((old ?? []).map((o: any) => [o.id, o.opt_lock]));
+      // deno-lint-ignore no-explicit-any
+      const up = list.filter((x: any) => !m.has(x.id) || (x.opt_lock !== null && m.get(x.id) !== x.opt_lock))
+        // deno-lint-ignore no-explicit-any
+        .map((x: any) => ({ ...x, status: "pending", seen_at: new Date().toISOString() }));
+      if (up.length) { await db.from("invoice_queue").upsert(up); changed += up.length; }
+    }
+    pages++;
+    if (st.page >= (r.sp?.pageCount ?? st.page) || !(r.d ?? []).length) {
+      st = { page: 1, round: (st.round ?? 0) + 1, lastFull: new Date().toISOString(), total: r.sp?.rowCount };
+      break;
+    }
+    st.page++;
+  }
+  await setState("list", st);
+  return { pages, changed, next: st };
+}
+
+async function jobDetail(t0: number) {
+  let done = 0, failed = 0, lines = 0;
+  const { data: q } = await db.from("invoice_queue").select("id").eq("status", "pending").order("trans_date").limit(DETAIL_MAX);
+  for (const { id } of q ?? []) {
+    if (Date.now() - t0 > BUDGET_MS) break;
+    try {
+      const d = (await acc("sales-invoice/detail.do", { id })).d;
+      const date = isoDate(d.transDate);
+      // deno-lint-ignore no-explicit-any
+      const rows = (d.detailItem ?? []).map((x: any, i: number) => ({
+        accurate_invoice_id: id, invoice_no: d.number, line_no: x.seq ?? i, trans_date: date,
+        customer: d.customer?.name ?? null, city: d.customer?.shipAddress?.city ?? null,
+        salesman: x.salesmanName || d.masterSalesmanName || d.customer?.salesman?.name || null,
+        item_no: x.item?.no != null ? String(x.item.no) : null, item_name: x.item?.name ?? x.detailName ?? null,
+        qty: Number(x.quantity ?? 0) * Number(x.unitRatio ?? 1),
+        amount: Number(x.salesAmount ?? x.totalPrice ?? 0), total_price: x.totalPrice ?? null, dpp_amount: x.dppAmount ?? null,
+        unit_price: x.unitPrice ?? null, warehouse: x.warehouse?.name ?? null, synced_at: new Date().toISOString(),
+      }));
+      await db.from("sales_lines").delete().eq("invoice_no", d.number);
+      if (rows.length) {
+        const { error } = await db.from("sales_lines").insert(rows);
+        if (error) throw new Error(error.message);
+      }
+      await db.from("invoice_queue").update({ status: "done", error: null, done_at: new Date().toISOString() }).eq("id", id);
+      done++; lines += rows.length;
+    } catch (e) {
+      failed++;
+      await db.from("invoice_queue").update({ status: "error", error: String((e as Error).message).slice(0, 300) }).eq("id", id);
+    }
+  }
+  return { done, failed, lines };
+}
+
+async function jobItems(t0: number) {
+  let st = (await getState("items")) ?? { phase: "items", page: 1 };
+  let pages = 0;
+  while (Date.now() - t0 < BUDGET_MS) {
+    if (st.phase === "items") {
+      const r = await acc("item/list.do", { fields: "id,no,name,itemType,itemCategory", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc" });
+      // deno-lint-ignore no-explicit-any
+      const rows = (r.d ?? []).map((x: any) => ({ no: String(x.no), accurate_id: x.id, name: x.name, item_type: x.itemType, category: x.itemCategory?.name ?? null, synced_at: new Date().toISOString() }));
+      if (rows.length) await db.from("items").upsert(rows);
+      pages++;
+      if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) st = { phase: "stock", page: 1 };
+      else st.page++;
+    } else {
+      const r = await acc("item/list-stock.do", { "sp.page": st.page, "sp.pageSize": PAGE });
+      // deno-lint-ignore no-explicit-any
+      const rows = (r.d ?? []).map((x: any) => ({ no: String(x.no), accurate_id: x.id, name: x.name, quantity: x.quantity, synced_at: new Date().toISOString() }));
+      if (rows.length) await db.from("items").upsert(rows);
+      pages++;
+      if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) { st = { phase: "items", page: 1, lastFull: new Date().toISOString() }; break; }
+      st.page++;
+    }
+  }
+  await setState("items", st);
+  return { pages, next: st };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const t0 = Date.now();
+  // izin: kunci terjadwal, atau user admin
+  const key = req.headers.get("x-cron-key");
+  let allowed = false;
+  if (key) { const { data } = await db.rpc("check_cron_key", { k: key }); allowed = data === true; }
+  if (!allowed) {
+    const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+    const { data: u } = await db.auth.getUser(jwt);
+    if (u?.user) {
+      const { data: p } = await db.from("profiles").select("role").eq("id", u.user.id).single();
+      allowed = p?.role === "admin";
+    }
+  }
+  if (!allowed) return out({ error: "Tidak diizinkan" }, 403);
+  // deno-lint-ignore no-explicit-any
+  let body: any = {};
+  try { body = await req.json(); } catch (_) { /* */ }
+  const job = body.job ?? "detail";
+  try {
+    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : await jobDetail(t0);
+    if (job !== "detail" || res.done || res.failed) await log(job, true, JSON.stringify(res));
+    return out({ ok: true, job, ...res });
+  } catch (e) {
+    await log(job, false, String((e as Error).message));
+    return out({ ok: false, error: String((e as Error).message) }, 500);
+  }
+});
