@@ -2,6 +2,7 @@
 // Link dibuat tanpa kirim email, jadi admin bisa membagikannya lewat WhatsApp.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+const SECRET_KEY = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default; } catch (_) { return undefined; } })() ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +14,7 @@ const ROLES = ["admin", "manager", "sales"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, SECRET_KEY);
   const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
   const { data: u } = await admin.auth.getUser(jwt);
   if (!u?.user) return out({ error: "Belum login" }, 401);
