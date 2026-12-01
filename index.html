@@ -942,8 +942,41 @@ async function admRule(){
 
 let XLSX_LOADED=false;
 function loadXlsx(){return new Promise((ok,no)=>{if(XLSX_LOADED||window.XLSX)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=()=>{XLSX_LOADED=true;ok()};s.onerror=no;document.head.appendChild(s)})}
+// Laporan Accurate "Nilai Persediaan" (1 bulan): HPP satuan = nilai keluar / qty keluar
+function parseNilaiPersediaan(A){
+ const txt=r=>(r||[]).map(c=>String(c??'')).join(' ');
+ if(!A.slice(0,8).some(r=>/nilai persediaan/i.test(txt(r))))return null;
+ const MN={jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,ags:8,aug:8,sep:9,okt:10,oct:10,nov:11,des:12,dec:12};
+ let per=null;for(const r of A.slice(0,8)){const m=txt(r).match(/dari\s+(\d{1,2})\s+([a-z]+)\s+(\d{4})\s+s\/d\s+(\d{1,2})\s+([a-z]+)\s+(\d{4})/i);if(m){per=m;break}}
+ if(!per)throw new Error('Periode laporan ("Dari … s/d …") tidak ditemukan');
+ const m1=MN[per[2].slice(0,3).toLowerCase()],m2=MN[per[5].slice(0,3).toLowerCase()],y1=+per[3],y2=+per[6];
+ if(!m1||!m2)throw new Error('Nama bulan di periode laporan tidak dikenali');
+ if(m1!==m2||y1!==y2)throw new Error('Laporan harus untuk 1 bulan saja (contoh: 01 Des s/d 31 Des)');
+ const hi=A.findIndex(r=>r&&r.some(c=>/^kode barang$/i.test(String(c??'').trim())));
+ if(hi<0)throw new Error('Kolom "Kode Barang" tidak ditemukan');
+ const h=A[hi].map(c=>String(c??'').trim().toLowerCase());
+ const ci=h.indexOf('kode barang'),gi=h.findIndex(c=>c.includes('beban pokok')||c.includes('harga pokok')),ki=h.indexOf('keluar');
+ if(ki<0)throw new Error('Kolom "Keluar" tidak ditemukan');
+ const sub=(A[hi+1]||[]).map(c=>String(c??'').trim().toLowerCase());
+ const qi=sub[ki]==='kuantitas'?ki:ki,vi=sub[ki+1]==='nilai'?ki+1:ki+1;
+ const recs=[],seen=new Set();let grp=null;
+ for(const r of A.slice(hi+2)){if(!r)continue;
+  if(gi>=0&&r[gi]!=null&&String(r[gi]).trim())grp=String(r[gi]).trim();
+  let code=r[ci];if(code==null||code==='')continue;if(typeof code==='number'&&Number.isInteger(code))code=String(code);code=String(code).trim();
+  const q=Number(r[qi]),v=Number(r[vi]);if(!q||!isFinite(q)||!isFinite(v)||seen.has(code))continue;seen.add(code);
+  const g=grp?grp.replace(/^harga pokok penjualan\s*/i,'').trim():'';
+  recs.push({year:y1,month:m1,item_no:code,hpp_group:g?'HPP '+g.toUpperCase():null,unit_cost:Math.abs(v/q)})}
+ if(!recs.length)throw new Error('Tidak ada barang keluar di laporan ini');
+ return {year:y1,month:m1,recs};
+}
+async function saveHpp(recs,year,note,ok){
+ for(let i=0;i<recs.length;i+=1000){ok.textContent=`Mengupload ${Math.min(i+1000,recs.length).toLocaleString('id-ID')} dari ${recs.length.toLocaleString('id-ID')}…`;
+  const {error}=await sb.from('hpp_monthly').upsert(recs.slice(i,i+1000));if(error)throw new Error(error.message)}
+ await sb.from('change_log').insert({by_name:st.me.nama,action:note});ok.textContent='Memperbarui dashboard…';await sb.rpc('request_refresh');
+ ok.textContent=`Selesai: ${recs.length.toLocaleString('id-ID')} barang HPP tersimpan.`;
+}
 async function admHpp(){
- ad().innerHTML=`<section class="cols"><div class="card"><h3>Upload HPP bulanan</h3><div class="sub">Pilih file Excel yang berisi sheet <b>Master HPP</b> (kolom: Nama HPP, Kode Barang, Jan … Des). Nilai yang sudah ada akan diganti.</div>
+ ad().innerHTML=`<section class="cols"><div class="card"><h3>Upload HPP bulanan</h3><div class="sub">Upload laporan <b>Nilai Persediaan</b> dari Accurate (1 bulan, contoh 01 Des s/d 31 Des). Web menghitung sendiri HPP = nilai keluar ÷ qty keluar, dan Nama HPP dari kolom Nama Beban Pokok Penjualan. File <b>Master HPP</b> yang lama juga masih bisa dipakai. Nilai yang sudah ada akan diganti.</div>
  <label class="lbl" style="margin-top:12px">Tahun<input id="hy" type="number" value="${st.year}" style="max-width:120px"></label>
  <label class="lbl" style="margin-top:12px">File Excel<input id="hf" type="file" accept=".xlsx,.xls,.csv"></label>
  <button class="pri" id="hu" style="margin-top:12px">Upload</button><div class="ok" id="hok"></div></div>
@@ -955,7 +988,11 @@ async function admHpp(){
  document.getElementById('hu').onclick=async()=>{const ok=document.getElementById('hok'),f=document.getElementById('hf').files[0],year=num(document.getElementById('hy').value);
   if(!f){ok.textContent='Pilih file dulu, ya.';return}ok.textContent='Membaca file…';
   try{await loadXlsx();const wb=XLSX.read(await f.arrayBuffer());const ws=wb.Sheets['Master HPP']||wb.Sheets[wb.SheetNames[0]];
-   const A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true});const hi=A.findIndex(r=>r&&r.some(c=>String(c).trim().toLowerCase()==='kode barang'));
+   const A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true});
+   const np=parseNilaiPersediaan(A);
+   if(np){if(!confirm(`File "Nilai Persediaan" ${BLN[np.month-1]} ${np.year}: ${np.recs.length.toLocaleString('id-ID')} barang keluar. HPP ${BLN[np.month-1]} ${np.year} akan diisi/diganti. Lanjut?`)){ok.textContent='';return}
+    await saveHpp(np.recs,np.year,`upload Nilai Persediaan ${BLN[np.month-1]} ${np.year} (${np.recs.length} barang)`,ok);document.getElementById('hy').value=np.year;show();return}
+   const hi=A.findIndex(r=>r&&r.some(c=>String(c).trim().toLowerCase()==='kode barang'));
    if(hi<0)throw new Error('Kolom "Kode Barang" tidak ditemukan');
    const h=A[hi].map(c=>String(c??'').trim().toLowerCase());const ci=h.indexOf('kode barang'),gi=h.indexOf('nama hpp');
    const mi=BLN.map(b=>h.findIndex(c=>c===b.toLowerCase()||c===b.toLowerCase()+'t'||(b==='Sep'&&c==='sept')));
@@ -963,9 +1000,7 @@ async function admHpp(){
    for(const r of A.slice(hi+1)){if(!r||r[ci]==null||r[ci]==='')continue;let code=r[ci];if(typeof code==='number'&&Number.isInteger(code))code=String(code);code=String(code).trim();
     mi.forEach((c,m)=>{if(c<0)return;const v=r[c];if(typeof v!=='number')return;const k=code+'|'+m;if(seen.has(k))return;seen.add(k);recs.push({year,month:m+1,item_no:code,hpp_group:gi>=0?String(r[gi]??'').trim()||null:null,unit_cost:v})})}
    if(!recs.length)throw new Error('Tidak ada angka HPP yang terbaca');
-   for(let i=0;i<recs.length;i+=1000){ok.textContent=`Mengupload ${Math.min(i+1000,recs.length).toLocaleString('id-ID')} dari ${recs.length.toLocaleString('id-ID')}…`;
-    const {error}=await sb.from('hpp_monthly').upsert(recs.slice(i,i+1000));if(error)throw new Error(error.message)}
-   await sb.from('change_log').insert({by_name:st.me.nama,action:`upload HPP ${year} (${recs.length} baris)`});ok.textContent='Memperbarui dashboard…';await sb.rpc('request_refresh');ok.textContent=`Selesai: ${recs.length.toLocaleString('id-ID')} baris HPP tersimpan.`;show();
+   await saveHpp(recs,year,`upload HPP ${year} (${recs.length} baris)`,ok);show();
   }catch(x){ok.textContent='';toast('Gagal: '+x.message)}};
 }
 
