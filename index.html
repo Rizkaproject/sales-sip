@@ -391,6 +391,10 @@ main .filters:not([style]).stuck{box-shadow:0 8px 16px -10px rgba(15,40,100,.35)
 .mh{margin-top:10px;display:grid;gap:8px}.mhh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .mhs{max-height:380px;overflow:auto;background:var(--card);border-radius:12px}.mhs thead th{position:sticky;top:0;background:var(--card);z-index:1}
 .rpin{text-align:right}
+
+.rkopt{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.rkb td,.rkb th{white-space:nowrap}.rkb td:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+.rkb .tb{font-weight:700}.rkb tr.tt td{border-top:2px solid var(--ink)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -745,11 +749,29 @@ async function rank(){
  const keep=st.s;st.s=[];const d=await load();st.s=keep;if(!d)return;
  st.rd=d;st.rk=st.rk||'om';
  main().innerHTML=title('Ranking sales',period(),d)+`<div class="filters">${yearSel()}${monthPicker()}${mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua')}${mpick('kota','Kota',srt(d.city_opts),st.kota,'Semua kota')}</div>
- <div class="seg rkseg">${[['om','By omset'],['ach','By pencapaian'],['kabel','By kategori kabel'],['hpp','By Nama HPP']].map(([k,l])=>`<button data-rk="${k}" class="${st.rk===k?'on':''}">${l}</button>`).join('')}</div><div id="rkb"></div>`;
+ <div class="seg rkseg">${[['om','By omset'],['ach','By pencapaian'],['kabel','By kategori kabel'],['hpp','By Nama HPP'],['bln','Rekap per bulan']].map(([k,l])=>`<button data-rk="${k}" class="${st.rk===k?'on':''}">${l}</button>`).join('')}</div><div id="rkb"></div>`;
  bindF();main().querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{st.rk=b.dataset.rk;st.rkc='Total';main().querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));rankBody()});
  rankBody();
 }
+// Rekap omset per salesman per bulan (juta Rp) — untuk dicocokkan dengan laporan Accurate
+async function rekapBulan(){
+ const el=document.getElementById('rkb');if(!el)return;const tk=st.tok;
+ st.rcab=st.rcab??'';st.rraw=st.rraw??true;st.rval=st.rval||'om';
+ const sg=(id,items,v)=>`<div class="seg">${items.map(([k,l])=>`<button data-${id}="${k}" class="${String(v)===String(k)?'on':''}">${l}</button>`).join('')}</div>`;
+ el.innerHTML=`<div class="rkopt">${sg('rc',[['','Semua cabang'],['JKT','JKT'],['SBY','SBY']],st.rcab)}${sg('rn',[['true','Nama di Accurate'],['false','Nama target']],st.rraw)}${sg('rv',[['om','Omset'],['dpp','DPP']],st.rval)}</div><div class="loading">Memuat…</div>`;
+ const bind=()=>{el.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{st.rcab=b.dataset.rc;rekapBulan()});el.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{st.rraw=b.dataset.rn==='true';rekapBulan()});el.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{st.rval=b.dataset.rv;rekapBulan()})};bind();
+ const {data,error}=await sb.rpc('rekap_bulanan',{p_year:st.year,p_cabang:st.rcab||null,p_raw:st.rraw});
+ if(tk!==st.tok||st.rk!=='bln')return;
+ if(error){el.querySelector('.loading').outerHTML=`<div class="warn">Gagal memuat: ${esc(error.message)}</div>`;return}
+ const M={},tot=Array(13).fill(0);for(const r of data||[]){const v=num(st.rval==='dpp'?r.dpp:r.om)/1e6;(M[r.salesman]=M[r.salesman]||Array(13).fill(0))[r.month-1]+=v;M[r.salesman][12]+=v;tot[r.month-1]+=v;tot[12]+=v}
+ const rows=Object.entries(M).sort((a,b)=>b[1][12]-a[1][12]),f=v=>Math.round(v).toLocaleString('id-ID');
+ el.querySelector('.loading').outerHTML=`<section class="card"><div class="sub" style="margin-bottom:10px">Dalam <b>juta rupiah</b> · tahun ${st.year} · ${st.rcab||'semua cabang'} · ${st.rval==='dpp'?'DPP (sebelum PPN)':'omset seperti di dashboard'} · cabang dari nomor faktur</div>
+ <div class="scroll"><table class="stack rkb"><thead><tr><th>Salesman</th>${BLN.map(b=>`<th class="n">${b}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>
+ ${rows.map(([n,v])=>`<tr><td>${esc(n)}</td>${v.map((x,i)=>`<td class="n${i===12?' tb':''}">${x?f(x):'–'}</td>`).join('')}</tr>`).join('')}
+ <tr class="tt"><td><b>CV SIP</b></td>${tot.map(x=>`<td class="n"><b>${f(x)}</b></td>`).join('')}</tr></tbody></table></div></section>`;
+}
 function rankBody(){
+ if(st.rk==='bln')return rekapBulan();
  const d=st.rd,k=st.rk,el=document.getElementById('rkb');let cols,rows,fmt,unit,note,sortable=false;
  if(k==='om'||k==='ach'){
   rows=(d.by_sales||[]).map(x=>({s:x.s,om:num(x.om),pr:num(x.pr),t:num(x.t)})).filter(x=>x.om||x.t).map(x=>({...x,r:x.t?x.om/x.t:NaN}));
