@@ -565,13 +565,14 @@ async function rank(){
 }
 
 /* ================= stok ================= */
+const GUDANG=['HRC','KEN','SBY']; // gudang yang ditampilkan
 function parseItem(x){
  const [no,name,cat,qty,avail,unit,wh]=x,nm=String(name||'');
  const pj=nm.match(/@\s*([\d.,]+)\s*([A-Za-z]+)/),len=pj?num(pj[1].replace(',','.')):0,lu=pj?pj[2].toUpperCase():'';
  const isM=/^(M|MTR|METER)$/.test(lu);
  const uk=nm.match(/(\d+\s*[xX]\s*\d+(?:[.,]\d+)?)\s*mm/);
  const last=nm.trim().split(/\s+/).pop();const warna=pj&&/^[A-Z]{2,3}$/.test(last)?last:'';
- const q=num(qty);
+ const w=wh||{},q=GUDANG.reduce((a,g)=>a+num(w[g]),0);
  return {no,name:nm,cat:cat||'Tanpa kategori',qty:q,avail:avail==null?null:num(avail),unit:unit||'',wh:wh||{},
   panjang:pj?`${pj[1]} ${isM?'M':lu}`:'',roll:isM&&len?q/len:null,ukuran:uk?uk[1].replace(/\s/g,'').toLowerCase()+'mm':'',warna,
   status:q>0?'Ready':q<0?'Negatif':'Kosong'};
@@ -605,13 +606,13 @@ function renderStock(){
  const list=st.sk.items.filter(x=>(!words.length||words.every(w=>(x.no+' '+x.name).toLowerCase().includes(w)))&&(!f.cat.length||f.cat.includes(x.cat))&&(!f.panjang.length||f.panjang.includes(x.panjang))&&(!f.warna.length||f.warna.includes(x.warna))&&(!f.ukuran.length||f.ukuran.includes(x.ukuran))&&(!f.status.length||f.status.includes(x.status)));
  const c=k=>list.filter(x=>x.status===k).length;
  document.getElementById('skc').innerHTML=`<div class="skcards"><div class="skc c1"><span>Total item</span><b>${list.length.toLocaleString('id-ID')}</b></div><div class="skc c2"><span>Ready stok</span><b style="color:var(--gr)">${c('Ready').toLocaleString('id-ID')}</b></div><div class="skc c3"><span>Stok kosong</span><b>${c('Kosong').toLocaleString('id-ID')}</b></div><div class="skc c4"><span>Stok negatif</span><b style="color:var(--or)">${c('Negatif').toLocaleString('id-ID')}</b></div></div>`;
- const whs=st.sk.wh.filter(w=>list.some(x=>x.wh[w])),shown=list.slice(0,st.slim);
+ const whs=GUDANG,shown=list.slice(0,st.slim);
  const el=document.getElementById('skt');
  if(!list.length){el.innerHTML='<div class="empty-m"><img src="maskot.webp" alt="">Barang tidak ditemukan. Coba kata atau filter lain, ya.</div>';return}
- el.innerHTML=`<div class="pvwrap sk"><table class="pv"><thead><tr><th class="no">No.</th><th class="kd">Kode barang</th><th class="nm2">Deskripsi barang</th><th>Stok roll</th><th>Stok total</th><th>Siap jual</th>${whs.map(w=>`<th>${esc(w)}</th>`).join('')}</tr></thead>
+ el.innerHTML=`<div class="pvwrap sk"><table class="pv"><thead><tr><th class="no">No.</th><th class="kd">Kode barang</th><th class="nm2">Deskripsi barang</th><th>Stok roll</th><th>Total 3 gudang</th><th>Siap jual</th>${whs.map(w=>`<th>${esc(w)}</th>`).join('')}</tr></thead>
  <tbody>${shown.map((x,i)=>`<tr><td class="no">${i+1}</td><td class="kd">${esc(x.no)}</td><td class="nm2">${esc(x.name)}<small>${esc(x.cat)}</small></td><td>${x.roll==null?'–':mtr(x.roll)}</td><td class="${x.qty<0?'neg':x.qty===0?'zero':''}"><b>${mtr(x.qty)}</b> <small>${esc(x.unit)}</small></td><td><b>${x.avail==null?'–':mtr(x.avail)}</b></td>${whs.map(w=>`<td class="${x.wh[w]<0?'neg':''}">${x.wh[w]?mtr(x.wh[w]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
  ${list.length>shown.length?`<button id="skmore" style="margin-top:12px">Tampilkan semua (${list.length.toLocaleString('id-ID')} barang)</button>`:''}
- <p class="sub" style="margin-top:8px">Stok diperbarui otomatis dari Accurate sekitar tiap 15 menit. Siap jual = stok yang belum terikat pesanan.</p>`;
+ <p class="sub" style="margin-top:8px">Total = HRC + KEN + SBY. Siap jual = stok yang belum terikat pesanan (dari Accurate, semua gudang). Stok diperbarui otomatis sekitar tiap 15 menit.</p>`;
  const mb=document.getElementById('skmore');if(mb)mb.onclick=()=>{st.slim=1e9;renderStock()};
 }
 /* ================= admin ================= */
