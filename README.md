@@ -14,8 +14,8 @@ Web laporan penjualan sales SIP: omset, profit, pencapaian target per sales dan 
 - **Cek stok** (`supabase/functions/accurate-stock`) mengambil stok satu barang langsung dari Accurate saat diklik.
 
 ## Rumus profit 2026
-Profit = Penjualan − (HPP rata-rata bulanan × Qty × pengali).
-Pengali hanya berlaku untuk Nama HPP = `HPP FED` dan diatur per bulan di menu Admin.
+Profit = Penjualan − HPP. HPP = HPP rata-rata bulanan × Qty.
+Untuk Nama HPP = `HPP FED`, HPP lalu dikali atau dibagi pengali sesuai cara hitung per bulan (2026: Jan–Apr dikali, Mei–Okt dibagi, Nov–Des tanpa pengali). Diatur di menu Admin.
 
 ## Keamanan
 - Token Accurate disimpan di **Supabase → Edge Functions → Secrets** (`ACCURATE_API_TOKEN`, `ACCURATE_SIGNATURE_SECRET`), tidak pernah di repo ini.
