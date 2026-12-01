@@ -575,7 +575,8 @@ document.addEventListener('click',async e=>{const c=e.target.closest&&e.target.c
  if(c){try{await navigator.clipboard.writeText(c.dataset.copy);toast('Kode barang disalin')}catch{toast('Gagal menyalin')}return}
  if(e.target.id==='nhb'){const box=document.getElementById('nhl');if(box.innerHTML){box.innerHTML='';e.target.textContent='Lihat barangnya';return}
   box.innerHTML='<div class="sub">Memuat…</div>';e.target.textContent='Tutup';
-  const {data,error}=await sb.rpc('missing_hpp',{p_year:st.year,p_months:st.ms.map(x=>x+1)});box.innerHTML=error?`<div class="sub">Gagal memuat: ${esc(error.message)}</div>`:missHTML(data,st.year)}});
+  const {data,error}=await sb.rpc('missing_hpp',{p_year:st.year,p_months:st.ms.map(x=>x+1)});
+  box.innerHTML=error?`<div class="sub">Gagal memuat: ${esc(error.message)}</div>`:(data&&data.length)?missHTML(data,st.year):'<div class="sub" style="margin-top:8px">Sekarang semua barang sudah punya HPP 👍. Angka di atas masih dari ringkasan lama dan akan hilang sendiri setelah dashboard diperbarui (paling lama 10 menit). Muat ulang halaman nanti.</div>'}});
 function bannerHTML(){
  const d=st.d;
  let msg='Memuat data penjualan…',per=period(),up='';
@@ -959,7 +960,7 @@ async function admRule(){
   const r1=await sb.from('month_rules').upsert(rules),r2=await sb.from('targets').upsert(tgs),r3=await sb.from('settings').upsert({key:'target_margin_pct',value:num(document.getElementById('tm').value)}),r4=hps.length?await sb.from('hpp_targets').upsert(hps):{};
   const err=r1.error||r2.error||r3.error||r4.error;if(err){ok.textContent='';toast('Gagal: '+err.message);return}
   st.margin=num(document.getElementById('tm').value);await sb.from('change_log').insert({by_name:st.me.nama,action:'mengubah rumus profit / target'});await sb.rpc('request_refresh');
-  await admRule();document.getElementById('rok').textContent='Tersimpan. Dashboard sudah pakai angka baru.'};
+  await admRule();document.getElementById('rok').textContent='Tersimpan. Dashboard ikut diperbarui dalam ±1 menit.'};
 }
 
 let XLSX_LOADED=false;
@@ -995,7 +996,7 @@ async function saveHpp(recs,year,note,ok){
  for(let i=0;i<recs.length;i+=1000){ok.textContent=`Mengupload ${Math.min(i+1000,recs.length).toLocaleString('id-ID')} dari ${recs.length.toLocaleString('id-ID')}…`;
   const {error}=await sb.from('hpp_monthly').upsert(recs.slice(i,i+1000));if(error)throw new Error(error.message)}
  await sb.from('change_log').insert({by_name:st.me.nama,action:note});ok.textContent='Memperbarui dashboard…';await sb.rpc('request_refresh');
- ok.textContent=`Selesai: ${recs.length.toLocaleString('id-ID')} barang HPP tersimpan.`;
+ ok.textContent=`Selesai: ${recs.length.toLocaleString('id-ID')} barang HPP tersimpan. Dashboard ikut diperbarui dalam ±1 menit.`;
 }
 async function admHpp(){
  ad().innerHTML=`<section class="cols"><div class="card"><h3>Upload HPP bulanan</h3><div class="sub">Upload laporan <b>Nilai Persediaan</b> dari Accurate (1 bulan, contoh 01 Des s/d 31 Des). Web menghitung sendiri HPP = nilai keluar ÷ qty keluar, dan Nama HPP dari kolom Nama Beban Pokok Penjualan. File <b>Master HPP</b> yang lama juga masih bisa dipakai. Nilai yang sudah ada akan diganti.</div>
