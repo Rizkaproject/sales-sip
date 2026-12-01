@@ -1,5 +1,5 @@
 // Penarik data Accurate -> Supabase. Dipanggil terjadwal (pg_cron) atau oleh admin.
-// job=list   : daftar faktur tahun berjalan -> antrian (bertahap per halaman)
+// job=list   : daftar faktur tahun berjalan (+ Nov-Des tahun lalu saat Januari) -> antrian
 // job=detail : rincian faktur di antrian -> sales_lines (sedikit-sedikit, hemat CPU)
 // job=items  : master barang + stok -> items (bertahap)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -14,7 +14,12 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-const YEAR = new Date().getFullYear();
+const NOW = new Date();
+const YEAR = NOW.getFullYear();
+// Di bulan Januari, faktur Nov-Des tahun lalu tetap dicek (kalau ada yang diubah)
+const FROM = NOW.getMonth() === 0 ? new Date(Date.UTC(YEAR - 1, 10, 1)) : new Date(Date.UTC(YEAR, 0, 1));
+const FROM_ISO = FROM.toISOString().slice(0, 10);
+const FROM_ACC = `${FROM_ISO.slice(8, 10)}/${FROM_ISO.slice(5, 7)}/${FROM_ISO.slice(0, 4)}`;
 const PAGE = 100;
 const DETAIL_MAX = 12; // faktur per panggilan (batas CPU paket gratis)
 const BUDGET_MS = 45_000;
@@ -36,12 +41,12 @@ async function jobList(t0: number) {
   while (Date.now() - t0 < BUDGET_MS) {
     const r = await acc("sales-invoice/list.do", {
       fields: "id,number,transDate,optLock", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
-      "filter.transDate.op": "BETWEEN", "filter.transDate.val[0]": `01/01/${YEAR}`, "filter.transDate.val[1]": `31/12/${YEAR}`,
+      "filter.transDate.op": "BETWEEN", "filter.transDate.val[0]": FROM_ACC, "filter.transDate.val[1]": `31/12/${YEAR}`,
     });
     // deno-lint-ignore no-explicit-any
     const list = (r.d ?? []).map((x: any) => ({ id: x.id, number: x.number, trans_date: isoDate(x.transDate), opt_lock: x.optLock ?? null }))
       // deno-lint-ignore no-explicit-any
-      .filter((x: any) => x.trans_date && x.trans_date.startsWith(String(YEAR)));
+      .filter((x: any) => x.trans_date && x.trans_date >= FROM_ISO);
     if (list.length) {
       // deno-lint-ignore no-explicit-any
       const { data: old } = await db.from("invoice_queue").select("id,opt_lock").in("id", list.map((x: any) => x.id));
