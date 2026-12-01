@@ -365,6 +365,27 @@ main{overflow-x:clip}
 @media(max-width:1024px){nav.side .tg{display:none}}
 @media(max-width:760px){nav.side .sidetop{display:none}.slogan{display:none}}
 @media(max-width:1100px){.slogan{font-size:18px;right:120px;top:48px}}
+
+/* ===== banner utama (gambar asli, proporsi tetap, selalu terlihat) ===== */
+.bn{position:sticky;top:0;z-index:12;margin:-8px 0 18px;padding-top:8px;background:linear-gradient(var(--bg) 70%,transparent)}
+.bnimg{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:2172/724;box-shadow:0 12px 30px rgba(15,63,168,.22);container-type:inline-size}
+.bnimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.bntx{position:absolute;left:18%;top:9%;width:33%;display:flex;flex-direction:column;gap:2.2cqw;color:#fff}
+.bslog{margin:0;font-weight:800;font-style:italic;font-size:clamp(16px,3.6cqw,44px);line-height:1.05;letter-spacing:-.01em;text-shadow:0 2px 12px rgba(10,40,120,.45)}
+.bmeta{display:flex;flex-wrap:wrap;gap:.8cqw}
+.bmeta span{display:inline-flex;align-items:center;gap:6px;background:rgba(8,40,120,.45);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:.45cqw 1.1cqw;font-size:clamp(11px,1.15cqw,14px);font-weight:600;white-space:nowrap}
+.bmsg{display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border-radius:14px;padding:.9cqw 1.3cqw;font-size:clamp(12px,1.3cqw,16px);font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.15);line-height:1.35}
+.bmsg svg{flex:none}
+.bnmob{display:none}
+@media(max-width:760px){
+ .bn{top:56px;margin:-6px -14px 14px;padding:8px 14px 10px;background:var(--bg);box-shadow:0 6px 12px -8px rgba(15,40,100,.25)}
+ .bnimg{border-radius:16px}
+ .bntx{display:none}
+ .bnmob{display:grid;gap:8px;margin-top:8px}
+ .bslogm{margin:0;font-weight:800;font-style:italic;font-size:15px;color:var(--blue)}
+ .bnmob .bmeta span{background:var(--blue);color:#fff;border:0;font-size:12px;padding:4px 10px}
+ .bnmob .bmsg{font-size:13px;padding:8px 12px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -460,11 +481,12 @@ function shell(){
  if(r==='admin')menu.push(['admin','Administrator','Admin']);
  const b=([k,l,s])=>`<button data-v="${k}" class="${st.view===k?'on':''}" title="${l}">${ic(k)}<span class="l">${l}</span><span class="s">${s}</span></button>`;
  app.innerHTML=`<div class="shell${st.mini?' mini':''}"><header class="mtop">${mark}<span class="av">${esc(ini(st.me.nama))}</span><button id="out2">Keluar</button></header><nav class="side"><div class="sidetop">${mark}<button id="tg" class="tg" title="${st.mini?'Tampilkan menu':'Sembunyikan menu'}" aria-label="Sembunyikan atau tampilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6'}"/></svg></button></div>${menu.map(b).join('')}
- <div class="me"><span class="av">${esc(ini(st.me.nama))}</span><div><b>${esc(st.me.nama)}</b><span>${ROLE[r]}</span></div><button id="out" aria-label="Keluar" title="Keluar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button></div></nav><main id="main"><div class="loading">Memuat…</div></main></div>`;
+ <div class="me"><span class="av">${esc(ini(st.me.nama))}</span><div><b>${esc(st.me.nama)}</b><span>${ROLE[r]}</span></div><button id="out" aria-label="Keluar" title="Keluar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button></div></nav><main><div id="bn" class="bn"></div><div id="main"><div class="loading">Memuat…</div></div></main></div>`;
  app.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{st.view=x.dataset.v;shell()});
  const out=async()=>{await sb.auth.signOut();st.me=null;loginView()};
  document.getElementById('out').onclick=out;document.getElementById('out2').onclick=out;
  document.getElementById('tg').onclick=()=>{st.mini=!st.mini;try{localStorage.setItem('sip.mini',st.mini?'1':'')}catch(e){}const sh=app.querySelector('.shell');sh.classList.toggle('mini',st.mini);const t=document.getElementById('tg');t.title=st.mini?'Tampilkan menu':'Sembunyikan menu';t.querySelector('path').setAttribute('d',st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6');setTimeout(draw,250)};window.scrollTo(0,0);
+ renderBanner();if(!st.d)sb.rpc('dash',prm()).then(({data})=>{if(data&&!st.d){st.d=data;renderBanner()}});
  ({dash,toko,stok,rank,admin:adminView})[st.view]();
 }
 
@@ -475,7 +497,7 @@ async function load(){
  const {data,error}=await sb.rpc('dash',prm());
  if(error){main().innerHTML=`<div class="card warn">Gagal memuat data: ${esc(error.message)}</div>`;return null}
  if(tk!==st.tok)return null;
- st.d=data;return data;
+ st.d=data;renderBanner();return data;
 }
 function period(short){const a=[...st.ms].sort((x,y)=>x-y);if(a.length===nm())return short?`Semua (Jan – ${BLN[nm()-1]})`:`Jan – ${BLN[nm()-1]} ${st.year}`;
  const run=a.every((v,i)=>!i||v===a[i-1]+1);const t=a.length===1?BLN[a[0]]:run?BLN[a[0]]+' – '+BLN[a[a.length-1]]:a.length<=3?a.map(i=>BLN[i]).join(', '):a.length+' bulan';return short?t:t+' '+st.year}
@@ -528,6 +550,23 @@ const IC={
  next:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 };
 const reels=`<svg class="reels" viewBox="0 0 220 150" aria-hidden="true">${[[20,92,'#d93a3a','#a52222'],[20,62,'#e04848','#b02828'],[60,108,'#2f6fe4','#1d4fb8'],[150,96,'#2b2f3a','#11141a'],[150,64,'#383d4a','#1b1e26'],[150,32,'#2b2f3a','#11141a']].map(([x,y,c1,c2])=>`<g transform="translate(${x} ${y})"><ellipse cx="32" cy="26" rx="32" ry="11" fill="${c2}"/><rect x="0" y="8" width="64" height="18" fill="${c1}"/><ellipse cx="32" cy="8" rx="32" ry="11" fill="${c1}"/><ellipse cx="32" cy="8" rx="11" ry="4" fill="${c2}"/><path d="M2 14h60M2 19h60" stroke="${c2}" stroke-width="1.5" opacity=".5"/></g>`).join('')}</svg>`;
+function renderBanner(){
+ const el=document.getElementById('bn');if(!el)return;const d=st.d;
+ let msg='Memuat data penjualan…',per=period(),up='';
+ if(d){const om=num(d.om),full=!st.g.length&&!st.kota.length,tO=full?num(d.target):NaN,rO=om/tO,me=st.me.role==='sales',hl=v=>`<b class="hl">${v}</b>`;
+  up=upd(d);
+  if(!om)msg='Belum ada penjualan di periode ini.';
+  else if(!isFinite(rO)||!tO)msg=`Omset ${hl(rp(om))}. Target untuk filter ini belum dihitung.`;
+  else if(rO>=1)msg=me?`Mantap! Target omset tercapai ${hl(pc(rO))}. Pertahankan!`:`Mantap! Tim mencapai ${hl(pc(rO))} dari target.`;
+  else if(rO>=.85)msg=`Sedikit lagi! Kurang ${hl(rp(tO-om))} untuk capai target (${pc(rO)}).`;
+  else msg=me?`Ayo semangat! Kurang ${hl(rp(tO-om))} dari target (${pc(rO)}).`:`Tim mencapai ${pc(rO)} dari target. Kurang ${hl(rp(tO-om))}.`}
+ const who=st.s.length?` · ${esc(st.s.length>2?st.s.length+' sales':st.s.join(', '))}`:'';
+ el.innerHTML=`<div class="bnimg"><img src="banner-sm.webp" srcset="banner-sm.webp 1100w, banner.webp 2172w" sizes="(max-width:1300px) 100vw, 1240px" alt="Banner SIP" width="2172" height="724"><div class="bntx">
+  <p class="bslog">Bersahabat dan<br>Dapat Diandalkan</p>
+  <div class="bmeta"><span>${IC.cal} ${esc(per)}${who}</span>${up?`<span>${esc(up)}</span>`:''}</div>
+  <div class="bmsg">${IC.tgt}<span>${msg}</span></div></div></div>
+  <div class="bnmob"><p class="bslogm">Bersahabat dan Dapat Diandalkan</p><div class="bmeta"><span>${IC.cal} ${esc(per)}${who}</span>${up?`<span>${esc(up)}</span>`:''}</div><div class="bmsg">${IC.tgt}<span>${msg}</span></div></div>`;
+}
 function greet(d,rO,tO,om){
  const first=String(st.me.nama||'').split(' ')[0],me=st.me.role==='sales',hl=v=>`<b class="hl">${v}</b>`;
  let msg;
@@ -564,7 +603,7 @@ async function dash(){
  const mdata=(d.by_month||[]).slice(0,nm()).filter(x=>num(x.om)>0);
  const avg=mdata.length?mdata.reduce((a,x)=>a+num(x.om),0)/mdata.length:0;
  const hi=mdata.reduce((a,x)=>!a||num(x.om)>num(a.om)?x:a,null),lo=mdata.reduce((a,x)=>!a||num(x.om)<num(a.om)?x:a,null);
- main().innerHTML=greet(d,rO,tO,om)+filters(d)+kpi+
+ main().innerHTML=filters(d)+kpi+
  `${num(d.no_hpp)?`<div class="note">${num(d.no_hpp).toLocaleString('id-ID')} baris penjualan belum punya HPP bulan itu, jadi profitnya dihitung penuh. Admin bisa upload HPP di menu Admin.</div>`:''}
  <section class="card cc" style="margin-top:18px"><div class="chd"><div class="ct">${IC.bars}<div><h3>Omset per Bulan</h3><div class="legend"><span style="--c:var(--blue)">Omset</span><span class="ln" style="--c:var(--or)">Target</span><span style="--c:#22a35a">Tercapai</span></div></div></div>
   <div class="mchips">${mdata.length?`<div class="mc m1">${IC.cal}<div><span>Rata-rata omset</span><b>${rp(avg)} /bulan</b></div></div><div class="mc m2">${IC.arrowUp}<div><span>Bulan tertinggi</span><b>${BLN[hi.m-1]} – ${rp(hi.om)}</b></div></div><div class="mc m3">${IC.arrowDn}<div><span>Bulan terendah</span><b>${BLN[lo.m-1]} – ${rp(lo.om)}</b></div></div>`:''}</div></div>
