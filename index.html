@@ -292,6 +292,26 @@ nav.side .sidetop .logo{margin:0 0 0 8px}
 .shell.mini .me{flex-direction:column;padding:10px 0}.shell.mini .me button{margin:0}
 @media(max-width:1024px){.tg{display:none}}
 @media(prefers-reduced-motion:reduce){.shell{transition:none}}
+
+.rkseg{margin:4px 0 16px}
+.podcard{background:linear-gradient(180deg,#fff 0%,#f4f8ff 100%)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:14px;max-width:760px;margin:0 auto;padding-top:10px}
+.pd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;position:relative}
+.pd .av{width:64px;height:64px;font-size:22px;border:4px solid #fff;box-shadow:var(--sh)}
+.pd b{font-size:16px;line-height:1.2;margin-top:4px}
+.pd .pv1{font-size:14px;color:var(--mut);font-weight:600;font-variant-numeric:tabular-nums}
+.pd .step{width:100%;border-radius:14px 14px 6px 6px;margin-top:10px;display:grid;place-items:center;color:#fff;font-size:34px;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.p1 .step{height:130px;background:linear-gradient(180deg,#ffd75e,#e5a300)}.p1 .av{width:78px;height:78px;background:#ffe07a;color:#7a5200}
+.p2 .step{height:100px;background:linear-gradient(180deg,#e7ebf2,#a9b3c4)}.p2 .av{background:#e3e8f0;color:#4b5568}
+.p3 .step{height:78px;background:linear-gradient(180deg,#f2b27a,#c0712f)}.p3 .av{background:#f7cfa9;color:#6e3a10}
+.pd .crown{position:absolute;top:-24px}
+.rk td{text-align:right}.rk th.nm{min-width:180px}
+.rk .rn{text-align:center;font-weight:800;color:var(--mut);position:sticky;left:0;background:var(--card)}
+.rk tr.r1 .rn{color:#c98a00}.rk tr.r2 .rn{color:#7b879a}.rk tr.r3 .rn{color:#b0652a}
+.rk tr.r1 td,.rk tr.r1 th{background:#fffaeb}
+.rk .cr svg{width:18px;height:18px;vertical-align:-3px}
+.rk th.srt{cursor:pointer}.rk th.srt.on{background:#dbe7fb;color:var(--blue)}
+@media(max-width:600px){.pd .av{width:48px;height:48px;font-size:16px}.p1 .av{width:58px;height:58px}.pd b{font-size:13px}.pd .pv1{font-size:12px}.p1 .step{height:96px}.p2 .step{height:74px}.p3 .step{height:58px}.pd .step{font-size:26px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -575,14 +595,44 @@ async function tokoDetail(name,city){
  };
  draw();
 }
+const CROWN='<svg class="crown" viewBox="0 0 24 24" width="30" height="30"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z" fill="#f5b400" stroke="#c98a00" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 async function rank(){
  const keep=st.s;st.s=[];const d=await load();st.s=keep;if(!d)return;
- const list=(d.by_sales||[]).map(x=>({...x,om:num(x.om),pr:num(x.pr),t:num(x.t)})).filter(x=>x.om||x.t).map(x=>({...x,r:x.t?x.om/x.t:NaN})).sort((a,b)=>(isFinite(b.r)?b.r:-1)-(isFinite(a.r)?a.r:-1));
- main().innerHTML=title('Ranking sales','Urut dari pencapaian omset tertinggi · '+period(),d)+`<div class="filters">${yearSel()}${monthPicker()}</div>
- <section class="card"><div class="lead">${list.map((x,i)=>`<div class="row"><div class="rank">${i+1}</div><div><div class="who"><span class="av">${esc(ini(x.s))}</span><div><b>${esc(x.s)}</b><div class="sub">${rp(x.om)}${x.t?' dari '+rp(x.t):' · belum ada target'} · profit ${rp(x.pr)}</div></div></div><div class="track"><i style="width:${Math.min(100,(x.r||0)*100)}%;background:${col(x.r)}"></i></div></div><div style="display:grid;gap:6px;justify-items:end"><span class="pill" style="color:${col(x.r)};background:var(--card)">${pc(x.r)}</span><button data-s="${esc(x.s)}" class="sm-btn">Lihat</button></div></div>`).join('')||'<div class="empty">Belum ada data</div>'}</div></section>`;
- bindF();main().querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.s=[b.dataset.s];st.kota=[];st.view='dash';shell()});
+ st.rd=d;st.rk=st.rk||'om';
+ main().innerHTML=title('Ranking sales',period(),d)+`<div class="filters">${yearSel()}${monthPicker()}${mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua')}${mpick('kota','Kota',srt(d.city_opts),st.kota,'Semua kota')}</div>
+ <div class="seg rkseg">${[['om','By omset'],['ach','By pencapaian'],['kabel','By kategori kabel'],['hpp','By Nama HPP']].map(([k,l])=>`<button data-rk="${k}" class="${st.rk===k?'on':''}">${l}</button>`).join('')}</div><div id="rkb"></div>`;
+ bindF();main().querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{st.rk=b.dataset.rk;st.rkc='Total';main().querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));rankBody()});
+ rankBody();
 }
-
+function rankBody(){
+ const d=st.rd,k=st.rk,el=document.getElementById('rkb');let cols,rows,fmt,unit,note,sortable=false;
+ if(k==='om'||k==='ach'){
+  rows=(d.by_sales||[]).map(x=>({s:x.s,om:num(x.om),pr:num(x.pr),t:num(x.t)})).filter(x=>x.om||x.t).map(x=>({...x,r:x.t?x.om/x.t:NaN}));
+  rows.forEach(r=>r.v=k==='om'?r.om:(isFinite(r.r)?r.r:-1));
+  cols=['Omset','Target','Pencapaian','Profit'];
+  rows.forEach(r=>r.c={Omset:rp(r.om),Target:r.t?rp(r.t):'–',Pencapaian:`<span class="pill" style="${heat(r.r)}">${pc(r.r)}</span>`,Profit:rp(r.pr)});
+  fmt=r=>k==='om'?rp(r.om):pc(r.r);note=k==='om'?'Urut dari omset terbesar':'Urut dari % pencapaian target tertinggi';
+ }else{
+  sortable=true;const m={};
+  if(k==='kabel'){cols=['NYM','NYMHY','NYYHY','SCREEN'];for(const [sn,kb,v] of d.sales_kabel||[]){(m[sn]||(m[sn]={}))[kb]=num(v)}}
+  else{const tot={};for(const [sn,g,om] of d.sales_group||[]){(m[sn]||(m[sn]={}))[g]=num(om);tot[g]=(tot[g]||0)+num(om)}cols=Object.keys(tot).sort((a,b)=>tot[b]-tot[a])}
+  const f=k==='kabel'?(v=>v?mtr(v):'–'):(v=>v?f2(v/1e6):'–');
+  rows=Object.entries(m).map(([sn,o])=>{const T=cols.reduce((a,c)=>a+(o[c]||0),0);const c={};cols.forEach(x=>c[x]=f(o[x]));c.Total=`<b>${f(T)}</b>`;return{s:sn,o,T,c}}).filter(r=>r.T);
+  if(!cols.includes(st.rkc))st.rkc='Total';
+  rows.forEach(r=>r.v=st.rkc==='Total'?r.T:(r.o[st.rkc]||0));
+  cols=[...cols,'Total'];
+  fmt=r=>(k==='kabel'?mtr(r.v)+' m':rp(r.v));
+  note=(k==='kabel'?'Meter kabel per sales':'Omset per Nama HPP, dalam juta rupiah')+` · urut dari kolom <b>${esc(st.rkc)}</b> (klik judul kolom untuk ganti)`;
+ }
+ rows=rows.filter(r=>r.v>0||k==='om').sort((a,b)=>b.v-a.v);
+ if(!rows.length){el.innerHTML='<div class="card"><div class="empty-m"><img src="maskot.webp" alt="">Belum ada data untuk periode ini.</div></div>';return}
+ const top=rows.slice(0,3),podium=[top[1],top[0],top[2]].map((r,i)=>r?`<div class="pd p${[2,1,3][i]}">${[2,1,3][i]===1?CROWN:''}<span class="av">${esc(ini(r.s))}</span><b>${esc(r.s)}</b><span class="pv1">${fmt(r)}</span><div class="step"><span>${[2,1,3][i]}</span></div></div>`:'<div></div>').join('');
+ el.innerHTML=`<section class="card podcard"><div class="podium">${podium}</div></section>
+ <section class="card" style="margin-top:16px"><div class="sub" style="margin-bottom:10px">${note}</div><div class="pvwrap"><table class="pv rk"><thead><tr><th>#</th><th class="nm">Sales</th>${cols.map(c=>`<th${sortable?` data-rc="${esc(c)}" class="srt${c===st.rkc?' on':''}"`:''}>${esc(c)}</th>`).join('')}</tr></thead>
+ <tbody>${rows.map((r,i)=>`<tr class="${i<3?'r'+(i+1):''}"><td class="rn">${i+1}</td><th class="nm"><button class="tk" data-sn="${esc(r.s)}">${esc(r.s)}</button>${i===0?' <span class="cr">'+CROWN+'</span>':''}</th>${cols.map(c=>`<td>${r.c[c]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+ el.querySelectorAll('[data-rc]').forEach(h=>h.onclick=()=>{st.rkc=h.dataset.rc;rankBody()});
+ el.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{st.s=[b.dataset.sn];st.kota=[];st.view='dash';shell()});
+}
 /* ================= stok ================= */
 const GUDANG=['HRC','KEN','SBY']; // gudang yang ditampilkan
 function parseItem(x){
@@ -784,9 +834,16 @@ function draw(){
  if(!nar)for(let i=0;i<=4;i++){const v=mx*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${M(v)}</text>`}
  d.forEach((x,i)=>{const cx=L+bw*i,sel=st.ms.includes(x.m),hit=x.t&&x.om>=x.t;
   g+=`<rect x="${cx+bw*.18}" y="${y(x.om)}" width="${bw*.64}" height="${Math.max(0,H-B-y(x.om))}" rx="6" fill="${hit?'var(--gr)':'var(--blue)'}" opacity="${sel?1:.28}"></rect>`;
-  if(x.t)g+=`<line x1="${cx+bw*.08}" x2="${cx+bw*.92}" y1="${y(x.t)}" y2="${y(x.t)}" stroke="var(--or)" stroke-width="3" stroke-linecap="round" opacity="${sel?1:.4}"/>`;
   g+=`<text x="${cx+bw/2}" y="${H-7}" text-anchor="middle" font-size="12" fill="var(--mut)">${nar?x.b[0]:x.b}</text>`;
-  g+=`<rect data-i="${i}" x="${cx}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent" style="cursor:pointer"/>`});
+});
+ // garis target (kurva halus)
+ const pts=d.map((x,i)=>x.t?[L+bw*i+bw/2,y(x.t)]:null).filter(Boolean);
+ if(pts.length>1){let p=`M${pts[0][0]},${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+  p+=` C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`}
+  g+=`<path d="${p}" fill="none" stroke="var(--or)" stroke-width="3" stroke-linecap="round"/>`}
+ pts.forEach(([px,py])=>{g+=`<circle cx="${px}" cy="${py}" r="4.5" fill="#fff" stroke="var(--or)" stroke-width="2.5"/>`});
+ // area klik/hover di atas semua
+ d.forEach((x,i)=>{g+=`<rect data-i="${i}" x="${L+bw*i}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent" style="cursor:pointer"/>`});
  s.innerHTML=g;
 }
 function bindTip(){
