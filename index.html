@@ -109,6 +109,8 @@ td input{min-height:40px;max-width:130px;margin-left:auto;display:block}
 .ck input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--blue)}
 .ck:has(input:checked){background:var(--soft);color:var(--blue)}
 .mpe{color:var(--rd);font-size:13px;min-height:1em}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:12px;padding:10px 12px;font-size:13px;min-width:190px}
+.tip .tr{display:flex;justify-content:space-between;gap:14px;margin-top:4px}.tip .tr span{color:var(--mut)}
 nav.side .s{display:none}
 .mtop{display:none}
 @media(max-width:1100px){.grid2,.cols{grid-template-columns:minmax(0,1fr)}}
@@ -181,9 +183,10 @@ const st={me:null,view:'dash',ms:[...Array(NM).keys()],g:'all',kota:'all',s:'all
 const app=document.getElementById('app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v)||0;
-const M=n=>Math.abs(n)>=1e9?(n/1e9).toFixed(1).replace('.',',')+' M':Math.round(n/1e6).toLocaleString('id-ID')+' jt';
+const f2=n=>Number(n).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+const M=n=>Math.abs(n)>=1e9?f2(n/1e9)+' M':f2(n/1e6)+' jt';
 const rp=n=>'Rp '+M(num(n));
-const pc=x=>isFinite(x)?(x*100).toFixed(1).replace('.',',')+'%':'–';
+const pc=x=>isFinite(x)?f2(x*100)+'%':'–';
 const col=x=>x>=1?'var(--gr)':x>=0.85?'var(--am)':'var(--rd)';
 const ini=n=>String(n||'?').split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
 const opt=(list,cur,first)=>(first?`<option value="all">${first}</option>`:'')+list.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('');
@@ -287,7 +290,7 @@ const upd=d=>d.updated?'Data per '+new Date(d.updated).toLocaleString('id-ID',{d
 const title=(h,p,d)=>`<div class="head"><div><h1>${h}</h1><p>${p}</p></div>${d?`<span class="demo">${esc(upd(d))}</span>`:''}</div>`;
 
 function ring(r,c){const R=62,C=2*Math.PI*R,v=Math.min(1,isFinite(r)?r:0);
- return `<svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--soft)" stroke-width="14"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-v)}" transform="rotate(-90 75 75)" style="transition:stroke-dashoffset .8s"/><text x="75" y="80" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)" font-family="Plus Jakarta Sans">${isFinite(r)?Math.round(r*100)+'%':'–'}</text><text x="75" y="102" text-anchor="middle" font-size="12" fill="var(--mut)" font-family="Plus Jakarta Sans">dari target</text></svg>`}
+ return `<svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--soft)" stroke-width="14"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-v)}" transform="rotate(-90 75 75)" style="transition:stroke-dashoffset .8s"/><text x="75" y="80" text-anchor="middle" font-size="21" font-weight="800" fill="var(--ink)" font-family="Plus Jakarta Sans">${isFinite(r)?f2(r*100)+'%':'–'}</text><text x="75" y="102" text-anchor="middle" font-size="12" fill="var(--mut)" font-family="Plus Jakarta Sans">dari target</text></svg>`}
 
 async function dash(){
  const d=await load();if(!d)return;
@@ -305,8 +308,8 @@ async function dash(){
  <section class="card" style="margin-top:18px"><h3>Toko teratas</h3><div class="sub">5 toko dengan omset terbesar</div>${tokoTable(d,5)}</section>
  <div class="note">HPP memakai rata-rata bulanan, jadi bisa berbeda dengan HPP Accurate per transaksi.</div>`;
  bindF();
- st.chart=(d.by_month||[]).slice(0,NM).map(x=>({b:BLN[x.m-1],m:x.m-1,om:num(x.om),t:full?num(x.t):0}));
- ro.observe(document.getElementById('sv'));draw();
+ st.chart=(d.by_month||[]).slice(0,NM).map(x=>({b:BLN[x.m-1],m:x.m-1,om:num(x.om),pr:num(x.pr),t:full?num(x.t):0}));
+ ro.observe(document.getElementById('sv'));draw();bindTip();
 }
 
 function tokoTable(d,limit){
@@ -342,7 +345,7 @@ async function stok(){
   sl.innerHTML='<div class="sub">Mencari…</div>';const like='%'+q.replace(/[%_,()]/g,' ').trim().split(/\s+/).join('%')+'%';
   const {data,error}=await sb.from('items').select('no,name,quantity,synced_at').or(`name.ilike.${like},no.ilike.${like}`).order('name').limit(40);
   if(error){sl.innerHTML='<div class="warn">'+esc(error.message)+'</div>';return}
-  sl.innerHTML=data.length?data.map(x=>`<button data-no="${esc(x.no)}"><span><b>${esc(x.name)}</b><span class="sub">${esc(x.no)}</span></span><span class="q">${x.quantity==null?'–':num(x.quantity).toLocaleString('id-ID')}</span></button>`).join(''):'<div class="empty">Barang tidak ditemukan.</div>';
+  sl.innerHTML=data.length?data.map(x=>`<button data-no="${esc(x.no)}"><span><b>${esc(x.name)}</b><span class="sub">${esc(x.no)}</span></span><span class="q">${x.quantity==null?'–':f2(x.quantity)}</span></button>`).join(''):'<div class="empty">Barang tidak ditemukan.</div>';
   sl.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>stokDetail(b.dataset.no))};
  document.getElementById('sq').oninput=e=>{st.sq=e.target.value;clearTimeout(timer);timer=setTimeout(run,300)};run();
 }
@@ -353,8 +356,8 @@ async function stokDetail(no){
  const c=m.querySelector('.card');
  if(error||data?.error){c.innerHTML=`<h3>Gagal mengambil stok</h3><p class="sub">${esc(data?.error||error.message)}</p><button class="pri" id="cx">Tutup</button>`}
  else c.innerHTML=`<div class="sub">${esc(data.no)}</div><h3 style="font-size:20px">${esc(data.nama)}</h3>
-  <div class="statgrid"><div class="stat"><span class="sub">Stok total</span><b>${num(data.stok).toLocaleString('id-ID')} ${esc(data.satuan)}</b></div><div class="stat"><span class="sub">Siap jual</span><b>${num(data.siap_jual).toLocaleString('id-ID')} ${esc(data.satuan)}</b></div></div>
-  ${data.gudang.length?`<table><thead><tr><th>Gudang</th><th class="n">Stok</th></tr></thead><tbody>${data.gudang.map(g=>`<tr><td>${esc(g.nama)}</td><td class="n">${esc(g.teks||num(g.stok).toLocaleString('id-ID'))}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">Tidak ada stok di gudang mana pun.</p>'}
+  <div class="statgrid"><div class="stat"><span class="sub">Stok total</span><b>${f2(data.stok)} ${esc(data.satuan)}</b></div><div class="stat"><span class="sub">Siap jual</span><b>${f2(data.siap_jual)} ${esc(data.satuan)}</b></div></div>
+  ${data.gudang.length?`<table><thead><tr><th>Gudang</th><th class="n">Stok</th></tr></thead><tbody>${data.gudang.map(g=>`<tr><td>${esc(g.nama)}</td><td class="n">${f2(g.stok)} ${esc(data.satuan)}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">Tidak ada stok di gudang mana pun.</p>'}
   <p class="sub">Diambil ${new Date(data.waktu).toLocaleTimeString('id-ID')}</p><button class="pri" id="cx">Tutup</button>`;
  c.querySelector('#cx').onclick=()=>m.remove();
 }
@@ -497,10 +500,22 @@ function draw(){
  const bw=(W-L-R)/Math.max(1,d.length),y=v=>T+(H-T-B)*(1-v/mx);let g='';
  if(!nar)for(let i=0;i<=4;i++){const v=mx*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${M(v)}</text>`}
  d.forEach((x,i)=>{const cx=L+bw*i,sel=st.ms.includes(x.m),hit=x.t&&x.om>=x.t;
-  g+=`<rect x="${cx+bw*.18}" y="${y(x.om)}" width="${bw*.64}" height="${Math.max(0,H-B-y(x.om))}" rx="6" fill="${hit?'var(--gr)':'var(--blue)'}" opacity="${sel?1:.28}"><title>${x.b}: ${rp(x.om)}${x.t?' / target '+rp(x.t):''}</title></rect>`;
+  g+=`<rect x="${cx+bw*.18}" y="${y(x.om)}" width="${bw*.64}" height="${Math.max(0,H-B-y(x.om))}" rx="6" fill="${hit?'var(--gr)':'var(--blue)'}" opacity="${sel?1:.28}"></rect>`;
   if(x.t)g+=`<line x1="${cx+bw*.08}" x2="${cx+bw*.92}" y1="${y(x.t)}" y2="${y(x.t)}" stroke="var(--or)" stroke-width="3" stroke-linecap="round" opacity="${sel?1:.4}"/>`;
-  g+=`<text x="${cx+bw/2}" y="${H-7}" text-anchor="middle" font-size="12" fill="var(--mut)">${nar?x.b[0]:x.b}</text>`});
+  g+=`<text x="${cx+bw/2}" y="${H-7}" text-anchor="middle" font-size="12" fill="var(--mut)">${nar?x.b[0]:x.b}</text>`;
+  g+=`<rect data-i="${i}" x="${cx}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent" style="cursor:pointer"/>`});
  s.innerHTML=g;
+}
+function bindTip(){
+ const s=document.getElementById('sv');if(!s)return;const fig=s.parentElement;let tip=fig.querySelector('.tip');
+ if(!tip){tip=document.createElement('div');tip.className='tip';tip.hidden=true;fig.appendChild(tip)}
+ const show=e=>{const r=e.target.closest&&e.target.closest('[data-i]');if(!r){tip.hidden=true;return}
+  const x=st.chart[+r.dataset.i];const ach=x.t?x.om/x.t:NaN;
+  tip.innerHTML=`<b>${x.b} ${YEAR}</b><div class="tr"><span>Omset</span><b>${rp(x.om)}</b></div>${x.t?`<div class="tr"><span>Target</span><b>${rp(x.t)}</b></div><div class="tr"><span>Pencapaian</span><b style="color:${col(ach)}">${pc(ach)}</b></div>`:''}<div class="tr"><span>Profit</span><b>${rp(x.pr)}</b></div><div class="tr"><span>Margin</span><b>${pc(x.pr/x.om)}</b></div>`;
+  tip.hidden=false;const fb=fig.getBoundingClientRect(),rb=r.getBoundingClientRect();
+  let left=rb.left-fb.left+rb.width/2-tip.offsetWidth/2;left=Math.max(0,Math.min(fig.clientWidth-tip.offsetWidth,left));
+  tip.style.left=left+'px';tip.style.top='0px'};
+ s.onpointermove=show;s.onpointerdown=show;s.onpointerleave=()=>{tip.hidden=true};
 }
 const ro=new ResizeObserver(draw);
 start();
