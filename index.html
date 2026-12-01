@@ -413,7 +413,7 @@ async function dash(){
  ${num(d.no_hpp)?`<div class="note">${num(d.no_hpp).toLocaleString('id-ID')} baris penjualan belum punya HPP bulan itu, jadi profitnya dihitung penuh. Admin bisa upload HPP di menu Admin.</div>`:''}
  <section class="grid2"><div class="card"><h3>Omset per bulan</h3><div class="legend"><span style="--c:var(--blue)">Omset</span><span style="--c:var(--or)">Target</span></div><div class="fig"><svg id="sv"></svg></div></div>
  <div class="card"><h3>Per Nama HPP</h3><div class="sub">Omset dan margin profit</div><div class="hb">${grp.map(x=>`<div><div class="t"><span>${esc(x.g)}</span><b>${rp(x.om)} · ${pc(num(x.pr)/num(x.om))}</b></div><div class="track"><i style="width:${num(x.om)/mx*100}%;background:var(--blue)"></i></div></div>`).join('')||'<div class="empty">Belum ada data</div>'}</div></div></section>
- <section class="card" style="margin-top:18px"><h3>Pencapaian omset per bulan${all()?' per sales':''}</h3><div class="sub">Salesman ke bawah, bulan ke samping. Mengikuti bulan yang dipilih di filter.</div>${matrixTable(d)}</section>
+ <section class="card" style="margin-top:18px"><h3>Pencapaian omset per bulan${all()?' per sales':''}</h3><div class="sub">Urut dari Total terbesar (sesuai isi sel yang dipilih). Mengikuti bulan yang dipilih di filter.</div>${matrixTable(d)}</section>
  <section class="card" style="margin-top:18px"><h3>Toko teratas</h3><div class="sub">5 toko dengan omset terbesar</div>${tokoTable(d,5)}</section>
  <div class="note">HPP memakai rata-rata bulanan, jadi bisa berbeda dengan HPP Accurate per transaksi.</div>`;
  bindF();
@@ -429,6 +429,7 @@ function matrixTable(d){
  const list=Object.values(rows).filter(r=>ms.some(m=>r.m[m]&&(r.m[m].om||r.m[m].t))).sort((a,b)=>a.s.localeCompare(b.s));
  if(!list.length)return '<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data untuk ditampilkan.</div>';
  const sum=(r,mm)=>mm.reduce((a,m)=>{const v=r.m[m]||{om:0,t:0};a.om+=v.om;a.t+=v.t;return a},{om:0,t:0});
+ { const md=st.pv||'pct',key=r=>{const T=sum(r,ms);return md==='pct'?(T.t?T.om/T.t:-1):md==='t'?T.t:T.om};list.sort((x,y)=>key(y)-key(x)); }
  const gt={s:'Total',m:{}};ms.forEach(m=>gt.m[m]=sum({m:Object.fromEntries(list.map((r,i)=>[i,r.m[m]]))},list.map((_,i)=>i)));
  const jt=n=>n?f2(n/1e6):'–';
  const mode=st.pv||'pct',full=mode==='full';
