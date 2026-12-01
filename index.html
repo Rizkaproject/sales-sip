@@ -756,16 +756,16 @@ async function rank(){
 // Rekap omset per salesman per bulan (juta Rp) — untuk dicocokkan dengan laporan Accurate
 async function rekapBulan(){
  const el=document.getElementById('rkb');if(!el)return;const tk=st.tok;
- st.rcab=st.rcab??'';st.rraw=st.rraw??true;st.rval=st.rval||'om';
+ st.rcab=st.rcab??'';st.rraw=st.rraw??true;st.rval=st.rval||'om';st.rbas=st.rbas||'pelanggan';
  const sg=(id,items,v)=>`<div class="seg">${items.map(([k,l])=>`<button data-${id}="${k}" class="${String(v)===String(k)?'on':''}">${l}</button>`).join('')}</div>`;
- el.innerHTML=`<div class="rkopt">${sg('rc',[['','Semua cabang'],['JKT','JKT'],['SBY','SBY']],st.rcab)}${sg('rn',[['true','Nama di Accurate'],['false','Nama target']],st.rraw)}${sg('rv',[['om','Omset'],['dpp','DPP']],st.rval)}</div><div class="loading">Memuat…</div>`;
- const bind=()=>{el.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{st.rcab=b.dataset.rc;rekapBulan()});el.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{st.rraw=b.dataset.rn==='true';rekapBulan()});el.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{st.rval=b.dataset.rv;rekapBulan()})};bind();
- const {data,error}=await sb.rpc('rekap_bulanan',{p_year:st.year,p_cabang:st.rcab||null,p_raw:st.rraw});
+ el.innerHTML=`<div class="rkopt">${sg('rc',[['','Semua cabang'],['JKT','JKT'],['SBY','SBY']],st.rcab)}${sg('rn',[['true','Nama di Accurate'],['false','Nama target']],st.rraw)}${sg('rv',[['om','Omset'],['dpp','DPP']],st.rval)}${sg('rb',[['pelanggan','Salesman pelanggan'],['faktur','Salesman di faktur']],st.rbas)}</div><div class="loading">Memuat…</div>`;
+ const bind=()=>{el.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{st.rcab=b.dataset.rc;rekapBulan()});el.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{st.rraw=b.dataset.rn==='true';rekapBulan()});el.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{st.rval=b.dataset.rv;rekapBulan()});el.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{st.rbas=b.dataset.rb;rekapBulan()})};bind();
+ const {data,error}=await sb.rpc('rekap_bulanan',{p_year:st.year,p_cabang:st.rcab||null,p_raw:st.rraw,p_basis:st.rbas});
  if(tk!==st.tok||st.rk!=='bln')return;
  if(error){el.querySelector('.loading').outerHTML=`<div class="warn">Gagal memuat: ${esc(error.message)}</div>`;return}
  const M={},tot=Array(13).fill(0);for(const r of data||[]){const v=num(st.rval==='dpp'?r.dpp:r.om)/1e6;(M[r.salesman]=M[r.salesman]||Array(13).fill(0))[r.month-1]+=v;M[r.salesman][12]+=v;tot[r.month-1]+=v;tot[12]+=v}
  const rows=Object.entries(M).sort((a,b)=>b[1][12]-a[1][12]),f=v=>Math.round(v).toLocaleString('id-ID');
- el.querySelector('.loading').outerHTML=`<section class="card"><div class="sub" style="margin-bottom:10px">Dalam <b>juta rupiah</b> · tahun ${st.year} · ${st.rcab||'semua cabang'} · ${st.rval==='dpp'?'DPP (sebelum PPN)':'omset seperti di dashboard'} · cabang dari nomor faktur</div>
+ el.querySelector('.loading').outerHTML=`<section class="card"><div class="sub" style="margin-bottom:10px">Dalam <b>juta rupiah</b> · tahun ${st.year} · ${st.rcab||'semua cabang'} · ${st.rval==='dpp'?'DPP (sebelum PPN)':'omset seperti di dashboard'} · ${st.rbas==='pelanggan'?'salesman default pelanggan (sama seperti laporan Accurate “Penjualan Pelanggan per Barang”)':'salesman yang tercatat di faktur'} · sudah dikurangi retur</div>
  <div class="scroll"><table class="stack rkb"><thead><tr><th>Salesman</th>${BLN.map(b=>`<th class="n">${b}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>
  ${rows.map(([n,v])=>`<tr><td>${esc(n)}</td>${v.map((x,i)=>`<td class="n${i===12?' tb':''}">${x?f(x):'–'}</td>`).join('')}</tr>`).join('')}
  <tr class="tt"><td><b>CV SIP</b></td>${tot.map(x=>`<td class="n"><b>${f(x)}</b></td>`).join('')}</tr></tbody></table></div></section>`;

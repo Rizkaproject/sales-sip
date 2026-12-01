@@ -3,6 +3,7 @@
 // job=detail : rincian faktur di antrian -> sales_lines (sedikit-sedikit, hemat CPU)
 // job=items  : master barang + stok -> items (bertahap)
 // job=stock  : stok per gudang + siap jual -> item_stock, items
+// job=retur  : retur penjualan -> sales_lines (nilai minus, is_return)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { acc, isoDate } from "./accurate.ts";
@@ -59,10 +60,18 @@ async function jobList(t0: number) {
         // deno-lint-ignore no-explicit-any
         .map((x: any) => ({ ...x, status: "pending", seen_at: new Date().toISOString() }));
       if (up.length) { await db.from("invoice_queue").upsert(up); changed += up.length; }
+      // deno-lint-ignore no-explicit-any
+      await db.from("invoice_queue").update({ seen_round: st.round ?? 0 }).in("id", list.map((x: any) => x.id));
     }
     pages++;
     if (st.page >= (r.sp?.pageCount ?? st.page) || !(r.d ?? []).length) {
-      st = { page: 1, round: (st.round ?? 0) + 1, lastFull: new Date().toISOString(), total: r.sp?.rowCount };
+      // faktur yang 2 putaran berturut-turut tidak muncul = sudah dihapus di Accurate
+      const R = st.round ?? 0;
+      const { data: gone } = await db.from("invoice_queue").select("id").lt("seen_round", R - 1).gte("trans_date", FROM_ISO).limit(500);
+      // deno-lint-ignore no-explicit-any
+      const ids = (gone ?? []).map((g: any) => g.id);
+      if (ids.length) { await db.from("sales_lines").delete().in("accurate_invoice_id", ids); await db.from("invoice_queue").delete().in("id", ids); }
+      st = { page: 1, round: R + 1, lastFull: new Date().toISOString(), total: r.sp?.rowCount, removed: ids.length };
       break;
     }
     st.page++;
@@ -71,25 +80,37 @@ async function jobList(t0: number) {
   return { pages, changed, next: st };
 }
 
+// nomor baris unik per faktur (kalau seq dobel/kosong, pakai urutan)
+const lineSeen = new Set<string>();
+function lineNo(seq: unknown, i: number) {
+  const n = seq == null ? 100000 + i : Number(seq);
+  const k = `${lineSeenKey}|${n}`;
+  if (lineSeen.has(k)) return 100000 + i;
+  lineSeen.add(k); return n;
+}
+let lineSeenKey = "";
 async function jobDetail(t0: number) {
   let done = 0, failed = 0, lines = 0;
-  const { data: q } = await db.from("invoice_queue").select("id").eq("status", "pending").order("trans_date").limit(DETAIL_MAX);
-  for (const { id } of q ?? []) {
+  const { data: q } = await db.rpc("claim_invoices", { n: DETAIL_MAX });
+  // deno-lint-ignore no-explicit-any
+  for (const id of (q ?? []).map((v: any) => Number(typeof v === "object" ? Object.values(v)[0] : v))) {
     if (Date.now() - t0 > BUDGET_MS) break;
     try {
       const d = (await acc("sales-invoice/detail.do", { id })).d;
+      lineSeenKey = "i" + id;
       const date = isoDate(d.transDate);
       // deno-lint-ignore no-explicit-any
       const rows = (d.detailItem ?? []).map((x: any, i: number) => ({
-        accurate_invoice_id: id, invoice_no: d.number, line_no: x.seq ?? i, trans_date: date,
+        accurate_invoice_id: id, invoice_no: d.number, line_no: lineNo(x.seq, i), trans_date: date,
         customer: d.customer?.name ?? null, city: d.customer?.shipAddress?.city ?? null,
+        customer_id: d.customer?.id ?? null, customer_salesman: d.customer?.salesman?.name ?? null,
         salesman: x.salesmanName || d.masterSalesmanName || d.customer?.salesman?.name || null,
         item_no: x.item?.no != null ? String(x.item.no) : null, item_name: x.item?.name ?? x.detailName ?? null,
         qty: Number(x.quantity ?? 0) * Number(x.unitRatio ?? 1),
         amount: Number(x.salesAmount ?? x.totalPrice ?? 0), total_price: x.totalPrice ?? null, dpp_amount: x.dppAmount ?? null,
         unit_price: x.unitPrice ?? null, warehouse: x.warehouse?.name ?? null, synced_at: new Date().toISOString(),
       }));
-      await db.from("sales_lines").delete().eq("invoice_no", d.number);
+      await db.from("sales_lines").delete().eq("accurate_invoice_id", id);
       if (rows.length) {
         const { error } = await db.from("sales_lines").insert(rows);
         if (error) throw new Error(error.message);
@@ -102,6 +123,59 @@ async function jobDetail(t0: number) {
     }
   }
   return { done, failed, lines };
+}
+
+// Retur penjualan: sedikit per bulan, jadi tiap jalan cek semua retur tahun berjalan
+async function jobRetur(t0: number) {
+  // deno-lint-ignore no-explicit-any
+  const all: any[] = [];
+  for (let page = 1; page < 50; page++) {
+    const r = await acc("sales-return/list.do", {
+      fields: "id,number,transDate,optLock", "sp.page": page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
+      "filter.transDate.op": "BETWEEN", "filter.transDate.val[0]": FROM_ACC, "filter.transDate.val[1]": `31/12/${YEAR}`,
+    });
+    all.push(...(r.d ?? []));
+    if (page >= (r.sp?.pageCount ?? page) || !(r.d ?? []).length) break;
+  }
+  const { data: old } = await db.from("return_sync").select("id,opt_lock");
+  // deno-lint-ignore no-explicit-any
+  const m = new Map((old ?? []).map((o: any) => [o.id, o.opt_lock]));
+  let done = 0, lines = 0;
+  for (const x of all) {
+    if (Date.now() - t0 > BUDGET_MS) break;
+    if (m.has(x.id) && m.get(x.id) === (x.optLock ?? null)) continue;
+    const d = (await acc("sales-return/detail.do", { id: x.id })).d;
+    lineSeenKey = "r" + x.id;
+    const date = isoDate(d.transDate);
+    const cab = String(d.invoice?.number ?? "").match(/\/([A-Z]+)$/)?.[1];
+    const no = cab ? `${d.number}/${cab}` : d.number;
+    // deno-lint-ignore no-explicit-any
+    const rows = (d.detailItem ?? []).map((l: any, i: number) => ({
+      accurate_invoice_id: -x.id, invoice_no: no, line_no: lineNo(l.seq, i), trans_date: date, is_return: true,
+      customer: d.customer?.name ?? null, city: d.customer?.shipAddress?.city ?? null,
+      customer_id: d.customer?.id ?? null, customer_salesman: d.customer?.salesman?.name ?? null,
+      salesman: l.salesmanName || d.masterSalesmanName || d.customer?.salesman?.name || null,
+      item_no: l.item?.no != null ? String(l.item.no) : null, item_name: l.item?.name ?? l.detailName ?? null,
+      qty: -Number(l.quantity ?? 0) * Number(l.unitRatio ?? 1),
+      amount: -Number(l.returnAmount ?? 0), total_price: l.totalPrice != null ? -Number(l.totalPrice) : null,
+      dpp_amount: l.dppAmount != null ? -Number(l.dppAmount) : null, unit_price: l.unitPrice ?? null,
+      warehouse: l.warehouse?.name ?? null, synced_at: new Date().toISOString(),
+    }));
+    await db.from("sales_lines").delete().eq("accurate_invoice_id", -x.id);
+    if (rows.length) { const { error } = await db.from("sales_lines").insert(rows); if (error) throw new Error(error.message); }
+    await db.from("return_sync").upsert({ id: x.id, opt_lock: x.optLock ?? null, number: d.number, trans_date: date });
+    done++; lines += rows.length;
+  }
+  // retur yang sudah dihapus di Accurate
+  // deno-lint-ignore no-explicit-any
+  const ids = new Set(all.map((x: any) => x.id));
+  // deno-lint-ignore no-explicit-any
+  const gone = (old ?? []).map((o: any) => o.id).filter((id: number) => !ids.has(id));
+  if (gone.length && all.length) {
+    await db.from("sales_lines").delete().in("accurate_invoice_id", gone.map((g: number) => -g));
+    await db.from("return_sync").delete().in("id", gone);
+  }
+  return { total: all.length, done, lines, removed: gone.length, lastFull: done === 0 ? new Date().toISOString() : undefined };
 }
 
 async function jobItems(t0: number) {
@@ -192,7 +266,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_) { /* */ }
   const job = body.job ?? "detail";
   try {
-    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : job === "stock" ? await jobStock(t0) : await jobDetail(t0);
+    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : job === "stock" ? await jobStock(t0) : job === "retur" ? await jobRetur(t0) : await jobDetail(t0);
     if ((job !== "detail" && job !== "stock") || res.done || res.failed || res.lastFull) await log(job, true, JSON.stringify(res));
     return out({ ok: true, job, ...res });
   } catch (e) {
