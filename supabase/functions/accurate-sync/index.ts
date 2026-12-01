@@ -2,6 +2,7 @@
 // job=list   : daftar faktur tahun berjalan (+ Nov-Des tahun lalu saat Januari) -> antrian
 // job=detail : rincian faktur di antrian -> sales_lines (sedikit-sedikit, hemat CPU)
 // job=items  : master barang + stok -> items (bertahap)
+// job=stock  : stok per gudang + siap jual -> item_stock, items
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { acc, isoDate } from "./accurate.ts";
@@ -128,6 +129,49 @@ async function jobItems(t0: number) {
   return { pages, next: st };
 }
 
+// Stok per gudang + stok siap jual untuk semua barang (bertahap, satu putaran ±15 menit)
+async function jobStock(t0: number) {
+  // deno-lint-ignore no-explicit-any
+  let st: any = (await getState("stock")) ?? { phase: "start" };
+  let pages = 0;
+  while (Date.now() - t0 < BUDGET_MS) {
+    if (st.phase === "start") {
+      const w = await acc("warehouse/list.do", { "sp.pageSize": 100, fields: "name,suspended" });
+      // deno-lint-ignore no-explicit-any
+      st = { phase: "wh", wh: (w.d ?? []).filter((x: any) => !x.suspended).map((x: any) => x.name), wi: 0, page: 1, started: new Date().toISOString() };
+      continue;
+    }
+    if (st.phase === "wh") {
+      if (st.wi >= st.wh.length) { st = { ...st, phase: "avail", page: 1 }; continue; }
+      const name = st.wh[st.wi];
+      const r = await acc("item/list-stock.do", { "sp.page": st.page, "sp.pageSize": PAGE, warehouseName: name });
+      const now = new Date().toISOString();
+      // deno-lint-ignore no-explicit-any
+      const rows = (r.d ?? []).map((x: any) => ({ item_no: String(x.no), warehouse: name, qty: Number(x.quantity ?? 0), synced_at: now }));
+      if (rows.length) await db.from("item_stock").upsert(rows);
+      if (st.wi === 0 && rows.length) {
+        // deno-lint-ignore no-explicit-any
+        const units = (r.d ?? []).map((x: any) => ({ no: String(x.no), unit: String(x.quantityInAllUnit ?? "").trim().split(/\s+/).pop() || null }));
+        await db.from("items").upsert(units);
+      }
+      pages++;
+      if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) { st.wi++; st.page = 1; } else st.page++;
+      continue;
+    }
+    // phase avail: stok siap jual
+    const r = await acc("item/list.do", { fields: "no,availableToSell", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc" });
+    const now = new Date().toISOString();
+    // deno-lint-ignore no-explicit-any
+    const rows = (r.d ?? []).map((x: any) => ({ no: String(x.no), available: Number(x.availableToSell ?? 0), stock_at: now }));
+    if (rows.length) await db.from("items").upsert(rows);
+    pages++;
+    if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) { st = { phase: "start", lastFull: now }; break; }
+    st.page++;
+  }
+  await setState("stock", st);
+  return { pages, phase: st.phase, wi: st.wi, lastFull: st.lastFull };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const t0 = Date.now();
@@ -149,8 +193,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_) { /* */ }
   const job = body.job ?? "detail";
   try {
-    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : await jobDetail(t0);
-    if (job !== "detail" || res.done || res.failed) await log(job, true, JSON.stringify(res));
+    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : job === "stock" ? await jobStock(t0) : await jobDetail(t0);
+    if ((job !== "detail" && job !== "stock") || res.done || res.failed || res.lastFull) await log(job, true, JSON.stringify(res));
     return out({ ok: true, job, ...res });
   } catch (e) {
     await log(job, false, String((e as Error).message));

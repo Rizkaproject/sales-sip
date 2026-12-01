@@ -259,6 +259,22 @@ nav.side .logo{margin:0 8px 18px}
 .pv th.nm small{display:block;font-weight:500;color:var(--mut);font-size:11px}
 .pv tbody th.nm{max-width:260px;white-space:normal}
 .modal .card.wide{width:min(1100px,100%)}
+
+.stkbar input{min-height:50px;font-size:17px;border-radius:14px;box-shadow:var(--sh);border-color:#dbe4f3}
+.sf{margin-top:12px}
+.skcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:4px}
+.skc{border-radius:18px;padding:18px 20px;border:1px solid #edf2fb;box-shadow:var(--sh)}
+.skc span{display:block;font-size:13px;color:var(--mut)}.skc b{font-size:30px;font-weight:800;line-height:1.2}
+.skc.c1{background:linear-gradient(135deg,#fff7ef,#fff)}.skc.c2{background:linear-gradient(135deg,#eef6ff,#fff)}.skc.c3{background:linear-gradient(135deg,#f5f1ff,#fff)}.skc.c4{background:linear-gradient(135deg,#ecfbf4,#fff)}
+.pvwrap.sk{max-height:72vh}
+.sk .pv thead th{background:#fff1e6}
+.sk .pv .no{position:sticky;left:0;background:var(--card);z-index:1;min-width:52px;text-align:left}
+.sk .pv thead .no{z-index:3;background:#fff1e6}
+.sk .pv .kd{text-align:left;font-weight:600}
+.sk .pv .nm2{text-align:left;white-space:normal;min-width:280px;max-width:420px}
+.sk .pv .nm2 small{display:block;color:var(--mut);font-size:11px}
+.sk .pv td.neg{color:var(--rd);font-weight:700}.sk .pv td.zero{color:var(--mut)}
+@media(max-width:760px){.skcards{grid-template-columns:repeat(2,minmax(0,1fr))}.skc b{font-size:24px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -348,7 +364,7 @@ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')passwordView(false)})
 
 function shell(){
  st.tok=(st.tok||0)+1;
- const r=st.me.role,menu=[['dash','Dashboard','Beranda'],['toko','Toko','Toko'],['stok','Cek stok','Stok']];
+ const r=st.me.role,menu=[['dash','Dashboard','Beranda'],['toko','Pelanggan','Pelanggan'],['stok','Cek stok','Stok']];
  if(r!=='sales')menu.push(['rank','Ranking sales','Ranking']);
  if(r==='admin')menu.push(['admin','Administrator','Admin']);
  const b=([k,l,s])=>`<button data-v="${k}" class="${st.view===k?'on':''}" title="${l}">${ic(k)}<span class="l">${l}</span><span class="s">${s}</span></button>`;
@@ -472,7 +488,7 @@ function cableTable(d){
  return `<div class="scroll"><table class="cb"><thead><tr><th>Produk</th>${cs.map(c=>`<th class="n">${esc(CAB[c]||c)}</th>`).join('')}<th class="n">Total</th></tr></thead>
  <tbody>${list.map(r=>`<tr><td>${esc(r.k)}</td>${cs.map(c=>`<td class="n">${r.c[c]?mtr(r.c[c]):'–'}</td>`).join('')}<td class="n"><b>${mtr(r.t)}</b></td></tr>`).join('')}</tbody>
  <tfoot><tr><td>Total</td>${cs.map(c=>`<td class="n">${mtr(tot(c))}</td>`).join('')}<td class="n">${mtr(gt)}</td></tr></tfoot></table></div>
- <div class="sub" style="margin-top:8px">Cabang dari nomor faktur (JKT / SBY). Produk dari kategori barang Accurate. Barang lain bisa dilihat per toko di menu Toko.</div>`;
+ <div class="sub" style="margin-top:8px">Cabang dari nomor faktur (JKT / SBY). Produk dari kategori barang Accurate. Barang lain bisa dilihat per pelanggan di menu Pelanggan.</div>`;
 }
 function tokoTable(d,limit){
  const q=st.q.trim().toLowerCase(),tot=num(d.om);
@@ -488,9 +504,9 @@ async function toko(){
  const tk=st.tok;
  const [d,tp]=await Promise.all([load(),sb.rpc('toko_pivot',prm())]);
  if(!d||tk!==st.tok)return;
- if(tp.error){main().innerHTML=`<div class="card warn">Gagal memuat toko: ${esc(tp.error.message)}</div>`;return}
+ if(tp.error){main().innerHTML=`<div class="card warn">Gagal memuat pelanggan: ${esc(tp.error.message)}</div>`;return}
  st.tp=tp.data||[];st.tlim=100;
- main().innerHTML=title('Penjualan per toko',period(),d)+filters(d,{sales:true})+`<section class="card"><div class="head" style="margin:0 0 6px"><div><h3>Omset per toko per bulan</h3><div class="sub">Klik nama toko untuk melihat barang yang dipesan</div></div><label class="lbl" style="width:min(280px,100%)">Cari toko<input id="fq" value="${esc(st.q)}" placeholder="Ketik nama toko…"></label></div><div id="tt"></div></section>`;
+ main().innerHTML=title('Penjualan per pelanggan',period(),d)+filters(d,{sales:true})+`<section class="card"><div class="head" style="margin:0 0 6px"><div><h3>Omset per pelanggan per bulan</h3><div class="sub">Klik nama pelanggan untuk melihat barang yang dipesan</div></div><label class="lbl" style="width:min(280px,100%)">Cari pelanggan<input id="fq" value="${esc(st.q)}" placeholder="Ketik nama pelanggan…"></label></div><div id="tt"></div></section>`;
  bindF();const re=()=>{document.getElementById('tt').innerHTML=tokoPivot();bindToko(re)};re();
  document.getElementById('fq').oninput=e=>{st.q=e.target.value;st.tlim=100;re()};
 }
@@ -500,16 +516,16 @@ function tokoPivot(){
  const gom=Object.values(mt).reduce((a,b)=>a+b,0),q=st.q.trim().toLowerCase();
  let list=Object.values(map).filter(r=>!q||r.t.toLowerCase().includes(q));
  list.sort((a,b)=>mode==='pr'?b.pr-a.pr:b.om-a.om);
- const n=list.length;if(!n)return '<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada toko yang cocok.</div>';
+ const n=list.length;if(!n)return '<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada pelanggan yang cocok.</div>';
  const shown=list.slice(0,st.tlim);
  const fm=(v,m)=>{if(!v)return '–';if(mode==='ps'){const tot=m?mt[m]:gom;return tot?f2(v.om/tot*100)+'%':'–'}const x=mode==='pr'?v.pr:v.om;return x?f2(x/1e6):'–'};
  const tot={om:gom,pr:list.reduce((a,r)=>a+r.pr,0)};
  const totM=m=>({om:mt[m]||0,pr:list.reduce((a,r)=>a+((r.m[m]||{}).pr||0),0)});
- return `<div class="pvbar"><div class="seg">${[['om','Omset'],['pr','Profit'],['ps','Porsi']].map(([k,l])=>`<button data-tm="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div><span class="sub">${mode==='ps'?'Persen omset toko dari total omset bulan itu':'Angka dalam juta rupiah'} · ${n.toLocaleString('id-ID')} toko</span></div>
- <div class="pvwrap"><table class="pv"><thead><tr><th class="nm">Nama toko</th>${ms.map(m=>`<th>${BLN[m-1]}</th>`).join('')}<th>Total</th></tr></thead>
+ return `<div class="pvbar"><div class="seg">${[['om','Omset'],['pr','Profit'],['ps','Porsi']].map(([k,l])=>`<button data-tm="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div><span class="sub">${mode==='ps'?'Persen omset pelanggan dari total omset bulan itu':'Angka dalam juta rupiah'} · ${n.toLocaleString('id-ID')} pelanggan</span></div>
+ <div class="pvwrap"><table class="pv"><thead><tr><th class="nm">Nama pelanggan</th>${ms.map(m=>`<th>${BLN[m-1]}</th>`).join('')}<th>Total</th></tr></thead>
  <tbody>${shown.map((r,i)=>`<tr><th class="nm"><button class="tk" data-ti="${i}">${esc(r.t)}</button><small>${esc(r.c||'')}</small></th>${ms.map(m=>`<td>${fm(r.m[m],m)}</td>`).join('')}<td><b>${fm(r,0)}</b></td></tr>`).join('')}</tbody>
  <tfoot><tr><th class="nm">Total${q?' (hasil cari)':''}</th>${ms.map(m=>`<td>${mode==='ps'?'100,00%':f2((mode==='pr'?totM(m).pr:totM(m).om)/1e6)}</td>`).join('')}<td>${mode==='ps'?'100,00%':f2((mode==='pr'?tot.pr:tot.om)/1e6)}</td></tr></tfoot></table></div>
- ${n>shown.length?`<button id="more" style="margin-top:12px">Tampilkan semua (${n.toLocaleString('id-ID')} toko)</button>`:''}`;
+ ${n>shown.length?`<button id="more" style="margin-top:12px">Tampilkan semua (${n.toLocaleString('id-ID')} pelanggan)</button>`:''}`;
 }
 function bindToko(re){
  const q=st.q.trim().toLowerCase(),mode=st.tm||'om';
@@ -523,16 +539,22 @@ async function tokoDetail(name,city){
  const {data,error}=await sb.rpc('toko_items',{p_year:st.year,p_months:st.ms.map(x=>x+1),p_customer:name,p_salesman:st.s.length?st.s:null});
  const c=m.querySelector('.card');
  if(error){c.innerHTML=`<h3>Gagal memuat</h3><p class="sub">${esc(error.message)}</p><button class="pri" id="cx">Tutup</button>`;c.querySelector('#cx').onclick=()=>m.remove();return}
- const ms=[...st.ms].sort((a,b)=>a-b).map(x=>x+1),map={};
- for(const [cat,mo,q] of data||[]){const r=map[cat]||(map[cat]={k:cat,m:{},t:0});r.m[mo]=num(q);r.t+=num(q)}
- const list=Object.values(map).filter(r=>r.t).sort((a,b)=>b.t-a.t);
- const tm=mo=>list.reduce((a,r)=>a+(r.m[mo]||0),0);
- c.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h3 style="font-size:20px">${esc(name)}</h3><div class="sub">${esc(city)} · ${period()} · qty per kategori barang</div></div><button id="cx" class="sm-btn">Tutup</button></div>
- ${list.length?`<div class="pvwrap" style="margin-top:12px"><table class="pv"><thead><tr><th class="nm">Kategori barang</th>${ms.map(x=>`<th>${BLN[x-1]}</th>`).join('')}<th>Total</th></tr></thead>
- <tbody>${list.map(r=>`<tr><th class="nm">${esc(r.k)}</th>${ms.map(x=>`<td>${r.m[x]?mtr(r.m[x]):'–'}</td>`).join('')}<td><b>${mtr(r.t)}</b></td></tr>`).join('')}</tbody>
- <tfoot><tr><th class="nm">Total</th>${ms.map(x=>`<td>${tm(x)?mtr(tm(x)):'–'}</td>`).join('')}<td>${mtr(list.reduce((a,r)=>a+r.t,0))}</td></tr></tfoot></table></div>`:'<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada pembelian di periode ini.</div>'}
- <p class="sub" style="margin-top:8px">Qty dalam satuan dasar barang di Accurate (misalnya meter untuk kabel).</p>`;
- c.querySelector('#cx').onclick=()=>m.remove();
+ const ms=[...st.ms].sort((a,b)=>a-b).map(x=>x+1);
+ const draw=()=>{
+  const lv=st.dl||'cat',map={};
+  for(const [cat,item,mo,q] of data||[]){const k=lv==='cat'?cat:item;const r=map[k]||(map[k]={k,cat,m:{},t:0});r.m[mo]=(r.m[mo]||0)+num(q);r.t+=num(q)}
+  const list=Object.values(map).filter(r=>r.t).sort((a,b)=>lv==='cat'?b.t-a.t:(a.cat.localeCompare(b.cat)||b.t-a.t));
+  const tm=mo=>list.reduce((a,r)=>a+(r.m[mo]||0),0);
+  c.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h3 style="font-size:20px">${esc(name)}</h3><div class="sub">${esc(city)} · ${period()} · qty</div></div><button id="cx" class="sm-btn">Tutup</button></div>
+  <div class="pvbar"><div class="seg"><button data-dl="cat" class="${lv==='cat'?'on':''}">Per kategori</button><button data-dl="item" class="${lv==='item'?'on':''}">Per barang</button></div><span class="sub">${list.length} ${lv==='cat'?'kategori':'barang'}</span></div>
+  ${list.length?`<div class="pvwrap"><table class="pv"><thead><tr><th class="nm">${lv==='cat'?'Kategori barang':'Nama barang'}</th>${ms.map(x=>`<th>${BLN[x-1]}</th>`).join('')}<th>Total</th></tr></thead>
+  <tbody>${list.map(r=>`<tr><th class="nm">${esc(r.k)}${lv==='item'?`<small>${esc(r.cat)}</small>`:''}</th>${ms.map(x=>`<td>${r.m[x]?mtr(r.m[x]):'–'}</td>`).join('')}<td><b>${mtr(r.t)}</b></td></tr>`).join('')}</tbody>
+  <tfoot><tr><th class="nm">Total</th>${ms.map(x=>`<td>${tm(x)?mtr(tm(x)):'–'}</td>`).join('')}<td>${mtr(list.reduce((a,r)=>a+r.t,0))}</td></tr></tfoot></table></div>`:'<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada pembelian di periode ini.</div>'}
+  <p class="sub" style="margin-top:8px">Qty dalam satuan dasar barang di Accurate (misalnya meter untuk kabel).</p>`;
+  c.querySelector('#cx').onclick=()=>m.remove();
+  c.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{st.dl=b.dataset.dl;draw()});
+ };
+ draw();
 }
 async function rank(){
  const keep=st.s;st.s=[];const d=await load();st.s=keep;if(!d)return;
@@ -543,30 +565,55 @@ async function rank(){
 }
 
 /* ================= stok ================= */
+function parseItem(x){
+ const [no,name,cat,qty,avail,unit,wh]=x,nm=String(name||'');
+ const pj=nm.match(/@\s*([\d.,]+)\s*([A-Za-z]+)/),len=pj?num(pj[1].replace(',','.')):0,lu=pj?pj[2].toUpperCase():'';
+ const isM=/^(M|MTR|METER)$/.test(lu);
+ const uk=nm.match(/(\d+\s*[xX]\s*\d+(?:[.,]\d+)?)\s*mm/);
+ const last=nm.trim().split(/\s+/).pop();const warna=pj&&/^[A-Z]{2,3}$/.test(last)?last:'';
+ const q=num(qty);
+ return {no,name:nm,cat:cat||'Tanpa kategori',qty:q,avail:avail==null?null:num(avail),unit:unit||'',wh:wh||{},
+  panjang:pj?`${pj[1]} ${isM?'M':lu}`:'',roll:isM&&len?q/len:null,ukuran:uk?uk[1].replace(/\s/g,'').toLowerCase()+'mm':'',warna,
+  status:q>0?'Ready':q<0?'Negatif':'Kosong'};
+}
 async function stok(){
- main().innerHTML=title('Cek stok','Cari barang, lalu ketuk untuk melihat stok terbaru langsung dari Accurate')+`<section class="card"><label class="lbl">Cari barang (nama atau kode)<input id="sq" value="${esc(st.sq||'')}" placeholder="Contoh: NYM 3x2,5" autocomplete="off"></label><div class="stk" id="sl"></div></section>`;
- const sl=document.getElementById('sl');let timer;
- const run=async()=>{const q=(st.sq||'').trim();if(q.length<2){sl.innerHTML='<div class="empty-m"><img src="maskot.webp" alt="">Ketik nama atau kode barang, minimal 2 huruf.</div>';return}
-  sl.innerHTML='<div class="sub">Mencari…</div>';const like='%'+q.replace(/[%_,()]/g,' ').trim().split(/\s+/).join('%')+'%';
-  const {data,error}=await sb.from('items').select('no,name,quantity,synced_at').or(`name.ilike.${like},no.ilike.${like}`).order('name').limit(40);
-  if(error){sl.innerHTML='<div class="warn">'+esc(error.message)+'</div>';return}
-  sl.innerHTML=data.length?data.map(x=>`<button data-no="${esc(x.no)}"><span><b>${esc(x.name)}</b><span class="sub">${esc(x.no)}</span></span><span class="q">${x.quantity==null?'–':f2(x.quantity)}</span></button>`).join(''):'<div class="empty-m"><img src="maskot.webp" alt="">Barang tidak ditemukan. Coba kata lain, ya.</div>';
-  sl.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>stokDetail(b.dataset.no))};
- document.getElementById('sq').oninput=e=>{st.sq=e.target.value;clearTimeout(timer);timer=setTimeout(run,300)};run();
+ const tk=st.tok;
+ main().innerHTML=title('Cek stok','Ketik atau filter barang, stok per gudang langsung terlihat')+'<div class="loading">Memuat stok…</div>';
+ const {data,error}=await sb.rpc('stock_list');if(tk!==st.tok)return;
+ if(error){main().innerHTML+=`<div class="card warn">Gagal memuat stok: ${esc(error.message)}</div>`;return}
+ st.sk={items:(data.items||[]).map(parseItem),wh:data.warehouses||[],updated:data.updated};st.sf=st.sf||{cat:[],panjang:[],warna:[],ukuran:[],status:[]};st.slim=200;
+ const it=st.sk.items,opts=k=>[...new Set(it.map(x=>x[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'id',{numeric:true})).map(v=>[v,v]);
+ main().innerHTML=`<div class="head"><div><h1>Cek stok</h1><p>Ketik atau filter barang, stok per gudang langsung terlihat</p></div><span class="demo">${st.sk.updated?'Stok per '+new Date(st.sk.updated).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'Stok sedang ditarik pertama kali'}</span></div>
+ <div class="stkbar"><input id="sq" value="${esc(st.sq||'')}" placeholder="Cari kode atau nama barang…" autocomplete="off"></div>
+ <div class="filters sf">${mpick('cat','Jenis / kategori',opts('cat'),st.sf.cat,'Semua jenis')}${mpick('panjang','Panjang',opts('panjang'),st.sf.panjang,'Semua panjang')}${mpick('warna','Warna',opts('warna'),st.sf.warna,'Semua warna')}${mpick('ukuran','Ukuran',opts('ukuran'),st.sf.ukuran,'Semua ukuran')}${mpick('status','Status',[['Ready','Ready stok'],['Kosong','Stok kosong'],['Negatif','Stok negatif']],st.sf.status,'Semua status')}</div>
+ <div id="skc"></div><section class="card" style="margin-top:14px"><div id="skt"></div></section>`;
+ const re=()=>{renderStock()};
+ main().querySelectorAll('.sf .mp').forEach(mp=>{const key=mp.dataset.key,boxes=[...mp.querySelectorAll('input[type=checkbox]')];
+  mp.addEventListener('toggle',()=>{if(mp.open)document.querySelectorAll('.mp[open]').forEach(o=>{if(o!==mp)o.open=false})});
+  mp.querySelector('[data-ma=all]').onclick=()=>boxes.forEach(b=>{if(b.closest('.ck').style.display!=='none')b.checked=true});
+  mp.querySelector('[data-ma=none]').onclick=()=>boxes.forEach(b=>{if(b.closest('.ck').style.display!=='none')b.checked=false});
+  const se=mp.querySelector('.mps');if(se)se.oninput=()=>{const q=se.value.toLowerCase();boxes.forEach(b=>{b.closest('.ck').style.display=b.closest('.ck').textContent.toLowerCase().includes(q)?'':'none'})};
+  mp.querySelector('[data-ma=ok]').onclick=()=>{const v=boxes.filter(b=>b.checked).map(b=>b.value);if(!v.length){mp.querySelector('.mpe').textContent='Pilih minimal 1, ya.';return}
+   st.sf[key]=v.length===boxes.length?[]:v;mp.open=false;const allSel=!st.sf[key].length;mp.querySelector('summary').textContent=allSel?mp.querySelector('summary').dataset.all||'Semua':v.length===1?v[0]:v.length+' dipilih';st.slim=200;re()};
+  mp.querySelector('summary').dataset.all=['Semua jenis','Semua panjang','Semua warna','Semua ukuran','Semua status'][['cat','panjang','warna','ukuran','status'].indexOf(key)];
+ });
+ let t;document.getElementById('sq').oninput=e=>{st.sq=e.target.value;clearTimeout(t);t=setTimeout(()=>{st.slim=200;re()},200)};
+ re();
 }
-async function stokDetail(no){
- const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="card"><div class="loading">Mengambil stok dari Accurate…</div></div>';document.body.appendChild(m);
- m.onclick=e=>{if(e.target===m)m.remove()};
- const {data,error}=await sb.functions.invoke('accurate-stock',{body:{no}});
- const c=m.querySelector('.card');
- if(error||data?.error){c.innerHTML=`<h3>Gagal mengambil stok</h3><p class="sub">${esc(data?.error||error.message)}</p><button class="pri" id="cx">Tutup</button>`}
- else c.innerHTML=`<div class="sub">${esc(data.no)}</div><h3 style="font-size:20px">${esc(data.nama)}</h3>
-  <div class="statgrid"><div class="stat"><span class="sub">Stok total</span><b>${f2(data.stok)} ${esc(data.satuan)}</b></div><div class="stat"><span class="sub">Siap jual</span><b>${f2(data.siap_jual)} ${esc(data.satuan)}</b></div></div>
-  ${data.gudang.length?`<table><thead><tr><th>Gudang</th><th class="n">Stok</th></tr></thead><tbody>${data.gudang.map(g=>`<tr><td>${esc(g.nama)}</td><td class="n">${f2(g.stok)} ${esc(data.satuan)}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">Tidak ada stok di gudang mana pun.</p>'}
-  <p class="sub">Diambil ${new Date(data.waktu).toLocaleTimeString('id-ID')}</p><button class="pri" id="cx">Tutup</button>`;
- c.querySelector('#cx').onclick=()=>m.remove();
+function renderStock(){
+ const words=(st.sq||'').toLowerCase().split(/\s+/).filter(Boolean),f=st.sf;
+ const list=st.sk.items.filter(x=>(!words.length||words.every(w=>(x.no+' '+x.name).toLowerCase().includes(w)))&&(!f.cat.length||f.cat.includes(x.cat))&&(!f.panjang.length||f.panjang.includes(x.panjang))&&(!f.warna.length||f.warna.includes(x.warna))&&(!f.ukuran.length||f.ukuran.includes(x.ukuran))&&(!f.status.length||f.status.includes(x.status)));
+ const c=k=>list.filter(x=>x.status===k).length;
+ document.getElementById('skc').innerHTML=`<div class="skcards"><div class="skc c1"><span>Total item</span><b>${list.length.toLocaleString('id-ID')}</b></div><div class="skc c2"><span>Ready stok</span><b style="color:var(--gr)">${c('Ready').toLocaleString('id-ID')}</b></div><div class="skc c3"><span>Stok kosong</span><b>${c('Kosong').toLocaleString('id-ID')}</b></div><div class="skc c4"><span>Stok negatif</span><b style="color:var(--or)">${c('Negatif').toLocaleString('id-ID')}</b></div></div>`;
+ const whs=st.sk.wh.filter(w=>list.some(x=>x.wh[w])),shown=list.slice(0,st.slim);
+ const el=document.getElementById('skt');
+ if(!list.length){el.innerHTML='<div class="empty-m"><img src="maskot.webp" alt="">Barang tidak ditemukan. Coba kata atau filter lain, ya.</div>';return}
+ el.innerHTML=`<div class="pvwrap sk"><table class="pv"><thead><tr><th class="no">No.</th><th class="kd">Kode barang</th><th class="nm2">Deskripsi barang</th><th>Stok roll</th><th>Stok total</th><th>Siap jual</th>${whs.map(w=>`<th>${esc(w)}</th>`).join('')}</tr></thead>
+ <tbody>${shown.map((x,i)=>`<tr><td class="no">${i+1}</td><td class="kd">${esc(x.no)}</td><td class="nm2">${esc(x.name)}<small>${esc(x.cat)}</small></td><td>${x.roll==null?'–':mtr(x.roll)}</td><td class="${x.qty<0?'neg':x.qty===0?'zero':''}"><b>${mtr(x.qty)}</b> <small>${esc(x.unit)}</small></td><td><b>${x.avail==null?'–':mtr(x.avail)}</b></td>${whs.map(w=>`<td class="${x.wh[w]<0?'neg':''}">${x.wh[w]?mtr(x.wh[w]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ ${list.length>shown.length?`<button id="skmore" style="margin-top:12px">Tampilkan semua (${list.length.toLocaleString('id-ID')} barang)</button>`:''}
+ <p class="sub" style="margin-top:8px">Stok diperbarui otomatis dari Accurate sekitar tiap 15 menit. Siap jual = stok yang belum terikat pesanan.</p>`;
+ const mb=document.getElementById('skmore');if(mb)mb.onclick=()=>{st.slim=1e9;renderStock()};
 }
-
 /* ================= admin ================= */
 async function adminView(){
  st.tok=(st.tok||0)+1;
