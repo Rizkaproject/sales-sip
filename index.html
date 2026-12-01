@@ -416,8 +416,8 @@ async function admMap(){
  ${(un||[]).length?`<div class="scroll"><table class="stack"><thead><tr><th>Nama di Accurate</th><th class="n">Baris</th><th>Pasangkan ke</th></tr></thead><tbody>${un.map(x=>`<tr><td><b>${esc(x.accurate_name)}</b></td><td class="n">${num(x.lines).toLocaleString('id-ID')}</td><td><select data-un="${esc(x.accurate_name)}"><option value="">– biarkan –</option>${tnames.map(n=>`<option>${esc(n)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Semua nama sudah dipasangkan.</p>'}</div>
  <div class="card"><h3>Sudah dipasangkan</h3><div class="sub">Cek ulang, terutama yang dipasangkan otomatis.</div><div class="scroll"><table class="stack"><thead><tr><th>Nama di Accurate</th><th>Nama laporan</th><th></th></tr></thead><tbody>${(mp||[]).map(x=>`<tr><td>${esc(x.accurate_name)}</td><td><b>${esc(x.nama)}</b></td><td class="n"><button class="sm-btn" data-rm="${esc(x.accurate_name)}">Lepas</button></td></tr>`).join('')}</tbody></table></div></div></section>`;
  ad().querySelectorAll('[data-un]').forEach(s=>s.onchange=async()=>{if(!s.value)return;const {error}=await sb.from('salesman_map').upsert({accurate_name:s.dataset.un,nama:s.value});
-  if(error){toast(error.message);return}await sb.from('change_log').insert({by_name:st.me.nama,action:`memasangkan ${s.dataset.un} ke ${s.value}`});toast('Tersimpan');admMap()});
- ad().querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('salesman_map').delete().eq('accurate_name',b.dataset.rm);if(error){toast(error.message);return}toast('Dilepas');admMap()});
+  if(error){toast(error.message);return}await sb.from('change_log').insert({by_name:st.me.nama,action:`memasangkan ${s.dataset.un} ke ${s.value}`});await sb.rpc('request_refresh');toast('Tersimpan');admMap()});
+ ad().querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('salesman_map').delete().eq('accurate_name',b.dataset.rm);if(error){toast(error.message);return}await sb.rpc('request_refresh');toast('Dilepas');admMap()});
 }
 
 async function admRule(){
@@ -442,7 +442,7 @@ async function admRule(){
   const ns=document.getElementById('nts').value.trim(),nv=num(document.getElementById('ntv').value);if(ns)tgs.push({year:YEAR,salesman:ns,target:nv});
   const r1=await sb.from('month_rules').upsert(rules),r2=await sb.from('targets').upsert(tgs),r3=await sb.from('settings').upsert({key:'target_margin_pct',value:num(document.getElementById('tm').value)});
   const err=r1.error||r2.error||r3.error;if(err){ok.textContent='';toast('Gagal: '+err.message);return}
-  st.margin=num(document.getElementById('tm').value);await sb.from('change_log').insert({by_name:st.me.nama,action:'mengubah rumus profit / target'});
+  st.margin=num(document.getElementById('tm').value);await sb.from('change_log').insert({by_name:st.me.nama,action:'mengubah rumus profit / target'});await sb.rpc('request_refresh');
   await admRule();document.getElementById('rok').textContent='Tersimpan. Dashboard sudah pakai angka baru.'};
 }
 
@@ -469,7 +469,7 @@ async function admHpp(){
    if(!recs.length)throw new Error('Tidak ada angka HPP yang terbaca');
    for(let i=0;i<recs.length;i+=1000){ok.textContent=`Mengupload ${Math.min(i+1000,recs.length).toLocaleString('id-ID')} dari ${recs.length.toLocaleString('id-ID')}…`;
     const {error}=await sb.from('hpp_monthly').upsert(recs.slice(i,i+1000));if(error)throw new Error(error.message)}
-   await sb.from('change_log').insert({by_name:st.me.nama,action:`upload HPP ${year} (${recs.length} baris)`});ok.textContent=`Selesai: ${recs.length.toLocaleString('id-ID')} baris HPP tersimpan.`;show();
+   await sb.from('change_log').insert({by_name:st.me.nama,action:`upload HPP ${year} (${recs.length} baris)`});ok.textContent='Memperbarui dashboard…';await sb.rpc('request_refresh');ok.textContent=`Selesai: ${recs.length.toLocaleString('id-ID')} baris HPP tersimpan.`;show();
   }catch(x){ok.textContent='';toast('Gagal: '+x.message)}};
 }
 
