@@ -224,6 +224,24 @@ nav.side .logo{margin:0 8px 18px}
 .mx .off{opacity:.35}
 .heatlg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin:8px 0 4px}
 .heatlg i{display:block;height:10px;width:160px;border-radius:6px;background:linear-gradient(90deg,hsl(0 75% 80%),hsl(40 80% 80%),hsl(80 70% 80%),hsl(120 60% 75%))}
+
+.pvbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}
+.pvbar .heatlg{margin:0}
+.seg{display:inline-flex;background:var(--bg);border-radius:12px;padding:3px}
+.seg button{min-height:36px;padding:4px 12px;font-size:14px;background:none}
+.seg button.on{background:var(--card);color:var(--blue);box-shadow:var(--sh)}
+.pvwrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px}
+.pv{border-collapse:separate;border-spacing:0;font-size:13px;width:max-content;min-width:100%}
+.pv th,.pv td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 10px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.pv thead th{position:sticky;top:0;background:#eef3fc;color:var(--ink);font-weight:700;text-align:center;z-index:2}
+.pv thead tr:nth-child(2) th{top:33px;font-weight:600;color:var(--mut);font-size:12px}
+.pv .nm{position:sticky;left:0;background:var(--card);text-align:left;font-weight:600;z-index:1;min-width:170px}
+.pv thead .nm{z-index:3;background:#eef3fc}
+.pv .pc{font-weight:700;min-width:84px}
+.pv .gtc,.pv tr td:nth-last-child(-n+1){}
+.pv tfoot th,.pv tfoot td{background:#f2f6fd;font-weight:800;position:sticky;bottom:0;border-top:2px solid #c9d7f2}
+.pv tfoot .nm{z-index:2}
+.pv tbody tr:hover td,.pv tbody tr:hover th{filter:brightness(.97)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -395,28 +413,35 @@ async function dash(){
  ${num(d.no_hpp)?`<div class="note">${num(d.no_hpp).toLocaleString('id-ID')} baris penjualan belum punya HPP bulan itu, jadi profitnya dihitung penuh. Admin bisa upload HPP di menu Admin.</div>`:''}
  <section class="grid2"><div class="card"><h3>Omset per bulan</h3><div class="legend"><span style="--c:var(--blue)">Omset</span><span style="--c:var(--or)">Target</span></div><div class="fig"><svg id="sv"></svg></div></div>
  <div class="card"><h3>Per Nama HPP</h3><div class="sub">Omset dan margin profit</div><div class="hb">${grp.map(x=>`<div><div class="t"><span>${esc(x.g)}</span><b>${rp(x.om)} · ${pc(num(x.pr)/num(x.om))}</b></div><div class="track"><i style="width:${num(x.om)/mx*100}%;background:var(--blue)"></i></div></div>`).join('')||'<div class="empty">Belum ada data</div>'}</div></div></section>
- <section class="card" style="margin-top:18px"><h3>Pencapaian omset per bulan${all()?' per sales':''}</h3><div class="sub">Angka besar = % tercapai, di bawahnya omset / target. Kolom Total mengikuti bulan yang dipilih.</div>${matrixTable(d)}</section>
+ <section class="card" style="margin-top:18px"><h3>Pencapaian omset per bulan${all()?' per sales':''}</h3><div class="sub">Salesman ke bawah, bulan ke samping. Mengikuti bulan yang dipilih di filter.</div>${matrixTable(d)}</section>
  <section class="card" style="margin-top:18px"><h3>Toko teratas</h3><div class="sub">5 toko dengan omset terbesar</div>${tokoTable(d,5)}</section>
  <div class="note">HPP memakai rata-rata bulanan, jadi bisa berbeda dengan HPP Accurate per transaksi.</div>`;
  bindF();
  st.chart=(d.by_month||[]).slice(0,nm()).map(x=>({b:BLN[x.m-1],m:x.m-1,om:num(x.om),pr:num(x.pr),t:full?num(x.t):0}));
  ro.observe(document.getElementById('sv'));draw();bindTip();
+ main().querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{st.pv=b.dataset.pv;const c=b.closest('.card');c.querySelector('.pvbar').parentElement.querySelectorAll('.pvbar,.pvwrap').forEach(e=>e.remove());c.insertAdjacentHTML('beforeend',matrixTable(st.d));dashPvBind()});
 }
 
 function heat(r){if(!isFinite(r))return 'background:var(--bg);color:var(--mut)';const h=Math.max(0,Math.min(1,(r-.5)/.5))*120;return `background:hsl(${h} 75% ${r>=1.1?80:88}%);color:hsl(${h} 70% 24%)`}
 function matrixTable(d){
- const ms=[...Array(nm()).keys()].map(i=>i+1),on=m=>st.ms.includes(m-1);
+ const ms=[...Array(nm()).keys()].map(i=>i+1).filter(m=>st.ms.includes(m-1));
  const rows={};for(const x of d.matrix||[]){const r=rows[x.s]||(rows[x.s]={s:x.s,m:{}});r.m[x.m]={om:num(x.om),t:num(x.t)}}
- let list=Object.values(rows).filter(r=>Object.values(r.m).some(v=>v.om||v.t));
+ const list=Object.values(rows).filter(r=>ms.some(m=>r.m[m]&&(r.m[m].om||r.m[m].t))).sort((a,b)=>a.s.localeCompare(b.s));
  if(!list.length)return '<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data untuk ditampilkan.</div>';
- const tot=r=>ms.filter(on).reduce((a,m)=>{const v=r.m[m]||{om:0,t:0};a.om+=v.om;a.t+=v.t;return a},{om:0,t:0});
- list.forEach(r=>{r.T=tot(r);r.R=r.T.t?r.T.om/r.T.t:-1});list.sort((a,b)=>b.R-a.R);
- const cell=(v,cls='')=>{v=v||{om:0,t:0};const r=v.t?v.om/v.t:NaN;return `<td class="${cls}" style="${heat(r)}" title="Omset ${rp(v.om)} · Target ${v.t?rp(v.t):'–'}"><b>${pc(r)}</b><small>${M(v.om)}</small><small>${v.t?'/ '+M(v.t):'tanpa target'}</small></td>`};
- const gt={s:'Grand total',m:{}};ms.forEach(m=>{gt.m[m]=list.reduce((a,r)=>{const v=r.m[m]||{om:0,t:0};a.om+=v.om;a.t+=v.t;return a},{om:0,t:0})});gt.T=tot(gt);
- const row=(r,cls)=>`<tr class="${cls||''}"><td class="nm">${esc(r.s)}</td>${ms.map(m=>cell(r.m[m],on(m)?'':'off')).join('')}${cell(r.T,'tot')}</tr>`;
- return `<div class="heatlg">Jauh dari target<i></i>Tercapai</div><div class="scroll"><table class="mx"><thead><tr><th class="nm">Salesman</th>${ms.map(m=>`<th>${BLN[m-1]}</th>`).join('')}<th>Total</th></tr></thead><tbody>
- ${list.length>1?row(gt,'gt'):''}${list.map(r=>row(r)).join('')}${list.length>1?row(gt,'gt'):''}</tbody></table></div>`;
+ const sum=(r,mm)=>mm.reduce((a,m)=>{const v=r.m[m]||{om:0,t:0};a.om+=v.om;a.t+=v.t;return a},{om:0,t:0});
+ const gt={s:'Total',m:{}};ms.forEach(m=>gt.m[m]=sum({m:Object.fromEntries(list.map((r,i)=>[i,r.m[m]]))},list.map((_,i)=>i)));
+ const jt=n=>n?f2(n/1e6):'–';
+ const mode=st.pv||'pct',full=mode==='full';
+ const cells=v=>{v=v||{om:0,t:0};const r=v.t?v.om/v.t:NaN,ps=isFinite(r)?f2(r*100)+'%':'–',tip=`title="Omset ${rp(v.om)} · Target ${v.t?rp(v.t):'–'} · ${ps}"`;
+  if(full)return `<td>${jt(v.t)}</td><td>${jt(v.om)}</td><td class="pc" style="${heat(r)}">${ps}</td>`;
+  const val=mode==='om'?jt(v.om):mode==='t'?jt(v.t):ps;return `<td class="pc" style="${heat(r)}" ${tip}>${val}</td>`};
+ const row=(r,cls)=>`<tr class="${cls||''}"><th class="nm">${esc(r.s)}</th>${ms.map(m=>cells(r.m[m])).join('')}${cells(sum(r,ms))}</tr>`;
+ const span=full?3:1,sub=full?'<th>Target</th><th>Omset</th><th>%</th>':'<th>%</th>';
+ return `<div class="pvbar"><div class="seg">${[['pct','% Pencapaian'],['om','Omset'],['t','Target'],['full','Semua']].map(([k,l])=>`<button data-pv="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div><span class="sub">${mode==='pct'?'Persen omset dari target':'Angka dalam juta rupiah'} · warna = pencapaian</span><span class="heatlg">Jauh dari target<i></i>Tercapai</span></div>
+ <div class="pvwrap"><table class="pv"><thead><tr><th class="nm" rowspan="${full?2:1}">Nama sales</th>${ms.map(m=>`<th colspan="${span}" class="mh">${BLN[m-1]}</th>`).join('')}<th colspan="${span}" class="mh gtc">Total</th></tr>${full?`<tr>${ms.map(()=>sub).join('')}${sub}</tr>`:''}</thead>
+ <tbody>${list.map(r=>row(r)).join('')}</tbody><tfoot>${row(gt,'gt')}</tfoot></table></div>`;
 }
+function dashPvBind(){main().querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{st.pv=b.dataset.pv;const c=b.closest('.card');c.querySelectorAll('.pvbar,.pvwrap,.empty-m').forEach(e=>e.remove());c.insertAdjacentHTML('beforeend',matrixTable(st.d));dashPvBind()})}
 function tokoTable(d,limit){
  const q=st.q.trim().toLowerCase(),tot=num(d.om);
  let list=(d.by_toko||[]).filter(x=>!q||String(x.toko||'').toLowerCase().includes(q)).map(x=>({...x,om:num(x.om),pr:num(x.pr)}));
