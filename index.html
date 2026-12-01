@@ -386,6 +386,11 @@ main .filters:not([style]).stuck{box-shadow:0 8px 16px -10px rgba(15,40,100,.35)
  main .filters:not([style]){top:56px;display:flex;overflow-x:auto;scrollbar-width:none;margin-left:-14px;margin-right:-14px;padding:8px 14px}
  main .filters:not([style])>*{flex:0 0 46%}
 }
+
+.lnk{background:none;border:0;padding:0;color:var(--blue);font-weight:700;cursor:pointer;text-decoration:underline;font:inherit;font-weight:700}
+.mh{margin-top:10px;display:grid;gap:8px}.mhh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.mhs{max-height:380px;overflow:auto;background:var(--card);border-radius:12px}.mhs thead th{position:sticky;top:0;background:var(--card);z-index:1}
+.rpin{text-align:right}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -415,6 +420,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>Number(v)||0;
 const f2=n=>Number(n).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
 const M=n=>Math.abs(n)>=1e9?f2(n/1e9)+' M':f2(n/1e6)+' jt';
+const pn=v=>Number(String(v??'').replace(/\./g,'').replace(',','.').replace(/[^\d.-]/g,''))||0;
+const fmtN=v=>v===''||v==null?'':Math.round(Number(v)||0).toLocaleString('id-ID');
+// ketik angka di kolom .rpin -> otomatis diberi titik ribuan, posisi kursor tetap
+document.addEventListener('input',e=>{const i=e.target;if(!i.matches||!i.matches('.rpin'))return;const pos=i.selectionStart,dig=i.value.slice(0,pos).replace(/\D/g,'').length,raw=i.value.replace(/\D/g,'');
+ i.value=raw?Number(raw).toLocaleString('id-ID'):'';let k=0,c=0;while(c<i.value.length&&k<dig){if(/\d/.test(i.value[c]))k++;c++}i.setSelectionRange(c,c)},true);
 const rp=n=>'Rp '+M(num(n));
 const pc=x=>isFinite(x)?f2(x*100)+'%':'–';
 const col=x=>x>=1?'var(--gr)':x>=0.85?'var(--am)':'var(--rd)';
@@ -550,6 +560,18 @@ const IC={
  next:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 };
 const reels=`<svg class="reels" viewBox="0 0 220 150" aria-hidden="true">${[[20,92,'#d93a3a','#a52222'],[20,62,'#e04848','#b02828'],[60,108,'#2f6fe4','#1d4fb8'],[150,96,'#2b2f3a','#11141a'],[150,64,'#383d4a','#1b1e26'],[150,32,'#2b2f3a','#11141a']].map(([x,y,c1,c2])=>`<g transform="translate(${x} ${y})"><ellipse cx="32" cy="26" rx="32" ry="11" fill="${c2}"/><rect x="0" y="8" width="64" height="18" fill="${c1}"/><ellipse cx="32" cy="8" rx="32" ry="11" fill="${c1}"/><ellipse cx="32" cy="8" rx="11" ry="4" fill="${c2}"/><path d="M2 14h60M2 19h60" stroke="${c2}" stroke-width="1.5" opacity=".5"/></g>`).join('')}</svg>`;
+function missHTML(rows,yr){
+ if(!rows||!rows.length)return '<div class="sub" style="margin-top:8px">Semua barang yang terjual sudah punya HPP. 👍</div>';
+ const cur=yr===CUR_Y?CUR_M:0,lines=rows.reduce((a,r)=>a+num(r.lines),0);
+ return `<div class="mh"><div class="mhh"><span><b>${rows.length.toLocaleString('id-ID')} kode barang</b> · ${lines.toLocaleString('id-ID')} baris penjualan</span><button type="button" class="lnk" data-copy="${esc(rows.map(r=>r.item_no).join('\n'))}">Salin semua kode</button></div>
+ ${cur&&rows.some(r=>r.months.includes(cur))?`<div class="sub">Bulan ${BLN[cur-1]} masih berjalan, jadi wajar kalau HPP-nya belum ada.</div>`:''}
+ <div class="scroll mhs"><table><thead><tr><th>Kode barang</th><th>Nama barang</th><th>Bulan tanpa HPP</th><th class="n">Baris</th><th class="n">Penjualan</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td><b>${esc(r.item_no)}</b></td><td>${esc(r.item_name||'')}</td><td>${r.months.map(m=>BLN[m-1]).join(', ')}</td><td class="n">${num(r.lines).toLocaleString('id-ID')}</td><td class="n">${rp(r.amount)}</td></tr>`).join('')}</tbody></table></div></div>`}
+document.addEventListener('click',async e=>{const c=e.target.closest&&e.target.closest('[data-copy]');
+ if(c){try{await navigator.clipboard.writeText(c.dataset.copy);toast('Kode barang disalin')}catch{toast('Gagal menyalin')}return}
+ if(e.target.id==='nhb'){const box=document.getElementById('nhl');if(box.innerHTML){box.innerHTML='';e.target.textContent='Lihat barangnya';return}
+  box.innerHTML='<div class="sub">Memuat…</div>';e.target.textContent='Tutup';
+  const {data,error}=await sb.rpc('missing_hpp',{p_year:st.year,p_months:st.ms.map(x=>x+1)});box.innerHTML=error?`<div class="sub">Gagal memuat: ${esc(error.message)}</div>`:missHTML(data,st.year)}});
 function bannerHTML(){
  const d=st.d;
  let msg='Memuat data penjualan…',per=period(),up='';
@@ -601,7 +623,7 @@ async function dash(){
  const avg=mdata.length?mdata.reduce((a,x)=>a+num(x.om),0)/mdata.length:0;
  const hi=mdata.reduce((a,x)=>!a||num(x.om)>num(a.om)?x:a,null),lo=mdata.reduce((a,x)=>!a||num(x.om)<num(a.om)?x:a,null);
  main().innerHTML=bannerHTML()+filters(d)+kpi+
- `${num(d.no_hpp)?`<div class="note">${num(d.no_hpp).toLocaleString('id-ID')} baris penjualan belum punya HPP bulan itu, jadi profitnya dihitung penuh. Admin bisa upload HPP di menu Admin.</div>`:''}
+ `${num(d.no_hpp)?`<div class="note">${num(d.no_hpp).toLocaleString('id-ID')} baris penjualan belum punya HPP bulan itu, jadi profitnya dihitung penuh. Admin bisa upload HPP di menu Admin. <button type="button" class="lnk" id="nhb">Lihat barangnya</button><div id="nhl"></div></div>`:''}
  <section class="card cc" style="margin-top:18px"><div class="chd"><div class="ct">${IC.bars}<div><h3>Omset per Bulan</h3><div class="legend"><span style="--c:var(--blue)">Omset</span><span class="ln" style="--c:var(--or)">Target</span><span style="--c:#22a35a">Tercapai</span></div></div></div>
   <div class="mchips">${mdata.length?`<div class="mc m1">${IC.cal}<div><span>Rata-rata omset</span><b>${rp(avg)} /bulan</b></div></div><div class="mc m2">${IC.arrowUp}<div><span>Bulan tertinggi</span><b>${BLN[hi.m-1]} – ${rp(hi.om)}</b></div></div><div class="mc m3">${IC.arrowDn}<div><span>Bulan terendah</span><b>${BLN[lo.m-1]} – ${rp(lo.om)}</b></div></div>`:''}</div></div>
   <div class="fig"><svg id="sv"></svg></div></section>
@@ -892,8 +914,8 @@ async function admRule(){
  ${(mr||[]).map(r=>`<tr><td><b>${BLN[r.month-1]}</b></td><td><input type="number" step="0.01" data-p="${r.month}" value="${r.pct_target}"></td><td><select data-o="${r.month}" style="min-width:120px">${opt([['kali','HPP × pengali'],['bagi','HPP ÷ pengali'],['tidak','Tanpa pengali']],r.fed_op)}</select></td><td><input type="number" step="0.01" data-x="${r.month}" value="${r.fed_multiplier??''}" placeholder="kosong"></td></tr>`).join('')}
  <tr><td><b>Total</b></td><td class="n" style="color:${Math.abs(tp-100)<0.01?'var(--gr)':'var(--rd)'};font-weight:700">${tp.toFixed(2).replace('.',',')}%</td><td></td><td></td></tr></tbody></table></div></div>
  <div style="display:grid;gap:18px"><div class="card"><h3>Target omset tahunan</h3><div class="sub">Target bulanan = target tahunan × % target bulan</div><div class="scroll"><table class="stack"><thead><tr><th>Salesman</th><th class="n">Pencapaian ${st.ry-1}</th><th class="n">Target ${st.ry} (Rp)</th></tr></thead><tbody>
- ${(tg||[]).map(t=>`<tr><td>${esc(t.salesman)}</td><td class="n" style="color:var(--mut)">${lyo[t.salesman]?rp(lyo[t.salesman]):'–'}</td><td><input type="number" step="1000000" data-t="${esc(t.salesman)}" value="${t.target}" style="max-width:190px"></td></tr>`).join('')}
- <tr><td><input id="nts" placeholder="Salesman baru"></td><td></td><td><input id="ntv" type="number" step="1000000" placeholder="Target" style="max-width:190px"></td></tr>
+ ${(tg||[]).map(t=>`<tr><td>${esc(t.salesman)}</td><td class="n" style="color:var(--mut)">${lyo[t.salesman]?rp(lyo[t.salesman]):'–'}</td><td><input inputmode="numeric" class="rpin" data-t="${esc(t.salesman)}" value="${fmtN(t.target)}" style="max-width:190px"></td></tr>`).join('')}
+ <tr><td><input id="nts" placeholder="Salesman baru"></td><td></td><td><input id="ntv" inputmode="numeric" class="rpin" placeholder="Target" style="max-width:190px"></td></tr>
  <tr><td><b>Total</b></td><td class="n"><b>${lyT?rp(lyT):'–'}</b></td><td class="n"><b id="tgT">${rp(tgT)}</b></td></tr></tbody></table></div>
  <div class="sub" style="margin-top:8px">${lyT?`Pencapaian ${st.ry-1} terisi otomatis dari data penjualan. Total ikut menghitung penjualan yang belum dipetakan ke nama salesman.`:`Pencapaian ${st.ry-1} belum ada datanya. Nanti terisi otomatis.`}</div>
  <label class="lbl" style="margin-top:14px">Target margin profit (%)<input type="number" step="0.1" id="tm" value="${st.margin}" style="max-width:130px;text-align:right"></label></div>
@@ -903,14 +925,14 @@ async function admRule(){
  <div class="card"><button class="pri" id="sv2">Simpan perubahan</button><div class="ok" id="rok"></div>
  <h3 style="margin-top:14px;font-size:16px">Riwayat perubahan</h3><div class="log">${(lg||[]).length?lg.map(l=>`<div><b>${esc(l.by_name||'')}</b> ${esc(l.action)} · ${new Date(l.at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</div>`).join(''):'Belum ada perubahan.'}</div></div></div></section>`;
  document.getElementById('ry').onchange=e=>{st.ry=+e.target.value;admRule()};
- const calcH=()=>{const T=[...ad().querySelectorAll('[data-t]')].reduce((a,i)=>a+num(i.value),0)+num(document.getElementById('ntv').value);let sp=0;
+ const calcH=()=>{const T=[...ad().querySelectorAll('[data-t]')].reduce((a,i)=>a+pn(i.value),0)+pn(document.getElementById('ntv').value);let sp=0;
   ad().querySelectorAll('[data-h]').forEach(i=>{const v=num(i.value);sp+=v;ad().querySelector(`[data-hr="${CSS.escape(i.dataset.h)}"]`).textContent=v?rp(T*v/100):'–'});
   document.getElementById('tgT').textContent=rp(T);const h=document.getElementById('hpT');h.textContent=sp.toFixed(2).replace('.',',')+'%';h.style.color=Math.abs(sp-100)<0.01?'var(--gr)':'var(--rd)';document.getElementById('hpR').textContent=rp(T*sp/100)};
  ad().addEventListener('input',e=>{if(e.target.matches('[data-h],[data-t],#ntv'))calcH()});calcH();
  document.getElementById('sv2').onclick=async()=>{const ok=document.getElementById('rok');ok.textContent='Menyimpan…';
   const rules=[...ad().querySelectorAll('[data-p]')].map(i=>({year:st.ry,month:+i.dataset.p,pct_target:num(i.value),fed_op:ad().querySelector(`[data-o="${i.dataset.p}"]`).value,fed_multiplier:(v=>v===''?null:num(v))(ad().querySelector(`[data-x="${i.dataset.p}"]`).value)}));
-  const tgs=[...ad().querySelectorAll('[data-t]')].map(i=>({year:st.ry,salesman:i.dataset.t,target:num(i.value)}));
-  const ns=document.getElementById('nts').value.trim(),nv=num(document.getElementById('ntv').value);if(ns)tgs.push({year:st.ry,salesman:ns,target:nv});
+  const tgs=[...ad().querySelectorAll('[data-t]')].map(i=>({year:st.ry,salesman:i.dataset.t,target:pn(i.value)}));
+  const ns=document.getElementById('nts').value.trim(),nv=pn(document.getElementById('ntv').value);if(ns)tgs.push({year:st.ry,salesman:ns,target:nv});
   const hps=[...ad().querySelectorAll('[data-h]')].map(i=>({year:st.ry,hpp_group:i.dataset.h,pct:num(i.value)}));
   const r1=await sb.from('month_rules').upsert(rules),r2=await sb.from('targets').upsert(tgs),r3=await sb.from('settings').upsert({key:'target_margin_pct',value:num(document.getElementById('tm').value)}),r4=hps.length?await sb.from('hpp_targets').upsert(hps):{};
   const err=r1.error||r2.error||r3.error||r4.error;if(err){ok.textContent='';toast('Gagal: '+err.message);return}
@@ -925,8 +947,10 @@ async function admHpp(){
  <label class="lbl" style="margin-top:12px">Tahun<input id="hy" type="number" value="${st.year}" style="max-width:120px"></label>
  <label class="lbl" style="margin-top:12px">File Excel<input id="hf" type="file" accept=".xlsx,.xls,.csv"></label>
  <button class="pri" id="hu" style="margin-top:12px">Upload</button><div class="ok" id="hok"></div></div>
- <div class="card"><h3>HPP yang tersimpan</h3><div id="hs" class="sub">Memuat…</div></div></section>`;
+ <div class="card"><h3>HPP yang tersimpan</h3><div id="hs" class="sub">Memuat…</div></div></section>
+ <section class="card" style="margin-top:18px"><h3>Kode barang yang belum ada HPP-nya</h3><div class="sub">Barang ini sudah terjual, tapi kodenya tidak ada di file HPP untuk bulan tersebut. Cek apakah kodenya beda atau belum dimasukkan ke Excel, lalu upload ulang.</div><div id="hm"><div class="sub">Memuat…</div></div></section>`;
  const show=async()=>{const yi=document.getElementById('hy');if(!yi)return;const yr=num(yi.value);const rows=await Promise.all(BLN.map(async(b,m)=>{const {count}=await sb.from('hpp_monthly').select('item_no',{count:'exact',head:true}).eq('year',yr).eq('month',m+1);return [b,count||0]}));
+  sb.rpc('missing_hpp',{p_year:yr}).then(({data,error})=>{const hm=document.getElementById('hm');if(hm)hm.innerHTML=error?`<div class="sub">Gagal memuat: ${esc(error.message)}</div>`:missHTML(data,yr)});
   const hs=document.getElementById('hs');if(!hs)return;hs.innerHTML=`<table><thead><tr><th>Bulan</th><th class="n">Jumlah barang</th></tr></thead><tbody>${rows.map(([b,c])=>`<tr><td>${b}</td><td class="n">${c.toLocaleString('id-ID')}</td></tr>`).join('')}</tbody></table>`};show();
  document.getElementById('hu').onclick=async()=>{const ok=document.getElementById('hok'),f=document.getElementById('hf').files[0],year=num(document.getElementById('hy').value);
   if(!f){ok.textContent='Pilih file dulu, ya.';return}ok.textContent='Membaca file…';
