@@ -24,6 +24,7 @@ const FROM_ACC = `${FROM_ISO.slice(8, 10)}/${FROM_ISO.slice(5, 7)}/${FROM_ISO.sl
 const PAGE = 100;
 const DETAIL_MAX = 12; // faktur per panggilan (batas CPU paket gratis)
 const BUDGET_MS = 45_000;
+const STOCK_WH = ["HRC", "KEN", "SBY"]; // gudang yang ditampilkan di Cek stok
 
 async function getState(key: string) {
   const { data } = await db.from("sync_state").select("value").eq("key", key).maybeSingle();
@@ -129,7 +130,7 @@ async function jobItems(t0: number) {
   return { pages, next: st };
 }
 
-// Stok per gudang + stok siap jual untuk semua barang (bertahap, satu putaran ±15 menit)
+// Stok per gudang + stok siap jual untuk semua barang (bertahap, satu putaran ±5 menit)
 async function jobStock(t0: number) {
   // deno-lint-ignore no-explicit-any
   let st: any = (await getState("stock")) ?? { phase: "start" };
@@ -138,7 +139,7 @@ async function jobStock(t0: number) {
     if (st.phase === "start") {
       const w = await acc("warehouse/list.do", { "sp.pageSize": 100, fields: "name,suspended" });
       // deno-lint-ignore no-explicit-any
-      st = { phase: "wh", wh: (w.d ?? []).filter((x: any) => !x.suspended).map((x: any) => x.name), wi: 0, page: 1, started: new Date().toISOString() };
+      st = { phase: "wh", wh: (w.d ?? []).filter((x: any) => !x.suspended && STOCK_WH.includes(x.name)).map((x: any) => x.name), wi: 0, page: 1, started: new Date().toISOString() };
       continue;
     }
     if (st.phase === "wh") {
@@ -149,20 +150,18 @@ async function jobStock(t0: number) {
       // deno-lint-ignore no-explicit-any
       const rows = (r.d ?? []).map((x: any) => ({ item_no: String(x.no), warehouse: name, qty: Number(x.quantity ?? 0), synced_at: now }));
       if (rows.length) await db.from("item_stock").upsert(rows);
-      if (st.wi === 0 && rows.length) {
-        // deno-lint-ignore no-explicit-any
-        const units = (r.d ?? []).map((x: any) => ({ no: String(x.no), unit: String(x.quantityInAllUnit ?? "").trim().split(/\s+/).pop() || null }));
-        await db.from("items").upsert(units);
-      }
       pages++;
       if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) { st.wi++; st.page = 1; } else st.page++;
       continue;
     }
     // phase avail: stok siap jual
-    const r = await acc("item/list.do", { fields: "no,availableToSell", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc" });
+    const r = await acc("item/list.do", { fields: "no,availableToSell,suspended,unit1,unit2,ratio2", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc" });
     const now = new Date().toISOString();
     // deno-lint-ignore no-explicit-any
-    const rows = (r.d ?? []).map((x: any) => ({ no: String(x.no), available: Number(x.availableToSell ?? 0), stock_at: now }));
+    const rows = (r.d ?? []).map((x: any) => ({
+      no: String(x.no), available: Number(x.availableToSell ?? 0), stock_at: now, suspended: !!x.suspended,
+      unit: x.unit1?.name ?? null, unit2: x.unit2?.name ?? null, ratio2: x.unit2 ? Number(x.ratio2 ?? 0) || null : null,
+    }));
     if (rows.length) await db.from("items").upsert(rows);
     pages++;
     if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) { st = { phase: "start", lastFull: now }; break; }

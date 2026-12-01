@@ -274,7 +274,24 @@ nav.side .logo{margin:0 8px 18px}
 .sk .pv .nm2{text-align:left;white-space:normal;min-width:280px;max-width:420px}
 .sk .pv .nm2 small{display:block;color:var(--mut);font-size:11px}
 .sk .pv td.neg{color:var(--rd);font-weight:700}.sk .pv td.zero{color:var(--mut)}
+.sk .pv td small{color:var(--mut);font-size:11px}
+.sk .pv thead tr:nth-child(2) th{top:37px;background:#fff6ee}
+.sk .pv .gh,.sk .pv .g1{border-left:2px solid #f1d9c6}
 @media(max-width:760px){.skcards{grid-template-columns:repeat(2,minmax(0,1fr))}.skc b{font-size:24px}}
+
+.sidetop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+nav.side .sidetop .logo{margin:0 0 0 8px}
+.tg{min-height:36px;width:36px;padding:0;display:grid;place-items:center;background:var(--soft);color:var(--blue);border-radius:10px;flex:none}
+.shell{transition:grid-template-columns .2s}
+.shell.mini{grid-template-columns:84px minmax(0,1fr)}
+.shell.mini nav.side{padding:18px 10px;align-items:center}
+.shell.mini .sidetop{flex-direction:column;gap:10px}
+.shell.mini nav.side .sidetop .logo{height:44px;margin:0}
+.shell.mini nav.side button[data-v]{justify-content:center;padding:12px 0}
+.shell.mini nav.side .l,.shell.mini nav.side .s,.shell.mini .me div{display:none}
+.shell.mini .me{flex-direction:column;padding:10px 0}.shell.mini .me button{margin:0}
+@media(max-width:1024px){.tg{display:none}}
+@media(prefers-reduced-motion:reduce){.shell{transition:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -298,6 +315,7 @@ const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSe
 /* ================= state & helper ================= */
 const st={me:null,view:'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:[],kota:[],s:[],q:'',sort:'om',d:null,margin:11.7,adm:'user'};
 const nm=()=>st.year<CUR_Y?12:st.year>CUR_Y?0:CUR_M; // jumlah bulan yang sudah berjalan
+try{st.mini=localStorage.getItem('sip.mini')==='1'}catch(e){}
 const app=document.getElementById('app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v)||0;
@@ -368,11 +386,12 @@ function shell(){
  if(r!=='sales')menu.push(['rank','Ranking sales','Ranking']);
  if(r==='admin')menu.push(['admin','Administrator','Admin']);
  const b=([k,l,s])=>`<button data-v="${k}" class="${st.view===k?'on':''}" title="${l}">${ic(k)}<span class="l">${l}</span><span class="s">${s}</span></button>`;
- app.innerHTML=`<div class="shell"><header class="mtop">${mark}<span class="av">${esc(ini(st.me.nama))}</span><button id="out2">Keluar</button></header><nav class="side">${mark}${menu.map(b).join('')}
+ app.innerHTML=`<div class="shell${st.mini?' mini':''}"><header class="mtop">${mark}<span class="av">${esc(ini(st.me.nama))}</span><button id="out2">Keluar</button></header><nav class="side"><div class="sidetop">${mark}<button id="tg" class="tg" title="${st.mini?'Tampilkan menu':'Sembunyikan menu'}" aria-label="Sembunyikan atau tampilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6'}"/></svg></button></div>${menu.map(b).join('')}
  <div class="me"><span class="av">${esc(ini(st.me.nama))}</span><div><b>${esc(st.me.nama)}</b><span>${ROLE[r]}</span></div><button id="out" aria-label="Keluar" title="Keluar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button></div></nav><main id="main"><div class="loading">Memuat…</div></main></div>`;
  app.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{st.view=x.dataset.v;shell()});
  const out=async()=>{await sb.auth.signOut();st.me=null;loginView()};
- document.getElementById('out').onclick=out;document.getElementById('out2').onclick=out;window.scrollTo(0,0);
+ document.getElementById('out').onclick=out;document.getElementById('out2').onclick=out;
+ document.getElementById('tg').onclick=()=>{st.mini=!st.mini;try{localStorage.setItem('sip.mini',st.mini?'1':'')}catch(e){}const sh=app.querySelector('.shell');sh.classList.toggle('mini',st.mini);const t=document.getElementById('tg');t.title=st.mini?'Tampilkan menu':'Sembunyikan menu';t.querySelector('path').setAttribute('d',st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6');setTimeout(draw,250)};window.scrollTo(0,0);
  ({dash,toko,stok,rank,admin:adminView})[st.view]();
 }
 
@@ -567,13 +586,13 @@ async function rank(){
 /* ================= stok ================= */
 const GUDANG=['HRC','KEN','SBY']; // gudang yang ditampilkan
 function parseItem(x){
- const [no,name,cat,qty,avail,unit,wh]=x,nm=String(name||'');
+ const [no,name,cat,qty,avail,unit,wh,unit2,ratio2]=x,nm=String(name||'');
  const pj=nm.match(/@\s*([\d.,]+)\s*([A-Za-z]+)/),len=pj?num(pj[1].replace(',','.')):0,lu=pj?pj[2].toUpperCase():'';
  const isM=/^(M|MTR|METER)$/.test(lu);
  const uk=nm.match(/(\d+\s*[xX]\s*\d+(?:[.,]\d+)?)\s*mm/);
  const last=nm.trim().split(/\s+/).pop();const warna=pj&&/^[A-Z]{2,3}$/.test(last)?last:'';
  const w=wh||{},q=GUDANG.reduce((a,g)=>a+num(w[g]),0);
- return {no,name:nm,cat:cat||'Tanpa kategori',qty:q,avail:avail==null?null:num(avail),unit:unit||'',wh:wh||{},
+ return {no,name:nm,cat:cat||'Tanpa kategori',qty:q,avail:avail==null?null:num(avail),unit:unit||'',unit2:unit2||'',ratio2:num(ratio2),wh:w,
   panjang:pj?`${pj[1]} ${isM?'M':lu}`:'',roll:isM&&len?q/len:null,ukuran:uk?uk[1].replace(/\s/g,'').toLowerCase()+'mm':'',warna,
   status:q>0?'Ready':q<0?'Negatif':'Kosong'};
 }
@@ -609,10 +628,11 @@ function renderStock(){
  const whs=GUDANG,shown=list.slice(0,st.slim);
  const el=document.getElementById('skt');
  if(!list.length){el.innerHTML='<div class="empty-m"><img src="maskot.webp" alt="">Barang tidak ditemukan. Coba kata atau filter lain, ya.</div>';return}
- el.innerHTML=`<div class="pvwrap sk"><table class="pv"><thead><tr><th class="no">No.</th><th class="kd">Kode barang</th><th class="nm2">Deskripsi barang</th><th>Stok roll</th><th>Total 3 gudang</th><th>Siap jual</th>${whs.map(w=>`<th>${esc(w)}</th>`).join('')}</tr></thead>
- <tbody>${shown.map((x,i)=>`<tr><td class="no">${i+1}</td><td class="kd">${esc(x.no)}</td><td class="nm2">${esc(x.name)}<small>${esc(x.cat)}</small></td><td>${x.roll==null?'–':mtr(x.roll)}</td><td class="${x.qty<0?'neg':x.qty===0?'zero':''}"><b>${mtr(x.qty)}</b> <small>${esc(x.unit)}</small></td><td><b>${x.avail==null?'–':mtr(x.avail)}</b></td>${whs.map(w=>`<td class="${x.wh[w]<0?'neg':''}">${x.wh[w]?mtr(x.wh[w]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ const u1=(v,x)=>v?`${mtr(v)} <small>${esc(x.unit)}</small>`:'–',u2=(v,x)=>v&&x.ratio2?`${mtr(v/x.ratio2)} <small>${esc(x.unit2)}</small>`:'–';
+ el.innerHTML=`<div class="pvwrap sk"><table class="pv"><thead><tr><th class="no" rowspan="2">No.</th><th class="kd" rowspan="2">Kode barang</th><th class="nm2" rowspan="2">Deskripsi barang</th><th rowspan="2">Siap jual</th>${whs.map(w=>`<th colspan="2" class="gh">${esc(w)}</th>`).join('')}</tr><tr>${whs.map(()=>'<th class="u">Unit 1</th><th class="u">Unit 2</th>').join('')}</tr></thead>
+ <tbody>${shown.map((x,i)=>`<tr><td class="no">${i+1}</td><td class="kd">${esc(x.no)}</td><td class="nm2">${esc(x.name)}<small>${esc(x.cat)}</small></td><td><b>${x.avail==null?'–':u1(x.avail,x)}</b></td>${whs.map(w=>{const v=x.wh[w]||0,c=v<0?'neg':'';return `<td class="${c} g1">${u1(v,x)}</td><td class="${c}">${u2(v,x)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
  ${list.length>shown.length?`<button id="skmore" style="margin-top:12px">Tampilkan semua (${list.length.toLocaleString('id-ID')} barang)</button>`:''}
- <p class="sub" style="margin-top:8px">Total = HRC + KEN + SBY. Siap jual = stok yang belum terikat pesanan (dari Accurate, semua gudang). Stok diperbarui otomatis sekitar tiap 15 menit.</p>`;
+ <p class="sub" style="margin-top:8px">Hanya barang aktif. Unit 1 = satuan dasar (misalnya Mtr), Unit 2 = satuan besar (misalnya Rol) sesuai pengaturan barang di Accurate. Siap jual dari Accurate (semua gudang). Stok diperbarui otomatis sekitar tiap 5 menit.</p>`;
  const mb=document.getElementById('skmore');if(mb)mb.onclick=()=>{st.slim=1e9;renderStock()};
 }
 /* ================= admin ================= */
