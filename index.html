@@ -242,6 +242,15 @@ nav.side .logo{margin:0 8px 18px}
 .pv tfoot th,.pv tfoot td{background:#f2f6fd;font-weight:800;position:sticky;bottom:0;border-top:2px solid #c9d7f2}
 .pv tfoot .nm{z-index:2}
 .pv tbody tr:hover td,.pv tbody tr:hover th{filter:brightness(.97)}
+
+.g2b{grid-template-columns:minmax(0,.85fr) minmax(0,1.6fr)}
+.cb{font-size:15px;margin-top:10px;border:1px solid #c9d7f2;border-radius:12px;overflow:hidden;border-collapse:separate;border-spacing:0}
+.cb thead th{background:#1d3a66;color:#fff;font-size:14px;padding:12px 14px;border:0}
+.cb td{padding:11px 14px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cb td:last-child{border-right:0}
+.cb tbody tr:nth-child(even) td{background:#f6f8fc}
+.cb tfoot td{background:#eef3fc;font-weight:800;border-top:2px solid #1d3a66;border-bottom:0}
+@media(max-width:1100px){.g2b{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -414,7 +423,8 @@ async function dash(){
  <section class="grid2"><div class="card"><h3>Omset per bulan</h3><div class="legend"><span style="--c:var(--blue)">Omset</span><span style="--c:var(--or)">Target</span></div><div class="fig"><svg id="sv"></svg></div></div>
  <div class="card"><h3>Per Nama HPP</h3><div class="sub">Omset dan margin profit</div><div class="hb">${grp.map(x=>`<div><div class="t"><span>${esc(x.g)}</span><b>${rp(x.om)} · ${pc(num(x.pr)/num(x.om))}</b></div><div class="track"><i style="width:${num(x.om)/mx*100}%;background:var(--blue)"></i></div></div>`).join('')||'<div class="empty">Belum ada data</div>'}</div></div></section>
  <section class="card" style="margin-top:18px"><h3>Pencapaian omset per bulan${all()?' per sales':''}</h3><div class="sub">Urut dari Total terbesar (sesuai isi sel yang dipilih). Mengikuti bulan yang dipilih di filter.</div>${matrixTable(d)}</section>
- <section class="card" style="margin-top:18px"><h3>Toko teratas</h3><div class="sub">5 toko dengan omset terbesar</div>${tokoTable(d,5)}</section>
+ <section class="grid2 g2b"><div class="card"><h3>Meter kabel per cabang</h3><div class="sub">${period()} · dalam meter</div>${cableTable(d)}</div>
+ <div class="card"><h3>Toko teratas</h3><div class="sub">5 toko dengan omset terbesar</div>${tokoTable(d,5)}</div></section>
  <div class="note">HPP memakai rata-rata bulanan, jadi bisa berbeda dengan HPP Accurate per transaksi.</div>`;
  bindF();
  st.chart=(d.by_month||[]).slice(0,nm()).map(x=>({b:BLN[x.m-1],m:x.m-1,om:num(x.om),pr:num(x.pr),t:full?num(x.t):0}));
@@ -443,6 +453,18 @@ function matrixTable(d){
  <tbody>${list.map(r=>row(r)).join('')}</tbody><tfoot>${row(gt,'gt')}</tfoot></table></div>`;
 }
 function dashPvBind(){main().querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{st.pv=b.dataset.pv;const c=b.closest('.card');c.querySelectorAll('.pvbar,.pvwrap,.empty-m').forEach(e=>e.remove());c.insertAdjacentHTML('beforeend',matrixTable(st.d));dashPvBind()})}
+const CAB={JKT:'Jakarta',SBY:'Surabaya'};
+const mtr=n=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:2});
+function cableTable(d){
+ const rows={},cabs=new Set();for(const x of d.cable||[]){(rows[x.k]||(rows[x.k]={k:x.k,c:{},t:0}));rows[x.k].c[x.c]=num(x.meter);rows[x.k].t+=num(x.meter);cabs.add(x.c)}
+ const cs=[...cabs].sort((a,b)=>(CAB[a]?0:1)-(CAB[b]?0:1)||a.localeCompare(b)),list=Object.values(rows).filter(r=>r.t).sort((a,b)=>b.t-a.t);
+ if(!list.length)return '<div class="empty-m"><img src="maskot.webp" alt="">Belum ada penjualan kabel di periode ini.</div>';
+ const tot=c=>list.reduce((a,r)=>a+(r.c[c]||0),0),gt=list.reduce((a,r)=>a+r.t,0);
+ return `<div class="scroll"><table class="cb"><thead><tr><th>Produk</th>${cs.map(c=>`<th class="n">${esc(CAB[c]||c)}</th>`).join('')}<th class="n">Total</th></tr></thead>
+ <tbody>${list.map(r=>`<tr><td>${esc(r.k)}</td>${cs.map(c=>`<td class="n">${r.c[c]?mtr(r.c[c]):'–'}</td>`).join('')}<td class="n"><b>${mtr(r.t)}</b></td></tr>`).join('')}</tbody>
+ <tfoot><tr><td>Total</td>${cs.map(c=>`<td class="n">${mtr(tot(c))}</td>`).join('')}<td class="n">${mtr(gt)}</td></tr></tfoot></table></div>
+ <div class="sub" style="margin-top:8px">Cabang dari nomor faktur (JKT / SBY). Jenis kabel dari nama barang.</div>`;
+}
 function tokoTable(d,limit){
  const q=st.q.trim().toLowerCase(),tot=num(d.om);
  let list=(d.by_toko||[]).filter(x=>!q||String(x.toko||'').toLowerCase().includes(q)).map(x=>({...x,om:num(x.om),pr:num(x.pr)}));
