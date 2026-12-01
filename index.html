@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f5fd1">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Laporan Sales SIP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
@@ -196,6 +199,31 @@ nav.side .grp{color:var(--mut)}
  .hero-m{min-height:0;justify-content:flex-end}.hero-m img{height:170px}.hero-m .bubble{max-width:150px;font-size:13px;top:20%}.brand{gap:14px;padding-bottom:0}.brand h1{font-size:26px}
  .greet-empty{flex-direction:column;text-align:center}
 }
+
+.logo{display:block;height:62px;width:auto;align-self:flex-start;flex:none;object-fit:contain}
+.mp summary{font-size:16px;color:var(--ink)}
+@media(max-width:1024px) and (min-width:761px){nav.side .logo{align-self:center}}
+nav.side .logo{margin:0 8px 18px}
+.brand .logo{height:84px}
+.mtop .logo{height:40px;margin-right:auto}
+@media(max-width:1024px) and (min-width:761px){nav.side .logo{height:48px;margin:0 0 14px}}
+@media(max-width:760px){nav.side .logo{display:none}.brand .logo{height:60px}}
+/* pilihan ceklis */
+.mpl{display:grid;gap:4px;max-height:260px;overflow:auto}
+.mpl .ck{justify-content:flex-start;padding:0 12px;text-align:left}
+.mps{min-height:40px;font-size:15px}
+/* tabel pencapaian per bulan */
+.mx{border-collapse:separate;border-spacing:4px;font-size:13px;min-width:100%}
+.mx th{font-size:12px;text-align:center;padding:6px 4px;border:0}
+.mx td{border:0;padding:8px 6px;text-align:center;border-radius:10px;min-width:92px;vertical-align:middle}
+.mx td b{display:block;font-size:15px}
+.mx td small{display:block;font-size:11px;opacity:.85;white-space:nowrap}
+.mx .nm{position:sticky;left:0;background:var(--card);text-align:left;font-weight:700;min-width:150px;z-index:1}
+.mx .tot{outline:2px solid rgba(20,33,61,.12)}
+.mx tr.gt td{font-weight:700}
+.mx .off{opacity:.35}
+.heatlg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin:8px 0 4px}
+.heatlg i{display:block;height:10px;width:160px;border-radius:6px;background:linear-gradient(90deg,hsl(0 75% 80%),hsl(40 80% 80%),hsl(80 70% 80%),hsl(120 60% 75%))}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -217,7 +245,7 @@ const AUTH_TYPE=H.get('type'); // invite | recovery
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
 
 /* ================= state & helper ================= */
-const st={me:null,view:'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:'all',kota:'all',s:'all',q:'',sort:'om',d:null,margin:11.7,adm:'user'};
+const st={me:null,view:'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:[],kota:[],s:[],q:'',sort:'om',d:null,margin:11.7,adm:'user'};
 const nm=()=>st.year<CUR_Y?12:st.year>CUR_Y?0:CUR_M; // jumlah bulan yang sudah berjalan
 const app=document.getElementById('app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -235,7 +263,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Link disalin')}catch(e){toast('Salin manual, ya')}}
 const ICON={dash:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',toko:'M4 10h16l-1-6H5zm1 0v10h14V10M9 20v-5h6v5',stok:'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',rank:'M7 21V10m5 11V4m5 17v-7',admin:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>`;
-const mark='<div class="mark">S<i></i>IP</div>';
+const mark='<img class="logo" src="logo.webp" alt="SIP" width="60" height="62">';
 
 /* ================= login / password ================= */
 function loginView(msg){
@@ -300,32 +328,43 @@ function shell(){
 /* ================= data dashboard ================= */
 async function load(){
  const tk=st.tok;
- const {data,error}=await sb.rpc('dash',{p_year:st.year,p_months:st.ms.map(m=>m+1),p_salesman:st.s==='all'?null:st.s,p_group:st.g==='all'?null:st.g,p_city:st.kota==='all'?null:st.kota});
+ const {data,error}=await sb.rpc('dash',{p_year:st.year,p_months:st.ms.map(m=>m+1),p_salesman:st.s.length?st.s:null,p_group:st.g.length?st.g:null,p_city:st.kota.length?st.kota:null});
  if(error){main().innerHTML=`<div class="card warn">Gagal memuat data: ${esc(error.message)}</div>`;return null}
  if(tk!==st.tok)return null;
  st.d=data;return data;
 }
 function period(short){const a=[...st.ms].sort((x,y)=>x-y);if(a.length===nm())return short?`Semua (Jan – ${BLN[nm()-1]})`:`Jan – ${BLN[nm()-1]} ${st.year}`;
  const run=a.every((v,i)=>!i||v===a[i-1]+1);const t=a.length===1?BLN[a[0]]:run?BLN[a[0]]+' – '+BLN[a[a.length-1]]:a.length<=3?a.map(i=>BLN[i]).join(', '):a.length+' bulan';return short?t:t+' '+st.year}
-function monthPicker(){return `<div class="lbl">Bulan<details class="mp"><summary>${period(true)}</summary><div class="mpp">
+function mpick(key,label,items,sel,allTxt,grid){
+ const sv=sel.map(String),allSel=!sv.length||sv.length===items.length;
+ const summ=key==='ms'?period(true):allSel?allTxt:sv.length===1?(items.find(x=>String(x[0])===sv[0])||[0,sv[0]])[1]:sv.length+' dipilih';
+ return `<div class="lbl">${label}<details class="mp" data-key="${key}"><summary>${esc(summ)}</summary><div class="mpp">
  <div class="mpa"><button type="button" data-ma="all">Pilih semua</button><button type="button" data-ma="none">Kosongkan</button></div>
- <div class="mpg">${BLN.slice(0,nm()).map((b,i)=>`<label class="ck"><input type="checkbox" data-mc="${i}"${st.ms.includes(i)?' checked':''}>${b}</label>`).join('')}</div>
+ ${items.length>8?'<input class="mps" placeholder="Cari…" autocomplete="off">':''}
+ <div class="${grid?'mpg':'mpl'}">${items.map(([v,l])=>`<label class="ck"><input type="checkbox" value="${esc(v)}"${allSel||sv.includes(String(v))?' checked':''}><span>${esc(l)}</span></label>`).join('')}</div>
  <div class="mpe"></div><button type="button" class="pri" data-ma="ok">Terapkan</button></div></details></div>`}
+function monthPicker(){return mpick('ms','Bulan',BLN.slice(0,nm()).map((b,i)=>[i,b]),st.ms.length===nm()?[]:st.ms,'',true)}
 function yearSel(){const ys=[];for(let y=CUR_Y;y>=FIRST_Y;y--)ys.push([y,y]);return `<label class="lbl">Tahun<select data-y>${opt(ys,st.year)}</select></label>`}
+const srt=a=>(a||[]).filter(x=>x!=null).slice().sort((x,y)=>String(x).localeCompare(String(y))).map(x=>[x,x]);
 function filters(d,{kota=true,group=true,sales=true}={}){
- return `<div class="filters">${yearSel()}${all()&&sales?`<label class="lbl">Salesman<select data-f="s">${opt((d.by_sales||[]).map(x=>[x.s,x.s]).sort((a,b)=>a[1].localeCompare(b[1])),st.s,'Semua salesman')}</select></label>`:''}
+ return `<div class="filters">${yearSel()}${all()&&sales?mpick('s','Salesman',srt(d.sales_opts),st.s,'Semua salesman'):''}
  ${monthPicker()}
- ${group?`<label class="lbl">Nama HPP<select data-f="g">${opt((d.groups||[]).map(g=>[g,g]),st.g,'Semua')}</select></label>`:''}
- ${kota?`<label class="lbl">Kota<select data-f="kota">${opt((d.cities||[]).sort().map(k=>[k,k]),st.kota,'Semua kota')}</select></label>`:''}</div>`}
+ ${group?mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua'):''}
+ ${kota?mpick('kota','Kota',srt(d.city_opts),st.kota,'Semua kota'):''}</div>`}
 function bindF(){
- const ysel=main().querySelector('[data-y]');if(ysel)ysel.onchange=()=>{st.year=+ysel.value;st.ms=[...Array(nm()).keys()];st.kota='all';st.g='all';shell()};
- main().querySelectorAll('[data-f]').forEach(x=>x.onchange=()=>{st[x.dataset.f]=x.value;if(x.dataset.f==='s')st.kota='all';shell()});
- const mp=main().querySelector('.mp');if(!mp)return;const boxes=[...mp.querySelectorAll('[data-mc]')];
- mp.querySelector('[data-ma=all]').onclick=()=>boxes.forEach(b=>b.checked=true);
- mp.querySelector('[data-ma=none]').onclick=()=>boxes.forEach(b=>b.checked=false);
- mp.querySelector('[data-ma=ok]').onclick=()=>{const v=boxes.filter(b=>b.checked).map(b=>+b.dataset.mc);if(!v.length){mp.querySelector('.mpe').textContent='Pilih minimal 1 bulan, ya.';return}st.ms=v;shell()};
+ const ysel=main().querySelector('[data-y]');if(ysel)ysel.onchange=()=>{st.year=+ysel.value;st.ms=[...Array(nm()).keys()];st.kota=[];st.g=[];shell()};
+ main().querySelectorAll('.mp').forEach(mp=>{const key=mp.dataset.key,boxes=[...mp.querySelectorAll('input[type=checkbox]')];
+  mp.addEventListener('toggle',()=>{if(mp.open)document.querySelectorAll('.mp[open]').forEach(o=>{if(o!==mp)o.open=false})});
+  mp.querySelector('[data-ma=all]').onclick=()=>boxes.forEach(b=>{if(b.closest('.ck').style.display!=='none')b.checked=true});
+  mp.querySelector('[data-ma=none]').onclick=()=>boxes.forEach(b=>{if(b.closest('.ck').style.display!=='none')b.checked=false});
+  const se=mp.querySelector('.mps');if(se)se.oninput=()=>{const q=se.value.toLowerCase();boxes.forEach(b=>{b.closest('.ck').style.display=b.closest('.ck').textContent.toLowerCase().includes(q)?'':'none'})};
+  mp.querySelector('[data-ma=ok]').onclick=()=>{const v=boxes.filter(b=>b.checked).map(b=>b.value);
+   if(!v.length){mp.querySelector('.mpe').textContent='Pilih minimal 1, ya.';return}
+   if(key==='ms')st.ms=v.map(Number);else{st[key]=v.length===boxes.length?[]:v;if(key==='s')st.kota=[]}
+   shell()};
+ });
 }
-document.addEventListener('click',e=>{const mp=document.querySelector('.mp[open]');if(mp&&!mp.contains(e.target))mp.open=false});
+document.addEventListener('click',e=>{document.querySelectorAll('.mp[open]').forEach(mp=>{if(!mp.contains(e.target))mp.open=false})});
 const upd=d=>d.updated?'Data per '+new Date(d.updated).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'Data belum tersedia';
 const title=(h,p,d)=>`<div class="head"><div><h1>${h}</h1><p>${p}</p></div>${d?`<span class="demo">${esc(upd(d))}</span>`:''}</div>`;
 
@@ -338,7 +377,7 @@ function greet(d,rO,tO,om){
  else if(rO>=.85)msg=`Sedikit lagi! Kurang ${rp(tO-om)} untuk capai target.`;
  else msg=me?`Ayo semangat! Masih kurang ${rp(tO-om)} dari target. Kamu pasti bisa!`:`Tim baru mencapai ${pc(rO)} dari target. Kurang ${rp(tO-om)} lagi.`;
  return `<section class="greet"><div><h1>${me?`Halo, ${esc(first)}!`:'Ringkasan penjualan tim'}</h1><p class="sub2">${period()}</p>
- <div class="chips"><span class="chip">${esc(upd(d))}</span>${st.s!=='all'?`<span class="chip">${esc(st.s)}</span>`:''}</div>
+ <div class="chips"><span class="chip">${esc(upd(d))}</span>${st.s.length?`<span class="chip">${esc(st.s.length>2?st.s.length+' sales':st.s.join(', '))}</span>`:''}</div>
  <div class="bubble">${msg}</div></div><img src="maskot.webp" alt="Maskot SIP" width="91" height="190"></section>`;
 }
 function ring(r,c){const R=62,C=2*Math.PI*R,v=Math.min(1,isFinite(r)?r:0);
@@ -346,7 +385,7 @@ function ring(r,c){const R=62,C=2*Math.PI*R,v=Math.min(1,isFinite(r)?r:0);
 
 async function dash(){
  const d=await load();if(!d)return;
- const om=num(d.om),pr=num(d.pr),full=st.g==='all'&&st.kota==='all';
+ const om=num(d.om),pr=num(d.pr),full=!st.g.length&&!st.kota.length;
  const tO=full?num(d.target):NaN,tP=tO*st.margin/100,rO=om/tO,rP=pr/tP;
  const card=(t,v,r,tg,extra)=>`<div class="card ring">${ring(r,col(r))}<div><div class="sub">${t}</div><div class="big">${rp(v)}</div>
   ${full&&tg?`<div class="kv"><span>Target</span><b>${rp(tg)}</b></div><div class="kv"><span>${r>=1?'Lebih':'Kurang'}</span><b style="color:${col(r)}">${rp(Math.abs(tg-v))}</b></div>`:`<div class="sub">${full?'Target belum diatur.':'Target dihitung untuk semua Nama HPP dan semua kota.'}</div>`}${extra}</div></div>`;
@@ -356,6 +395,7 @@ async function dash(){
  ${num(d.no_hpp)?`<div class="note">${num(d.no_hpp).toLocaleString('id-ID')} baris penjualan belum punya HPP bulan itu, jadi profitnya dihitung penuh. Admin bisa upload HPP di menu Admin.</div>`:''}
  <section class="grid2"><div class="card"><h3>Omset per bulan</h3><div class="legend"><span style="--c:var(--blue)">Omset</span><span style="--c:var(--or)">Target</span></div><div class="fig"><svg id="sv"></svg></div></div>
  <div class="card"><h3>Per Nama HPP</h3><div class="sub">Omset dan margin profit</div><div class="hb">${grp.map(x=>`<div><div class="t"><span>${esc(x.g)}</span><b>${rp(x.om)} · ${pc(num(x.pr)/num(x.om))}</b></div><div class="track"><i style="width:${num(x.om)/mx*100}%;background:var(--blue)"></i></div></div>`).join('')||'<div class="empty">Belum ada data</div>'}</div></div></section>
+ <section class="card" style="margin-top:18px"><h3>Pencapaian omset per bulan${all()?' per sales':''}</h3><div class="sub">Angka besar = % tercapai, di bawahnya omset / target. Kolom Total mengikuti bulan yang dipilih.</div>${matrixTable(d)}</section>
  <section class="card" style="margin-top:18px"><h3>Toko teratas</h3><div class="sub">5 toko dengan omset terbesar</div>${tokoTable(d,5)}</section>
  <div class="note">HPP memakai rata-rata bulanan, jadi bisa berbeda dengan HPP Accurate per transaksi.</div>`;
  bindF();
@@ -363,13 +403,27 @@ async function dash(){
  ro.observe(document.getElementById('sv'));draw();bindTip();
 }
 
+function heat(r){if(!isFinite(r))return 'background:var(--bg);color:var(--mut)';const h=Math.max(0,Math.min(1,(r-.5)/.5))*120;return `background:hsl(${h} 75% ${r>=1.1?80:88}%);color:hsl(${h} 70% 24%)`}
+function matrixTable(d){
+ const ms=[...Array(nm()).keys()].map(i=>i+1),on=m=>st.ms.includes(m-1);
+ const rows={};for(const x of d.matrix||[]){const r=rows[x.s]||(rows[x.s]={s:x.s,m:{}});r.m[x.m]={om:num(x.om),t:num(x.t)}}
+ let list=Object.values(rows).filter(r=>Object.values(r.m).some(v=>v.om||v.t));
+ if(!list.length)return '<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data untuk ditampilkan.</div>';
+ const tot=r=>ms.filter(on).reduce((a,m)=>{const v=r.m[m]||{om:0,t:0};a.om+=v.om;a.t+=v.t;return a},{om:0,t:0});
+ list.forEach(r=>{r.T=tot(r);r.R=r.T.t?r.T.om/r.T.t:-1});list.sort((a,b)=>b.R-a.R);
+ const cell=(v,cls='')=>{v=v||{om:0,t:0};const r=v.t?v.om/v.t:NaN;return `<td class="${cls}" style="${heat(r)}" title="Omset ${rp(v.om)} · Target ${v.t?rp(v.t):'–'}"><b>${pc(r)}</b><small>${M(v.om)}</small><small>${v.t?'/ '+M(v.t):'tanpa target'}</small></td>`};
+ const gt={s:'Grand total',m:{}};ms.forEach(m=>{gt.m[m]=list.reduce((a,r)=>{const v=r.m[m]||{om:0,t:0};a.om+=v.om;a.t+=v.t;return a},{om:0,t:0})});gt.T=tot(gt);
+ const row=(r,cls)=>`<tr class="${cls||''}"><td class="nm">${esc(r.s)}</td>${ms.map(m=>cell(r.m[m],on(m)?'':'off')).join('')}${cell(r.T,'tot')}</tr>`;
+ return `<div class="heatlg">Jauh dari target<i></i>Tercapai</div><div class="scroll"><table class="mx"><thead><tr><th class="nm">Salesman</th>${ms.map(m=>`<th>${BLN[m-1]}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+ ${list.length>1?row(gt,'gt'):''}${list.map(r=>row(r)).join('')}${list.length>1?row(gt,'gt'):''}</tbody></table></div>`;
+}
 function tokoTable(d,limit){
  const q=st.q.trim().toLowerCase(),tot=num(d.om);
  let list=(d.by_toko||[]).filter(x=>!q||String(x.toko||'').toLowerCase().includes(q)).map(x=>({...x,om:num(x.om),pr:num(x.pr)}));
  list.sort((a,b)=>st.sort==='mg'?b.pr/b.om-a.pr/a.om:b[st.sort]-a[st.sort]);
  if(limit)list=list.slice(0,limit);
  if(!list.length)return '<div class="empty">Tidak ada toko yang cocok dengan filter ini.</div>';
- const ss=all()&&st.s==='all',ar=k=>st.sort===k?' ▾':'';
+ const ss=all()&&st.s.length!==1,ar=k=>st.sort===k?' ▾':'';
  return `<div class="scroll"><table class="stack"><thead><tr><th>Toko</th><th>Kota</th>${ss?'<th>Salesman</th>':''}<th class="n" data-k="om">Omset${ar('om')}</th><th class="n" data-k="pr">Profit${ar('pr')}</th><th class="n" data-k="mg">Margin${ar('mg')}</th><th class="n">Porsi</th></tr></thead><tbody>
  ${list.map(x=>{const mg=x.pr/x.om;return`<tr><td><b>${esc(x.toko)}</b></td><td>${esc(x.city||'–')}</td>${ss?`<td>${esc(x.s)}</td>`:''}<td class="n">${rp(x.om)}</td><td class="n">${rp(x.pr)}</td><td class="n"><span class="pill" style="color:${mg>=st.margin/100?'var(--gr)':'var(--am)'};background:var(--bg)">${pc(mg)}</span></td><td class="n">${pc(x.om/tot)}</td></tr>`}).join('')}</tbody></table></div>`;
 }
@@ -381,11 +435,11 @@ async function toko(){
  document.getElementById('fq').oninput=e=>{st.q=e.target.value;re()};
 }
 async function rank(){
- const keep=st.s;st.s='all';const d=await load();st.s=keep;if(!d)return;
+ const keep=st.s;st.s=[];const d=await load();st.s=keep;if(!d)return;
  const list=(d.by_sales||[]).map(x=>({...x,om:num(x.om),pr:num(x.pr),t:num(x.t)})).filter(x=>x.om||x.t).map(x=>({...x,r:x.t?x.om/x.t:NaN})).sort((a,b)=>(isFinite(b.r)?b.r:-1)-(isFinite(a.r)?a.r:-1));
  main().innerHTML=title('Ranking sales','Urut dari pencapaian omset tertinggi · '+period(),d)+`<div class="filters">${yearSel()}${monthPicker()}</div>
  <section class="card"><div class="lead">${list.map((x,i)=>`<div class="row"><div class="rank">${i+1}</div><div><div class="who"><span class="av">${esc(ini(x.s))}</span><div><b>${esc(x.s)}</b><div class="sub">${rp(x.om)}${x.t?' dari '+rp(x.t):' · belum ada target'} · profit ${rp(x.pr)}</div></div></div><div class="track"><i style="width:${Math.min(100,(x.r||0)*100)}%;background:${col(x.r)}"></i></div></div><div style="display:grid;gap:6px;justify-items:end"><span class="pill" style="color:${col(x.r)};background:var(--card)">${pc(x.r)}</span><button data-s="${esc(x.s)}" class="sm-btn">Lihat</button></div></div>`).join('')||'<div class="empty">Belum ada data</div>'}</div></section>`;
- bindF();main().querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.s=b.dataset.s;st.kota='all';st.view='dash';shell()});
+ bindF();main().querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.s=[b.dataset.s];st.kota=[];st.view='dash';shell()});
 }
 
 /* ================= stok ================= */
