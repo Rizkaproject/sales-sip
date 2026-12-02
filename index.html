@@ -413,6 +413,8 @@ const ROLE={admin:'Admin',manager:'Manager Sales',sales:'Sales'};
 
 const H=new URLSearchParams(location.hash.slice(1));
 const AUTH_TYPE=H.get('type'); // invite | recovery
+const Q=new URLSearchParams(location.search),LINK_T=Q.get('t'),LINK_K=['invite','recovery'].includes(Q.get('k'))?Q.get('k'):null; // link undangan/reset dari admin
+const AUTH_ERR=H.get('error_code')||H.get('error');
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
 
 /* ================= state & helper ================= */
@@ -476,8 +478,21 @@ function passwordView(first){
 }
 
 /* ================= mulai ================= */
+// Halaman link undangan: kode baru dipakai saat tombol ditekan (aman dari pratinjau link WhatsApp)
+function linkView(){
+ const first=LINK_K==='invite';
+ app.innerHTML=`<div class="login"><section class="brand">${mark}<div><h1>${first?'Selamat datang!':'Atur ulang password'}</h1><p>${first?'Kamu diundang ke laporan penjualan SIP.':'Buat password baru untuk akunmu.'}</p></div></section>
+ <section class="form"><form id="lf"><h2>${first?'Aktifkan akun':'Lanjutkan'}</h2><p class="hint">Tekan tombol di bawah, lalu buat password kamu.</p><div class="err" id="lr"></div><button class="pri" type="submit">Buat password</button></form></section></div>`;
+ document.getElementById('lf').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button'),r=document.getElementById('lr');b.disabled=true;b.textContent='Memeriksa link…';
+  await sb.auth.signOut({scope:'local'}).catch(()=>{});
+  const {error}=await sb.auth.verifyOtp({token_hash:LINK_T,type:LINK_K});
+  if(error){b.disabled=false;b.textContent='Buat password';r.textContent='Link ini sudah dipakai atau kedaluwarsa. Minta admin kirim link baru.';return}
+  history.replaceState(null,'',SITE);passwordView(first)});
+}
 async function start(){
+ if(LINK_T&&LINK_K){linkView();return}
  const {data:{session}}=await sb.auth.getSession();
+ if(!session&&AUTH_ERR){history.replaceState(null,'',SITE);loginView(/expired|invalid|otp/i.test(AUTH_ERR+' '+(H.get('error_description')||''))?'Link sudah dipakai atau kedaluwarsa. Minta admin kirim link baru.':'Link tidak bisa dipakai. Minta admin kirim link baru.');return}
  if(!session){loginView();return}
  if(AUTH_TYPE==='invite'||AUTH_TYPE==='recovery'){if(location.hash.includes('type=')){passwordView(AUTH_TYPE==='invite');history.replaceState(null,'',SITE);return}}
  const {data:p,error}=await sb.from('profiles').select('*').eq('id',session.user.id).single();

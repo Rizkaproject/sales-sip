@@ -1,5 +1,6 @@
 // Admin: undang pengguna (link undangan), kirim ulang link, ubah role, hapus. Hanya untuk role admin.
 // Link dibuat tanpa kirim email, jadi admin bisa membagikannya lewat WhatsApp.
+// Kode di link baru dipakai saat penerima menekan tombol, jadi tidak "terpakai" oleh pratinjau link.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const SECRET_KEY = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default; } catch (_) { return undefined; } })() ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -26,6 +27,10 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_) { return out({ error: "Data tidak valid" }, 400); }
   const log = (action: string) => admin.from("change_log").insert({ by_user: u.user.id, by_name: me.nama, action });
   const redirectTo = typeof body.redirectTo === "string" && /^https:\/\//.test(body.redirectTo) ? body.redirectTo : undefined;
+  // Link aman dari "pratinjau link" WhatsApp: kode baru dipakai setelah orangnya menekan tombol di web
+  // deno-lint-ignore no-explicit-any
+  const safeLink = (props: any, type: string) =>
+    redirectTo && props?.hashed_token ? `${redirectTo}?t=${encodeURIComponent(props.hashed_token)}&k=${type}` : props.action_link;
   const clean = (role: string, s: unknown) => (role === "sales" ? String(s ?? "").trim() || null : null);
 
   if (body.action === "invite") {
@@ -39,7 +44,7 @@ Deno.serve(async (req) => {
     if (error) return out({ error: error.message }, 400);
     await admin.from("profiles").update({ nama, role, salesman }).eq("id", data.user.id);
     await log(`mengundang ${nama || email} sebagai ${role}`);
-    return out({ ok: true, link: data.properties.action_link });
+    return out({ ok: true, link: safeLink(data.properties, "invite") });
   }
   if (body.action === "link") {
     const { data: p } = await admin.from("profiles").select("email,status").eq("id", body.id).single();
@@ -48,7 +53,7 @@ Deno.serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     const { data, error } = await admin.auth.admin.generateLink({ type, email: p.email, options: { redirectTo } } as any);
     if (error) return out({ error: error.message }, 400);
-    return out({ ok: true, link: data.properties.action_link });
+    return out({ ok: true, link: safeLink(data.properties, type) });
   }
   if (body.action === "update") {
     const role = ROLES.includes(body.role) ? body.role : null;
