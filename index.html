@@ -676,7 +676,7 @@ function matrixTable(d){
  const row=(r,cls)=>`<tr class="${cls||''}"><th class="nm">${esc(r.s)}</th>${ms.map(m=>cells(r.m[m])).join('')}${cells(sum(r,ms))}</tr>`;
  const span=full?3:1,sub=full?'<th>Target</th><th>Omset</th><th>%</th>':'<th>%</th>';
  return `<div class="pvbar"><div class="seg">${[['pct','% Pencapaian'],['om','Omset'],['t','Target'],['full','Semua']].map(([k,l])=>`<button data-pv="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div><span class="sub">${mode==='pct'?'Persen omset dari target':'Angka dalam juta rupiah'} · warna = pencapaian</span><span class="heatlg">Jauh dari target<i></i>Tercapai</span></div>
- <div class="pvwrap"><table class="pv"><thead><tr><th class="nm" rowspan="${full?2:1}">Nama sales</th>${ms.map(m=>`<th colspan="${span}" class="mh">${BLN[m-1]}</th>`).join('')}<th colspan="${span}" class="mh gtc">Total</th></tr>${full?`<tr>${ms.map(()=>sub).join('')}${sub}</tr>`:''}</thead>
+ <div class="pvwrap"><table class="pv"><thead><tr><th class="nm" rowspan="${full?2:1}">Nama sales</th>${ms.map(m=>`<th colspan="${span}" class="pvm">${BLN[m-1]}</th>`).join('')}<th colspan="${span}" class="pvm gtc">Total</th></tr>${full?`<tr>${ms.map(()=>sub).join('')}${sub}</tr>`:''}</thead>
  <tbody>${list.map(r=>row(r)).join('')}</tbody><tfoot>${row(gt,'gt')}</tfoot></table></div>`;
 }
 function dashPvBind(){main().querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{st.pv=b.dataset.pv;const c=document.getElementById('pvb')||b.closest('.card');c.querySelectorAll('.pvbar,.pvwrap,.empty-m').forEach(e=>e.remove());c.insertAdjacentHTML('beforeend',matrixTable(st.d));dashPvBind()})}
