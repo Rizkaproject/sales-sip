@@ -11,7 +11,10 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-const ROLES = ["admin", "manager", "sales"];
+const ROLES = ["admin", "manager", "supervisor", "sales"];
+// Daftar nama salesman: terima array atau teks dipisah ';' → nama unik tanpa spasi tepi
+const names = (s: unknown) =>
+  [...new Set((Array.isArray(s) ? s : String(s ?? "").split(";")).map((x) => String(x ?? "").trim()).filter(Boolean))];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -31,7 +34,9 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   const safeLink = (props: any, type: string) =>
     redirectTo && props?.hashed_token ? `${redirectTo}?t=${encodeURIComponent(props.hashed_token)}&k=${type}` : props.action_link;
-  const clean = (role: string, s: unknown) => (role === "sales" ? String(s ?? "").trim() || null : null);
+  // sales: satu nama; supervisor: beberapa nama dipisah ';' (dibaca my_salesmen() di database); lainnya: semua
+  const clean = (role: string, s: unknown) =>
+    role === "sales" ? names(s)[0] ?? null : role === "supervisor" ? names(s).join(";") || null : null;
 
   if (body.action === "invite") {
     const email = String(body.email ?? "").trim().toLowerCase();
@@ -40,6 +45,7 @@ Deno.serve(async (req) => {
     const salesman = clean(role, body.salesman);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return out({ error: "Email tidak valid" }, 400);
     if (role === "sales" && !salesman) return out({ error: "Pilih nama salesman" }, 400);
+    if (role === "supervisor" && !salesman) return out({ error: "Centang minimal satu sales" }, 400);
     const { data, error } = await admin.auth.admin.generateLink({ type: "invite", email, options: { data: { nama }, redirectTo } });
     if (error) return out({ error: error.message }, 400);
     await admin.from("profiles").update({ nama, role, salesman }).eq("id", data.user.id);

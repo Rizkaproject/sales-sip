@@ -90,6 +90,10 @@ th[data-k]{cursor:pointer}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;align-items:start}
 .inv{display:grid;gap:12px}
 .roles{display:grid;gap:8px;margin-top:14px}
+.ckl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 12px;max-height:240px;overflow:auto;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ckl label{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500;padding:5px 0;cursor:pointer}
+.ckl input{width:auto;min-height:0;margin:0}
+.svl{font-size:13px;max-width:240px;white-space:normal;margin-bottom:6px}
 .roles div{font-size:14px;padding:10px 12px;border-radius:12px;background:var(--bg)}
 .ok{color:var(--gr);font-weight:600;font-size:14px;min-height:1.2em}
 .formula{font-size:clamp(17px,2vw,21px);font-weight:600;padding:18px 20px;border-radius:16px;background:var(--soft);line-height:1.5}
@@ -242,6 +246,7 @@ nav.side .logo{margin:0 8px 18px}
 .pv tfoot th,.pv tfoot td{background:#f2f6fd;font-weight:800;position:sticky;bottom:0;border-top:2px solid #c9d7f2}
 .pv tfoot .nm{z-index:2}
 .pv tbody tr:hover td,.pv tbody tr:hover th{filter:brightness(.97)}
+.pv.zb tbody tr:nth-child(even) td,.pv.zb tbody tr:nth-child(even) th{background:#f4f7fc}
 
 .g2b{grid-template-columns:minmax(0,.85fr) minmax(0,1.6fr)}
 .cb{font-size:15px;margin-top:10px;border:1px solid #c9d7f2;border-radius:12px;overflow:hidden;border-collapse:separate;border-spacing:0}
@@ -409,7 +414,8 @@ const SITE=location.origin+location.pathname;
 const CUR_Y=new Date().getFullYear(),CUR_M=new Date().getMonth()+1;
 const FIRST_Y=2026;
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-const ROLE={admin:'Admin',manager:'Manager Sales',sales:'Sales'};
+const ROLE={admin:'Admin',manager:'Manager Sales',supervisor:'Supervisor',sales:'Sales'};
+const smList=s=>[...new Set(String(s||'').split(';').map(x=>x.trim()).filter(Boolean))];
 
 const H=new URLSearchParams(location.hash.slice(1));
 const AUTH_TYPE=H.get('type'); // invite | recovery
@@ -499,7 +505,7 @@ async function start(){
  if(error||!p){app.innerHTML='<div class="loading">Akun belum terdaftar. Hubungi admin.</div>';return}
  st.me=p;sb.rpc('mark_active').then(()=>{});
  const {data:s}=await sb.from('settings').select('*').eq('key','target_margin_pct').maybeSingle();if(s)st.margin=num(s.value);
- if(p.role==='sales'&&!p.salesman){app.innerHTML='<div class="loading">Akun Anda belum dihubungkan ke nama salesman. Hubungi admin.</div>';return}
+ if((p.role==='sales'||p.role==='supervisor')&&!smList(p.salesman).length){app.innerHTML='<div class="loading">Akun Anda belum dihubungkan ke nama salesman. Hubungi admin.</div>';return}
  shell();
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')passwordView(false)});
@@ -747,11 +753,11 @@ async function tokoDetail(name,city){
  const draw=()=>{
   const lv=st.dl||'cat',map={};
   for(const [cat,item,mo,q] of data||[]){const k=lv==='cat'?cat:item;const r=map[k]||(map[k]={k,cat,m:{},t:0});r.m[mo]=(r.m[mo]||0)+num(q);r.t+=num(q)}
-  const list=Object.values(map).filter(r=>r.t).sort((a,b)=>lv==='cat'?b.t-a.t:(a.cat.localeCompare(b.cat)||b.t-a.t));
+  const list=Object.values(map).filter(r=>r.t).sort((a,b)=>b.t-a.t||a.k.localeCompare(b.k));
   const tm=mo=>list.reduce((a,r)=>a+(r.m[mo]||0),0);
   c.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h3 style="font-size:20px">${esc(name)}</h3><div class="sub">${esc(city)} · ${period()} · qty</div></div><button id="cx" class="sm-btn">Tutup</button></div>
   <div class="pvbar"><div class="seg"><button data-dl="cat" class="${lv==='cat'?'on':''}">Per kategori</button><button data-dl="item" class="${lv==='item'?'on':''}">Per barang</button></div><span class="sub">${list.length} ${lv==='cat'?'kategori':'barang'}</span></div>
-  ${list.length?`<div class="pvwrap"><table class="pv"><thead><tr><th class="nm">${lv==='cat'?'Kategori barang':'Nama barang'}</th>${ms.map(x=>`<th>${BLN[x-1]}</th>`).join('')}<th>Total</th></tr></thead>
+  ${list.length?`<div class="pvwrap"><table class="pv zb"><thead><tr><th class="nm">${lv==='cat'?'Kategori barang':'Nama barang'}</th>${ms.map(x=>`<th>${BLN[x-1]}</th>`).join('')}<th>Total</th></tr></thead>
   <tbody>${list.map(r=>`<tr><th class="nm">${esc(r.k)}${lv==='item'?`<small>${esc(r.cat)}</small>`:''}</th>${ms.map(x=>`<td>${r.m[x]?mtr(r.m[x]):'–'}</td>`).join('')}<td><b>${mtr(r.t)}</b></td></tr>`).join('')}</tbody>
   <tfoot><tr><th class="nm">Total</th>${ms.map(x=>`<td>${tm(x)?mtr(tm(x)):'–'}</td>`).join('')}<td>${mtr(list.reduce((a,r)=>a+r.t,0))}</td></tr></tfoot></table></div>`:'<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada pembelian di periode ini.</div>'}
   <p class="sub" style="margin-top:8px">Qty dalam satuan dasar barang di Accurate (misalnya meter untuk kabel).</p>`;
@@ -889,28 +895,39 @@ async function admUsers(){
  const tk=st.tok;
  const [{data:us},names]=await Promise.all([sb.from('profiles').select('*').order('nama'),salesmanNames()]);
  const so=cur=>`<option value="">– pilih –</option>`+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
+ const ck=(cur,nm)=>{const c=smList(cur);return `<div class="ckl">${[...new Set([...names,...c])].map(n=>`<label><input type="checkbox" name="${nm}" value="${esc(n)}"${c.includes(n)?' checked':''}>${esc(n)}</label>`).join('')}</div>`};
+ const picked=(root,nm)=>[...root.querySelectorAll(`input[name="${nm}"]:checked`)].map(x=>x.value);
  if(tk!==st.tok)return;
  ad().innerHTML=`<section class="cols"><div class="card"><h3>Undang pengguna</h3><form class="inv" id="iv" style="margin-top:12px">
  <label class="lbl">Nama<input id="in" required placeholder="Nama lengkap"></label>
  <label class="lbl">Email<input id="ie" type="email" required placeholder="nama@federalkabel.com"></label>
  <label class="lbl">Role<select id="ir">${opt(Object.entries(ROLE),'sales')}</select></label>
  <label class="lbl" id="isw">Nama salesman (data yang boleh dilihat)<select id="is">${so('')}</select></label>
+ <div class="lbl" id="isv" style="display:none">Sales yang boleh dilihat (centang satu atau lebih)${ck('','iv-sm')}</div>
  <button class="pri" type="submit">Buat link undangan</button><div class="err" id="ier"></div></form>
- <div class="roles"><div><b>Sales</b> · hanya melihat toko dan angka miliknya sendiri</div><div><b>Manager Sales</b> · melihat semua sales dan ranking</div><div><b>Admin</b> · semua akses, undang pengguna, ubah rumus profit</div></div></div>
+ <div class="roles"><div><b>Sales</b> · hanya melihat toko dan angka miliknya sendiri</div><div><b>Supervisor</b> · melihat sales yang dipilih admin saja, termasuk ranking di antara mereka</div><div><b>Manager Sales</b> · melihat semua sales dan ranking</div><div><b>Admin</b> · semua akses, undang pengguna, ubah rumus profit</div></div></div>
  <div class="card"><h3>Daftar pengguna</h3><div class="sub">${us.length} orang</div><div class="scroll"><table class="stack"><thead><tr><th>Nama</th><th>Role</th><th>Salesman</th><th>Status</th><th></th></tr></thead><tbody>
  ${us.map(u=>`<tr data-id="${u.id}"><td><div class="who"><span class="av">${esc(ini(u.nama))}</span><div><b>${esc(u.nama)}</b><div class="sub">${esc(u.email)}</div></div></div></td>
  <td><select data-role ${u.id===st.me.id?'disabled':''} style="min-width:140px">${opt(Object.entries(ROLE),u.role)}</select></td>
- <td>${u.role==='sales'?`<select data-sm style="min-width:160px">${so(u.salesman)}</select>`:'<span class="sub">Semua</span>'}</td>
+ <td>${u.role==='sales'?`<select data-sm style="min-width:160px">${so(u.salesman)}</select>`:u.role==='supervisor'?`<div class="svl">${smList(u.salesman).map(esc).join(', ')||'<span style="color:var(--rd)">Belum dipilih</span>'}</div><button data-sv class="sm-btn">Pilih sales</button>`:'<span class="sub">Semua</span>'}</td>
  <td><span class="pill" style="background:var(--bg);color:${u.status==='Aktif'?'var(--gr)':'var(--am)'}">${esc(u.status)}</span></td>
  <td><div class="row-actions">${u.id===st.me.id?'':`<button data-link class="sm-btn">Link masuk</button><button data-del class="sm-btn">Hapus</button>`}</div></td></tr>`).join('')}</tbody></table></div></div></section>`;
- const ir=document.getElementById('ir'),isw=document.getElementById('isw');ir.onchange=()=>isw.style.display=ir.value==='sales'?'':'none';
- document.getElementById('iv').addEventListener('submit',async e=>{e.preventDefault();const er=document.getElementById('ier');er.textContent='Membuat link…';
-  try{const r=await fn('admin-users',{action:'invite',nama:document.getElementById('in').value.trim(),email:document.getElementById('ie').value.trim(),role:ir.value,salesman:document.getElementById('is').value,redirectTo:SITE});
+ const ir=document.getElementById('ir'),isw=document.getElementById('isw'),isv=document.getElementById('isv');ir.onchange=()=>{isw.style.display=ir.value==='sales'?'':'none';isv.style.display=ir.value==='supervisor'?'':'none'};
+ document.getElementById('iv').addEventListener('submit',async e=>{e.preventDefault();const er=document.getElementById('ier');
+  const salesman=ir.value==='supervisor'?picked(isv,'iv-sm'):document.getElementById('is').value;
+  if(ir.value==='supervisor'&&!salesman.length){er.textContent='Centang minimal satu sales.';return}
+  er.textContent='Membuat link…';
+  try{const r=await fn('admin-users',{action:'invite',nama:document.getElementById('in').value.trim(),email:document.getElementById('ie').value.trim(),role:ir.value,salesman,redirectTo:SITE});
    await admUsers();showLink('Link undangan siap',r.link)}catch(x){er.textContent=x.message}});
- ad().querySelectorAll('tr[data-id]').forEach(tr=>{const id=tr.dataset.id;
-  const save=async()=>{const role=tr.querySelector('[data-role]').value,sm=tr.querySelector('[data-sm]');
-   try{await fn('admin-users',{action:'update',id,role,salesman:sm?sm.value:null});toast('Tersimpan');admUsers()}catch(x){toast(x.message)}};
-  tr.querySelector('[data-role]').onchange=save;const sm=tr.querySelector('[data-sm]');if(sm)sm.onchange=save;
+ ad().querySelectorAll('tr[data-id]').forEach(tr=>{const id=tr.dataset.id,u=us.find(x=>x.id===id)||{};
+  const save=async list=>{const role=tr.querySelector('[data-role]').value,sm=tr.querySelector('[data-sm]');
+   const salesman=list||(sm?sm.value:smList(u.salesman));
+   try{await fn('admin-users',{action:'update',id,role,salesman});toast('Tersimpan');admUsers()}catch(x){toast(x.message)}};
+  tr.querySelector('[data-role]').onchange=()=>save();const sm=tr.querySelector('[data-sm]');if(sm)sm.onchange=()=>save();
+  const sv=tr.querySelector('[data-sv]');if(sv)sv.onclick=()=>{const m=document.createElement('div');m.className='modal';
+   m.innerHTML=`<div class="card"><h3>Sales untuk ${esc(u.nama)}</h3><p class="sub">Supervisor hanya bisa melihat angka, toko dan ranking sales yang dicentang.</p>${ck(u.salesman,'sv-sm')}<div class="err" id="sver"></div><div class="row-actions" style="margin-top:12px"><button class="pri" id="svok">Simpan</button><button id="cx">Batal</button></div></div>`;
+   document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('#cx').onclick=()=>m.remove();
+   m.querySelector('#svok').onclick=async()=>{const l=picked(m,'sv-sm');if(!l.length){m.querySelector('#sver').textContent='Centang minimal satu sales.';return}m.remove();await save(l)}};
   const l=tr.querySelector('[data-link]');if(l)l.onclick=async()=>{try{const r=await fn('admin-users',{action:'link',id,redirectTo:SITE});showLink('Link masuk',r.link)}catch(x){toast(x.message)}};
   const d=tr.querySelector('[data-del]');if(d)d.onclick=async()=>{if(!d.dataset.c){d.dataset.c=1;d.textContent='Yakin?';d.classList.add('danger');return}
    try{await fn('admin-users',{action:'delete',id});toast('Pengguna dihapus');admUsers()}catch(x){toast(x.message)}}});
