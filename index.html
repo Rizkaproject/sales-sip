@@ -247,6 +247,12 @@ nav.side .logo{margin:0 8px 18px}
 .pv tfoot .nm{z-index:2}
 .pv tbody tr:hover td,.pv tbody tr:hover th{filter:brightness(.97)}
 .pv.zb tbody tr:nth-child(even) td,.pv.zb tbody tr:nth-child(even) th{background:#f4f7fc}
+.brk tbody tr:nth-child(even) td{background:#f4f7fc}
+.brk th[data-bk]{cursor:pointer}
+.brk .tk{background:none;padding:0;min-height:0;font-weight:700;color:var(--blue);text-align:left;cursor:pointer;white-space:normal}.brk .tk:hover{text-decoration:underline}.brk .bnm small{display:block;font-size:11px;color:var(--mut)}
+.pbar{position:relative;min-width:120px;height:22px;border-radius:6px;background:var(--bg);overflow:hidden}
+.pbar i{position:absolute;inset:0 auto 0 0;background:#cfe0fb}
+.pbar span{position:relative;display:block;padding:0 8px;line-height:22px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 
 .g2b{grid-template-columns:minmax(0,.85fr) minmax(0,1.6fr)}
 .cb{font-size:15px;margin-top:10px;border:1px solid #c9d7f2;border-radius:12px;overflow:hidden;border-collapse:separate;border-spacing:0}
@@ -447,7 +453,7 @@ addEventListener('scroll',()=>{const f=document.querySelector('main .filters:not
 const all=()=>st.me&&st.me.role!=='sales';
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3000)}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Link disalin')}catch(e){toast('Salin manual, ya')}}
-const ICON={dash:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',toko:'M4 10h16l-1-6H5zm1 0v10h14V10M9 20v-5h6v5',stok:'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',rank:'M7 21V10m5 11V4m5 17v-7',admin:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'};
+const ICON={dash:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',brg:'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',toko:'M4 10h16l-1-6H5zm1 0v10h14V10M9 20v-5h6v5',stok:'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',rank:'M7 21V10m5 11V4m5 17v-7',admin:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>`;
 const mark='<img class="logo" src="logo.webp" alt="SIP" width="60" height="62">';
 
@@ -512,7 +518,7 @@ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')passwordView(false)})
 
 function shell(){
  st.tok=(st.tok||0)+1;
- const r=st.me.role,menu=[['dash','Dashboard','Beranda'],['toko','Pelanggan','Pelanggan'],['stok','Cek stok','Stok']];
+ const r=st.me.role,menu=[['dash','Dashboard','Beranda'],['toko','Pelanggan','Pelanggan'],['brg','Analisa barang','Barang'],['stok','Cek stok','Stok']];
  if(r!=='sales')menu.push(['rank','Ranking sales','Ranking']);
  if(r==='admin')menu.push(['admin','Administrator','Admin']);
  const b=([k,l,s])=>`<button data-v="${k}" class="${st.view===k?'on':''}" title="${l}">${ic(k)}<span class="l">${l}</span><span class="s">${s}</span></button>`;
@@ -522,7 +528,7 @@ function shell(){
  const out=async()=>{await sb.auth.signOut();st.me=null;loginView()};
  document.getElementById('out').onclick=out;document.getElementById('out2').onclick=out;
  document.getElementById('tg').onclick=()=>{st.mini=!st.mini;try{localStorage.setItem('sip.mini',st.mini?'1':'')}catch(e){}const sh=app.querySelector('.shell');sh.classList.toggle('mini',st.mini);const t=document.getElementById('tg');t.title=st.mini?'Tampilkan menu':'Sembunyikan menu';t.querySelector('path').setAttribute('d',st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6');setTimeout(draw,250)};window.scrollTo(0,0);
- ({dash,toko,stok,rank,admin:adminView})[st.view]();
+ ({dash,toko,brg:barang,stok,rank,admin:adminView})[st.view]();
 }
 
 /* ================= data dashboard ================= */
@@ -742,6 +748,84 @@ function bindToko(re){
  document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{st.tm=b.dataset.tm;re()});
  const mb=document.getElementById('more');if(mb)mb.onclick=()=>{st.tlim=1e9;re()};
  const names=[...document.querySelectorAll('[data-ti]')];names.forEach(b=>b.onclick=()=>tokoDetail(b.textContent,b.nextElementSibling?.textContent||''));
+}
+/* ================= analisa barang ================= */
+// Data dari barang_pivot: [kategori, barang, [[bulan, qty, omset, profit], ...]] — dibaca dari item_summary (RLS sama dengan dashboard)
+async function barang(){
+ const tk=st.tok;
+ const [d,bp]=await Promise.all([load(),sb.rpc('barang_pivot',prm())]);
+ if(!d||tk!==st.tok)return;
+ if(bp.error){main().innerHTML=`<div class="card warn">Gagal memuat data barang: ${esc(bp.error.message)}</div>`;return}
+ st.bp=bp.data||[];st.blim=100;
+ main().innerHTML=title('Analisa penjualan per barang',period(),d)+filters(d,{sales:true})+`<section class="card"><div class="head" style="margin:0 0 6px"><div><h3>Penjualan per barang</h3><div class="sub">Klik nama barang untuk melihat toko pembelinya</div></div><label class="lbl" style="width:min(280px,100%)">Cari barang / kategori<input id="bq" value="${esc(st.bq||'')}" placeholder="Ketik nama barang…"></label></div><div id="bt"></div></section>`;
+ bindF();const re=()=>{document.getElementById('bt').innerHTML=barangBody();bindBarang(re)};re();
+ document.getElementById('bq').oninput=e=>{st.bq=e.target.value;st.blim=100;re()};
+}
+function barangRows(){
+ const lv=st.bl||'item',map={};
+ for(const [cat,item,ms] of st.bp){
+  if(lv==='item'&&st.bcat&&cat!==st.bcat)continue;
+  const k=lv==='cat'?cat:item,r=map[k]||(map[k]={k,cat,n:0,m:{},q:0,o:0,p:0});r.n++;
+  for(const [m,q,o,p] of ms||[]){const x=r.m[m]||(r.m[m]={q:0,o:0,p:0});x.q+=num(q);x.o+=num(o);x.p+=num(p);r.q+=num(q);r.o+=num(o);r.p+=num(p)}
+ }
+ return Object.values(map).filter(r=>r.q||r.o);
+}
+function barangBody(){
+ const lv=st.bl||'item',tab=st.bt||'rank',srt=st.bs||'o',q=(st.bq||'').trim().toLowerCase();
+ const rows=barangRows(),tot=rows.reduce((a,r)=>({q:a.q+r.q,o:a.o+r.o,p:a.p+r.p}),{q:0,o:0,p:0});
+ let list=rows.filter(r=>!q||r.k.toLowerCase().includes(q)||String(r.cat).toLowerCase().includes(q));
+ list.sort((a,b)=>srt==='mg'?(b.o?b.p/b.o:-1e9)-(a.o?a.p/a.o:-1e9):b[srt]-a[srt]||a.k.localeCompare(b.k));
+ const n=list.length,shown=list.slice(0,st.blim),unit=lv==='cat'?'kategori':'barang';
+ const bar=`<div class="pvbar"><div class="seg">${[['rank','Ranking'],['tren','Tren per bulan']].map(([k,l])=>`<button data-bt="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="seg">${[['item','Per barang'],['cat','Per kategori']].map(([k,l])=>`<button data-bl="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div>
+  ${tab==='tren'?`<div class="seg">${[['o','Omset'],['q','Qty'],['p','Profit']].map(([k,l])=>`<button data-bm="${k}" class="${(st.bm||'o')===k?'on':''}">${l}</button>`).join('')}</div>`:''}
+  <span class="sub">${n.toLocaleString('id-ID')} ${unit}${tab==='tren'&&(st.bm||'o')!=='q'?' · angka dalam juta rupiah':''}</span>
+  ${lv==='item'&&st.bcat?`<button class="sm-btn" data-bcx title="Hapus filter kategori">Kategori: ${esc(st.bcat)} ✕</button>`:''}</div>`;
+ if(!n)return bar+'<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada barang yang cocok dengan filter ini.</div>';
+ const nm=(r,i)=>`<button class="tk" data-bi="${i}">${esc(r.k)}</button><small>${lv==='cat'?r.n.toLocaleString('id-ID')+' barang':esc(r.cat)}</small>`;
+ const more=n>shown.length?`<button id="bmore" style="margin-top:12px">Tampilkan semua (${n.toLocaleString('id-ID')} ${unit})</button>`:'';
+ const note=`<p class="sub" style="margin-top:8px">Qty dalam satuan dasar barang di Accurate (misalnya meter untuk kabel)${lv==='cat'?', jadi qty per kategori bisa campuran satuan':''}. Omset sebelum pajak, retur sudah mengurangi.</p>`;
+ if(tab==='tren'){
+  const ms=[...st.ms].sort((a,b)=>a-b).map(m=>m+1),k=st.bm||'o';
+  const fm=v=>!v?'–':k==='q'?mtr(v):f2(v/1e6);
+  const tm=m=>list.reduce((a,r)=>a+((r.m[m]||{})[k]||0),0);
+  return bar+`<div class="pvwrap"><table class="pv zb"><thead><tr><th class="nm">${lv==='cat'?'Kategori':'Nama barang'}</th>${ms.map(m=>`<th>${BLN[m-1]}</th>`).join('')}<th>Total</th></tr></thead>
+  <tbody>${shown.map((r,i)=>`<tr><th class="nm">${nm(r,i)}</th>${ms.map(m=>`<td>${fm((r.m[m]||{})[k])}</td>`).join('')}<td><b>${fm(r[k])}</b></td></tr>`).join('')}</tbody>
+  <tfoot><tr><th class="nm">Total${q?' (hasil cari)':''}</th>${ms.map(m=>`<td>${fm(tm(m))}</td>`).join('')}<td>${fm(list.reduce((a,r)=>a+r[k],0))}</td></tr></tfoot></table></div>${more}${note}`;
+ }
+ const ar=x=>srt===x?' ▾':'';
+ return bar+`<div class="scroll"><table class="stack brk"><thead><tr><th class="n">#</th><th>${lv==='cat'?'Kategori':'Barang'}</th><th class="n" data-bk="q">Qty${ar('q')}</th><th class="n" data-bk="o">Omset${ar('o')}</th><th class="n" data-bk="p">Profit${ar('p')}</th><th class="n" data-bk="mg">Margin${ar('mg')}</th><th>Porsi omset</th></tr></thead><tbody>
+ ${shown.map((r,i)=>{const mg=r.o?r.p/r.o:NaN,ps=tot.o?r.o/tot.o:0;return `<tr><td class="n">${i+1}</td><td class="bnm">${nm(r,i)}</td><td class="n">${mtr(r.q)}</td><td class="n">${rp(r.o)}</td><td class="n">${rp(r.p)}</td><td class="n"><span class="pill" style="color:${mg>=st.margin/100?'var(--gr)':'var(--am)'};background:var(--bg)">${pc(mg)}</span></td><td><div class="pbar"><i style="width:${Math.max(0,Math.min(100,ps*100)).toFixed(1)}%"></i><span>${pc(ps)}</span></div></td></tr>`}).join('')}</tbody>
+ <tfoot><tr><td></td><td>Total${q?' (hasil cari)':''}</td><td class="n">${mtr(list.reduce((a,r)=>a+r.q,0))}</td><td class="n">${rp(list.reduce((a,r)=>a+r.o,0))}</td><td class="n">${rp(list.reduce((a,r)=>a+r.p,0))}</td><td class="n">${pc(list.reduce((a,r)=>a+r.p,0)/list.reduce((a,r)=>a+r.o,0))}</td><td>${pc(list.reduce((a,r)=>a+r.o,0)/tot.o)}</td></tr></tfoot></table></div>${more}${note}`;
+}
+function bindBarang(re){
+ const lv=st.bl||'item',el=document.getElementById('bt');
+ el.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{st.bt=b.dataset.bt;re()});
+ el.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{st.bl=b.dataset.bl;st.blim=100;re()});
+ el.querySelectorAll('[data-bm]').forEach(b=>b.onclick=()=>{st.bm=b.dataset.bm;re()});
+ el.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{st.bs=b.dataset.bk;re()});
+ const cx=el.querySelector('[data-bcx]');if(cx)cx.onclick=()=>{st.bcat='';st.blim=100;re()};
+ const mb=document.getElementById('bmore');if(mb)mb.onclick=()=>{st.blim=1e9;re()};
+ el.querySelectorAll('[data-bi]').forEach(b=>b.onclick=()=>{
+  if(lv==='cat'){st.bcat=b.textContent;st.bl='item';st.bq='';const i=document.getElementById('bq');if(i)i.value='';st.blim=100;re();return}
+  barangDetail(b.textContent,b.nextElementSibling?.textContent||'')});
+}
+async function barangDetail(item,cat){
+ const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="card wide"><div class="loading">Memuat pembeli…</div></div>';document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m)m.remove()};
+ const p=prm(),{data,error}=await sb.rpc('barang_pembeli',{...p,p_item:item});
+ const c=m.querySelector('.card');
+ if(error){c.innerHTML=`<h3>Gagal memuat</h3><p class="sub">${esc(error.message)}</p><button class="pri" id="cx">Tutup</button>`;c.querySelector('#cx').onclick=()=>m.remove();return}
+ const ms=[...st.ms].sort((a,b)=>a-b).map(x=>x+1),map={};
+ for(const [cu,city,sm,mo,q,o] of data||[]){const r=map[cu]||(map[cu]={cu,city,sm,m:{},q:0,o:0});r.m[mo]=(r.m[mo]||0)+num(q);r.q+=num(q);r.o+=num(o)}
+ const list=Object.values(map).filter(r=>r.q||r.o).sort((a,b)=>b.o-a.o||b.q-a.q),to=list.reduce((a,r)=>a+r.o,0),tq=list.reduce((a,r)=>a+r.q,0);
+ const tm=mo=>list.reduce((a,r)=>a+(r.m[mo]||0),0),ss=all();
+ c.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h3 style="font-size:20px">${esc(item)}</h3><div class="sub">${esc(cat)} · ${period()} · ${list.length.toLocaleString('id-ID')} pembeli · omset ${rp(to)}</div></div><button id="cx" class="sm-btn">Tutup</button></div>
+ ${list.length?`<div class="pvwrap" style="margin-top:12px"><table class="pv zb"><thead><tr><th class="nm">Pelanggan</th>${ms.map(x=>`<th>${BLN[x-1]}</th>`).join('')}<th>Total qty</th><th>Omset</th><th>Porsi</th></tr></thead>
+ <tbody>${list.map(r=>`<tr><th class="nm">${esc(r.cu)}<small>${esc(r.city||'–')}${ss&&r.sm?' · '+esc(r.sm):''}</small></th>${ms.map(x=>`<td>${r.m[x]?mtr(r.m[x]):'–'}</td>`).join('')}<td><b>${mtr(r.q)}</b></td><td>${rp(r.o)}</td><td>${pc(to?r.o/to:NaN)}</td></tr>`).join('')}</tbody>
+ <tfoot><tr><th class="nm">Total</th>${ms.map(x=>`<td>${tm(x)?mtr(tm(x)):'–'}</td>`).join('')}<td>${mtr(tq)}</td><td>${rp(to)}</td><td>100,00%</td></tr></tfoot></table></div>`:'<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada pembelian di periode ini.</div>'}
+ <p class="sub" style="margin-top:8px">Angka per bulan = qty (satuan dasar barang di Accurate). Diurutkan dari omset terbesar.</p>`;
+ c.querySelector('#cx').onclick=()=>m.remove();
 }
 async function tokoDetail(name,city){
  const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="card wide"><div class="loading">Memuat barang…</div></div>';document.body.appendChild(m);
