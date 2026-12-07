@@ -430,7 +430,7 @@ const AUTH_ERR=H.get('error_code')||H.get('error');
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
 
 /* ================= state & helper ================= */
-const st={me:null,view:'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:[],kota:[],s:[],q:'',sort:'om',d:null,margin:11.7,adm:'user'};
+const st={me:null,view:'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:[],kota:[],s:[],cab:[],q:'',sort:'om',d:null,margin:11.7,adm:'user'};
 const nm=()=>st.year<CUR_Y?12:st.year>CUR_Y?0:CUR_M; // jumlah bulan yang sudah berjalan
 try{st.mini=localStorage.getItem('sip.mini')==='1'}catch(e){}
 const app=document.getElementById('app');
@@ -553,11 +553,14 @@ function mpick(key,label,items,sel,allTxt,grid){
 function monthPicker(){return mpick('ms','Bulan',BLN.slice(0,nm()).map((b,i)=>[i,b]),st.ms.length===nm()?[]:st.ms,'',true)}
 function yearSel(){const ys=[];for(let y=CUR_Y;y>=FIRST_Y;y--)ys.push([y,y]);return `<label class="lbl">Tahun<select data-y>${opt(ys,st.year)}</select></label>`}
 const srt=a=>(a||[]).filter(x=>x!=null).slice().sort((x,y)=>String(x).localeCompare(String(y))).map(x=>[x,x]);
-function filters(d,{kota=true,group=true,sales=true}={}){
+function filters(d,{kota=true,group=true,sales=true,cab=false}={}){
  return `<div class="filters">${yearSel()}${all()&&sales?mpick('s','Salesman',srt(d.sales_opts),st.s,'Semua salesman'):''}
  ${monthPicker()}
+ ${cab?mpick('cab','Cabang',[['JKT','Jakarta'],['SBY','Surabaya'],['LAIN','Lainnya']],st.cab,'Semua cabang'):''}
  ${group?mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua'):''}
  ${kota?mpick('kota','Kota',srt(d.city_opts),st.kota,'Semua kota'):''}</div>`}
+// Parameter analisa barang = filter umum + cabang (JKT / SBY / LAIN = akhiran faktur lain)
+const prmB=()=>({...prm(),p_cabang:st.cab.length?st.cab:null});
 function bindF(){
  const ysel=main().querySelector('[data-y]');if(ysel)ysel.onchange=()=>{st.year=+ysel.value;st.ms=[...Array(nm()).keys()];st.kota=[];st.g=[];shell()};
  main().querySelectorAll('.mp').forEach(mp=>{const key=mp.dataset.key,boxes=[...mp.querySelectorAll('input[type=checkbox]')];
@@ -753,11 +756,11 @@ function bindToko(re){
 // Data dari barang_pivot: [kategori, barang, [[bulan, qty, omset, profit], ...]] — dibaca dari item_summary (RLS sama dengan dashboard)
 async function barang(){
  const tk=st.tok;
- const [d,bp]=await Promise.all([load(),sb.rpc('barang_pivot',prm())]);
+ const [d,bp]=await Promise.all([load(),sb.rpc('barang_pivot',prmB())]);
  if(!d||tk!==st.tok)return;
  if(bp.error){main().innerHTML=`<div class="card warn">Gagal memuat data barang: ${esc(bp.error.message)}</div>`;return}
  st.bp=bp.data||[];st.blim=100;
- main().innerHTML=title('Analisa penjualan per barang',period(),d)+filters(d,{sales:true})+`<section class="card"><div class="head" style="margin:0 0 6px"><div><h3>Penjualan per barang</h3><div class="sub">Klik nama barang untuk melihat toko pembelinya</div></div><label class="lbl" style="width:min(280px,100%)">Cari barang / kategori<input id="bq" value="${esc(st.bq||'')}" placeholder="Ketik nama barang…"></label></div><div id="bt"></div></section>`;
+ main().innerHTML=title('Analisa penjualan per barang',period(),d)+filters(d,{sales:true,cab:true})+`<section class="card"><div class="head" style="margin:0 0 6px"><div><h3>Penjualan per barang${st.cab.length?' · '+st.cab.map(c=>({JKT:'Jakarta',SBY:'Surabaya',LAIN:'Lainnya'})[c]||c).join(', '):''}</h3><div class="sub">Klik nama barang untuk melihat toko pembelinya</div></div><label class="lbl" style="width:min(280px,100%)">Cari barang / kategori<input id="bq" value="${esc(st.bq||'')}" placeholder="Ketik nama barang…"></label></div><div id="bt"></div></section>`;
  bindF();const re=()=>{document.getElementById('bt').innerHTML=barangBody();bindBarang(re)};re();
  document.getElementById('bq').oninput=e=>{st.bq=e.target.value;st.blim=100;re()};
 }
@@ -813,7 +816,7 @@ function bindBarang(re){
 async function barangDetail(item,cat){
  const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="card wide"><div class="loading">Memuat pembeli…</div></div>';document.body.appendChild(m);
  m.onclick=e=>{if(e.target===m)m.remove()};
- const p=prm(),{data,error}=await sb.rpc('barang_pembeli',{...p,p_item:item});
+ const {data,error}=await sb.rpc('barang_pembeli',{...prmB(),p_item:item});
  const c=m.querySelector('.card');
  if(error){c.innerHTML=`<h3>Gagal memuat</h3><p class="sub">${esc(error.message)}</p><button class="pri" id="cx">Tutup</button>`;c.querySelector('#cx').onclick=()=>m.remove();return}
  const ms=[...st.ms].sort((a,b)=>a-b).map(x=>x+1),map={};

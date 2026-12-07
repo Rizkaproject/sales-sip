@@ -58,10 +58,11 @@ begin
   from _s;
 end $function$;
 
+-- Filter cabang (p_cabang): 'JKT', 'SBY', atau 'LAIN' (akhiran faktur lain / kosong).
 -- Ranking + tren: satu baris per barang = [kategori, barang, [[bulan, qty, omset, profit], ...]].
 -- SECURITY INVOKER (bawaan): RLS item_summary tetap berlaku untuk sales/supervisor.
 create or replace function public.barang_pivot(p_year int, p_months int[], p_salesman text[] default null,
-  p_group text[] default null, p_city text[] default null)
+  p_group text[] default null, p_city text[] default null, p_cabang text[] default null)
 returns jsonb language sql stable set search_path to 'public' as $function$
   select coalesce(jsonb_agg(jsonb_build_array(cat, item, ms)), '[]')
   from (
@@ -73,6 +74,8 @@ returns jsonb language sql stable set search_path to 'public' as $function$
         and (p_salesman is null or cardinality(p_salesman) = 0 or salesman = any(p_salesman))
         and (p_group is null or cardinality(p_group) = 0 or hpp_group = any(p_group))
         and (p_city is null or cardinality(p_city) = 0 or city = any(p_city))
+        and (p_cabang is null or cardinality(p_cabang) = 0 or cabang = any(p_cabang)
+             or ('LAIN' = any(p_cabang) and (cabang is null or cabang not in ('JKT', 'SBY'))))
       group by cat, item, month
     ) x
     group by cat, item
@@ -81,7 +84,7 @@ $function$;
 
 -- Pembeli satu barang: [pelanggan, kota, salesman, bulan, qty, omset].
 create or replace function public.barang_pembeli(p_year int, p_months int[], p_item text, p_salesman text[] default null,
-  p_group text[] default null, p_city text[] default null)
+  p_group text[] default null, p_city text[] default null, p_cabang text[] default null)
 returns jsonb language sql stable set search_path to 'public' as $function$
   select coalesce(jsonb_agg(jsonb_build_array(customer, city, salesman, month, qty, round(om))), '[]')
   from (
@@ -92,11 +95,13 @@ returns jsonb language sql stable set search_path to 'public' as $function$
       and (p_salesman is null or cardinality(p_salesman) = 0 or salesman = any(p_salesman))
       and (p_group is null or cardinality(p_group) = 0 or hpp_group = any(p_group))
       and (p_city is null or cardinality(p_city) = 0 or city = any(p_city))
+        and (p_cabang is null or cardinality(p_cabang) = 0 or cabang = any(p_cabang)
+             or ('LAIN' = any(p_cabang) and (cabang is null or cabang not in ('JKT', 'SBY'))))
     group by 1, month
   ) x
 $function$;
 
-revoke execute on function public.barang_pivot(int, int[], text[], text[], text[]) from public, anon;
-revoke execute on function public.barang_pembeli(int, int[], text, text[], text[], text[]) from public, anon;
-grant execute on function public.barang_pivot(int, int[], text[], text[], text[]) to authenticated;
-grant execute on function public.barang_pembeli(int, int[], text, text[], text[], text[]) to authenticated;
+revoke execute on function public.barang_pivot(int, int[], text[], text[], text[], text[]) from public, anon;
+revoke execute on function public.barang_pembeli(int, int[], text, text[], text[], text[], text[]) from public, anon;
+grant execute on function public.barang_pivot(int, int[], text[], text[], text[], text[]) to authenticated;
+grant execute on function public.barang_pembeli(int, int[], text, text[], text[], text[], text[]) to authenticated;
