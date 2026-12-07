@@ -575,6 +575,13 @@ function bindF(){
  });
 }
 document.addEventListener('click',e=>{document.querySelectorAll('.mp[open]').forEach(mp=>{if(!mp.contains(e.target))mp.open=false})});
+// Dropdown filter di kolom paling kanan: kalau kotak pilihan (320px) melewati tepi area konten, buka rata kanan.
+// (toggle tidak "bubble", jadi ditangkap di fase capture; berlaku untuk semua .mp di semua menu)
+document.addEventListener('toggle',e=>{const mp=e.target;if(!mp.matches||!mp.matches('.mp')||!mp.open)return;
+ const p=mp.querySelector('.mpp');if(!p)return;p.style.left='';p.style.right='';
+ if(getComputedStyle(p).position==='fixed')return; // di HP kotak sudah selebar layar
+ const lim=Math.min(innerWidth,(mp.closest('main')||document.body).getBoundingClientRect().right)-8;
+ if(p.getBoundingClientRect().right>lim){p.style.left='auto';p.style.right='0'}},true);
 const upd=d=>d.updated?'Data per '+new Date(d.updated).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'Data belum tersedia';
 const title=(h,p,d)=>`<div class="head"><div><h1>${h}</h1><p>${p}</p></div>${d?`<span class="demo">${esc(upd(d))}</span>`:''}</div>`;
 
