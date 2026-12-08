@@ -308,6 +308,9 @@ nav.side .logo{margin:0 8px 18px}
 @media(max-width:760px){.skcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skc{padding:12px;gap:10px;flex-direction:column;align-items:flex-start}.skc>svg{width:32px;height:32px}.skc b{font-size:24px}.skc em{margin-left:0}
  .sk .pv tbody .no,.sk .pv tbody .nm2{position:static}.sk .pv thead .no,.sk .pv thead .nm2{left:auto}.sk .pv .kd{left:0;min-width:0}.sk .pv .nm2{box-shadow:none;width:200px;min-width:170px}.sk .pv .kd{box-shadow:6px 0 8px -6px rgba(20,40,90,.25)}}
 
+.ntb{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.ntb .lbl{flex:1;min-width:160px;margin:0}.ntb .lbl:nth-of-type(2){flex:0 1 190px}.ntb button{width:auto;flex:none}
+.ntr td{background:#f6f9ff}#ntm{margin-top:6px}
+.ntb #nts{width:100%;max-width:none;text-align:left}.ntb #ntv{width:100%;max-width:none}
 .bsopt{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 .bso{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:#fbfcff}
 .bso.on{border-color:var(--blue);background:#eef4ff}
@@ -1419,7 +1422,7 @@ function pindahExport(){
 async function admRule(){
  const tk=st.tok;
  const [{data:mr},{data:tg},{data:lg}]=await Promise.all([sb.from('month_rules').select('*').eq('year',st.ry).order('month'),sb.from('targets').select('*').eq('year',st.ry).order('salesman'),sb.from('change_log').select('*').order('at',{ascending:false}).limit(12)]);
- const [{data:hp},{data:hg},{data:ly}]=await Promise.all([sb.from('hpp_targets').select('*').eq('year',st.ry),sb.rpc('hpp_group_list',{p_year:st.ry}),sb.rpc('omset_tahun',{p_year:st.ry-1})]);
+ const [{data:hp},{data:hg},{data:ly},{data:un}]=await Promise.all([sb.from('hpp_targets').select('*').eq('year',st.ry),sb.rpc('hpp_group_list',{p_year:st.ry}),sb.rpc('omset_tahun',{p_year:st.ry-1}),sb.rpc('unmapped_salesmen')]);
  const hpct=Object.fromEntries((hp||[]).map(r=>[r.hpp_group,num(r.pct)])),lyo=Object.fromEntries((ly||[]).map(r=>[r.salesman,num(r.om)])),lyT=(ly||[]).reduce((a,r)=>a+num(r.om),0),tgT=(tg||[]).reduce((a,t)=>a+num(t.target),0);
  const groups=[...new Set([...(hg||[]),...Object.keys(hpct)])].filter(g=>g!=='Tanpa HPP');
  const tp=(mr||[]).reduce((a,r)=>a+num(r.pct_target),0),miss=(mr||[]).filter(r=>(st.ry<CUR_Y||r.month<=CUR_M)&&r.fed_op!=='tidak'&&r.fed_multiplier==null).map(r=>BLN[r.month-1]);
@@ -1440,7 +1443,7 @@ async function admRule(){
  <tr><td><b>Total</b></td><td class="n" style="color:${Math.abs(tp-100)<0.01?'var(--gr)':'var(--rd)'};font-weight:700">${tp.toFixed(2).replace('.',',')}%</td><td></td><td></td></tr></tbody></table></div></div>
  <div style="display:grid;gap:18px"><div class="card"><h3>Target omset tahunan</h3><div class="sub">Target bulanan = target tahunan × % target bulan</div><div class="scroll"><table class="stack"><thead><tr><th>Salesman</th><th class="n">Pencapaian ${st.ry-1}</th><th class="n">Target ${st.ry} (Rp)</th></tr></thead><tbody>
  ${(tg||[]).map(t=>`<tr><td>${esc(t.salesman)}</td><td class="n" style="color:var(--mut)">${lyo[t.salesman]?rp(lyo[t.salesman]):'–'}</td><td><input inputmode="numeric" class="rpin" data-t="${esc(t.salesman)}" value="${fmtN(t.target)}" style="max-width:190px"></td></tr>`).join('')}
- <tr><td><input id="nts" placeholder="Salesman baru"></td><td></td><td><input id="ntv" inputmode="numeric" class="rpin" placeholder="Target" style="max-width:190px"></td></tr>
+ <tr class="ntr"><td colspan="3"><div class="ntb"><label class="lbl">Tambah salesman baru<input id="nts" list="ntl" placeholder="Ketik nama, misal Raufan" autocomplete="off"></label><datalist id="ntl">${(un||[]).map(x=>`<option value="${esc(x.accurate_name)}">`).join('')}</datalist><label class="lbl">Target ${st.ry} (Rp)<input id="ntv" inputmode="numeric" class="rpin" placeholder="0"></label><button type="button" class="pri" id="nta">+ Tambah</button></div><div class="sub" id="ntm">Pilih dari daftar supaya ejaannya sama persis dengan nama di Accurate (otomatis tergabung). Target boleh 0 dulu.</div></td></tr>
  <tr><td><b>Total</b></td><td class="n"><b>${lyT?rp(lyT):'–'}</b></td><td class="n"><b id="tgT">${rp(tgT)}</b></td></tr></tbody></table></div>
  <div class="sub" style="margin-top:8px">${lyT?`Pencapaian ${st.ry-1} terisi otomatis dari data penjualan. Total ikut menghitung penjualan yang belum dipetakan ke nama salesman.`:`Pencapaian ${st.ry-1} belum ada datanya. Nanti terisi otomatis.`}</div>
  <label class="lbl" style="margin-top:14px">Target margin profit (%)<input type="number" step="0.1" id="tm" value="${st.margin}" style="max-width:130px;text-align:right"></label></div>
@@ -1450,6 +1453,17 @@ async function admRule(){
  <div class="card"><button class="pri" id="sv2">Simpan perubahan</button><div class="ok" id="rok"></div>
  <h3 style="margin-top:14px;font-size:16px">Riwayat perubahan</h3><div class="log">${(lg||[]).length?lg.map(l=>`<div><b>${esc(l.by_name||'')}</b> ${esc(l.action)} · ${new Date(l.at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</div>`).join(''):'Belum ada perubahan.'}</div></div></div></section>`;
  document.getElementById('ry').onchange=e=>{st.ry=+e.target.value;admRule()};
+ // Tambah salesman baru ke target: langsung tersimpan, tidak perlu tombol Simpan perubahan di bawah
+ const addT=async()=>{const ns=document.getElementById('nts').value.trim().replace(/\s+/g,' '),nv=pn(document.getElementById('ntv').value),m=document.getElementById('ntm');
+  if(!ns){m.innerHTML='<b style="color:var(--rd)">Isi nama salesman dulu, ya.</b>';document.getElementById('nts').focus();return}
+  if((tg||[]).some(t=>t.salesman.toLowerCase()===ns.toLowerCase())){m.innerHTML=`<b style="color:var(--rd)">${esc(ns)} sudah ada di daftar target ${st.ry}.</b>`;return}
+  const b=document.getElementById('nta');b.disabled=true;b.textContent='Menyimpan…';
+  const {error}=await sb.from('targets').insert({year:st.ry,salesman:ns,target:nv});
+  if(error){b.disabled=false;b.textContent='+ Tambah';toast('Gagal: '+error.message);return}
+  await sb.from('change_log').insert({by_name:st.me.nama,action:`menambah salesman ${ns} ke target ${st.ry}`});await sb.rpc('request_refresh');
+  toast(ns+' ditambahkan');await admRule();const t=document.getElementById('nts');if(t)t.focus()};
+ document.getElementById('nta').onclick=addT;
+ ['nts','ntv'].forEach(id=>document.getElementById(id).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addT()}});
  const calcH=()=>{const T=[...ad().querySelectorAll('[data-t]')].reduce((a,i)=>a+pn(i.value),0)+pn(document.getElementById('ntv').value);let sp=0;
   ad().querySelectorAll('[data-h]').forEach(i=>{const v=num(i.value);sp+=v;ad().querySelector(`[data-hr="${CSS.escape(i.dataset.h)}"]`).textContent=v?rp(T*v/100):'–'});
   document.getElementById('tgT').textContent=rp(T);const h=document.getElementById('hpT');h.textContent=sp.toFixed(2).replace('.',',')+'%';h.style.color=Math.abs(sp-100)<0.01?'var(--gr)':'var(--rd)';document.getElementById('hpR').textContent=rp(T*sp/100)};
@@ -1457,7 +1471,7 @@ async function admRule(){
  document.getElementById('sv2').onclick=async()=>{const ok=document.getElementById('rok');ok.textContent='Menyimpan…';
   const rules=[...ad().querySelectorAll('[data-p]')].map(i=>({year:st.ry,month:+i.dataset.p,pct_target:num(i.value),fed_op:ad().querySelector(`[data-o="${i.dataset.p}"]`).value,fed_multiplier:(v=>v===''?null:num(v))(ad().querySelector(`[data-x="${i.dataset.p}"]`).value)}));
   const tgs=[...ad().querySelectorAll('[data-t]')].map(i=>({year:st.ry,salesman:i.dataset.t,target:pn(i.value)}));
-  const ns=document.getElementById('nts').value.trim(),nv=pn(document.getElementById('ntv').value);if(ns)tgs.push({year:st.ry,salesman:ns,target:nv});
+  const ns=document.getElementById('nts').value.trim().replace(/\s+/g,' '),nv=pn(document.getElementById('ntv').value);if(ns&&!(tg||[]).some(t=>t.salesman.toLowerCase()===ns.toLowerCase()))tgs.push({year:st.ry,salesman:ns,target:nv});
   const hps=[...ad().querySelectorAll('[data-h]')].map(i=>({year:st.ry,hpp_group:i.dataset.h,pct:num(i.value)}));
   const r1=await sb.from('month_rules').upsert(rules),r2=await sb.from('targets').upsert(tgs),r3=await sb.from('settings').upsert({key:'target_margin_pct',value:num(document.getElementById('tm').value)}),r4=hps.length?await sb.from('hpp_targets').upsert(hps):{};
   const err=r1.error||r2.error||r3.error||r4.error;if(err){ok.textContent='';toast('Gagal: '+err.message);return}
