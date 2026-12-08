@@ -308,6 +308,24 @@ nav.side .logo{margin:0 8px 18px}
 @media(max-width:760px){.skcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skc{padding:12px;gap:10px;flex-direction:column;align-items:flex-start}.skc>svg{width:32px;height:32px}.skc b{font-size:24px}.skc em{margin-left:0}
  .sk .pv tbody .no,.sk .pv tbody .nm2{position:static}.sk .pv thead .no,.sk .pv thead .nm2{left:auto}.sk .pv .kd{left:0;min-width:0}.sk .pv .nm2{box-shadow:none;width:200px;min-width:170px}.sk .pv .kd{box-shadow:6px 0 8px -6px rgba(20,40,90,.25)}}
 
+.bsopt{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.bso{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:#fbfcff}
+.bso.on{border-color:var(--blue);background:#eef4ff}
+.bso input{width:auto;min-height:0;margin-top:3px}
+.bso b{display:block}.bso span{display:block;font-size:13px;color:var(--mut);margin-top:4px;line-height:1.45}
+.bcmp summary{cursor:pointer;color:var(--blue);font-weight:700;margin:4px 0}
+.bsact .pri:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.bsact{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.pmv td,.pmv th{white-space:nowrap}.pmv .l{text-align:left}.pmv td small{display:block;color:var(--mut);font-size:11px}
+.pmv .dari{color:var(--mut)}
+.cbg{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--soft);color:#0c3696}
+.pdt{background:none;padding:2px 6px;min-height:0;width:auto;font-weight:700;color:var(--blue);border-radius:8px;text-decoration:underline dotted;cursor:pointer}.pdt:hover{background:var(--soft)}
+.pfc{width:min(620px,100%)}.pfg{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:14px 0}
+.pfk{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fbfcff}.pfk>span{display:block;font-size:12px;color:var(--mut)}.pfk>b{display:block;margin:2px 0 8px}
+.pfn{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pfn code{font-size:15px;font-weight:800;background:var(--soft);color:#0c3696;padding:4px 8px;border-radius:8px}.pfn button{width:auto}
+.pfk small{display:block;color:var(--mut);margin-top:6px}.pfa{font-size:22px;font-weight:800;color:var(--blue)}
+@media(max-width:600px){.pfg{grid-template-columns:1fr}.pfa{transform:rotate(90deg);text-align:center}}.pmv .ar{color:var(--blue);font-weight:800;text-align:center}
+@media(max-width:760px){.bsopt{grid-template-columns:1fr}}
 .sidetop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 nav.side .sidetop .logo{margin:0 0 0 8px}
 .tg{min-height:36px;width:36px;padding:0;display:grid;place-items:center;background:var(--soft);color:var(--blue);border-radius:10px;flex:none}
@@ -1254,10 +1272,10 @@ function renderStock(){
 /* ================= admin ================= */
 async function adminView(){
  st.tok=(st.tok||0)+1;
- const tabs=[['user','Pengguna'],['map','Nama salesman'],['rule','Rumus & target'],['hpp','Upload HPP'],['sync','Sinkron Accurate']];
+ const tabs=[['user','Pengguna'],['map','Nama salesman'],['pindah','Pindah salesman'],['rule','Rumus & target'],['hpp','Upload HPP'],['sync','Sinkron Accurate']];
  main().innerHTML=title('Administrator','Atur akses, rumus profit, dan data')+`<div class="tabs">${tabs.map(([k,l])=>`<button data-t="${k}" class="${st.adm===k?'on':''}">${l}</button>`).join('')}</div><div id="ad"><div class="loading">Memuat…</div></div>`;
  main().querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{st.adm=b.dataset.t;adminView()});
- ({user:admUsers,map:admMap,rule:admRule,hpp:admHpp,sync:admSync})[st.adm]();
+ ({user:admUsers,map:admMap,pindah:admPindah,rule:admRule,hpp:admHpp,sync:admSync})[st.adm]();
 }
 const ad=()=>document.getElementById('ad')||document.createElement('div');
 async function salesmanNames(){
@@ -1323,6 +1341,81 @@ async function admMap(){
  ad().querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('salesman_map').delete().eq('accurate_name',b.dataset.rm);if(error){toast(error.message);return}await sb.rpc('request_refresh');toast('Dilepas');admMap()});
 }
 
+// Tab "Pindah salesman": dasar salesman (pelanggan/faktur) + laporan perpindahan salesman per pelanggan
+async function admPindah(){
+ const tk=st.tok,y=st.year;
+ const [s,mv,cp]=await Promise.all([sb.from('settings').select('*').eq('key','salesman_basis').maybeSingle(),sb.rpc('salesman_moves',{p_year:y}),sb.rpc('salesman_basis_compare',{p_year:y})]);
+ if(tk!==st.tok)return;
+ if(mv.error||cp.error){ad().innerHTML=`<div class="card warn">Gagal memuat: ${esc((mv.error||cp.error).message)}</div>`;return}
+ const basis=(s.data&&s.data.value)||'pelanggan';
+ st.pm={rows:(mv.data||[]).map(([d,c,k,inv,dari,ke,om,pi,pd,cb])=>({d,c,k:k||'',inv,dari,ke,om:num(om),pi:pi||'',pd,cb:cb||'-',ck:c+'|'+(cb||'-')})),cmp:cp.data||[],basis};
+ st.pq=st.pq||'';st.ps=st.ps||'';st.pb=st.pb||0;st.pc=st.pc||'';const cbs=[...new Set(st.pm.rows.map(r=>r.cb))].sort();
+ const sm=[...new Set(st.pm.rows.flatMap(r=>[r.dari,r.ke]))].sort((a,b)=>a.localeCompare(b,'id'));
+ const nm=(v,o)=>`<option value="${esc(v)}"${o?' selected':''}>${esc(v)}</option>`;
+ ad().innerHTML=`<div class="card"><h3>Dasar salesman untuk omset</h3>
+ <div class="sub">Menentukan omset sebuah faktur dihitung untuk salesman siapa. Sekarang: <b>${basis==='faktur'?'nama salesman di faktur':'salesman default di data pelanggan'}</b>.</div>
+ <div class="bsopt">
+  <label class="bso${basis==='pelanggan'?' on':''}"><input type="radio" name="bs" value="pelanggan"${basis==='pelanggan'?' checked':''}><div><b>Data pelanggan</b><span>Semua faktur pelanggan ikut salesman default pelanggan saat ini. Sama dengan laporan Accurate "Penjualan Pelanggan per Barang". Kalau pelanggan pindah salesman, omset bulan-bulan lalu ikut pindah.</span></div></label>
+  <label class="bso${basis==='faktur'?' on':''}"><input type="radio" name="bs" value="faktur"${basis==='faktur'?' checked':''}><div><b>Faktur masing-masing</b><span>Setiap faktur dihitung untuk salesman yang tertulis di faktur itu. Riwayat tidak berubah walau pelanggan pindah salesman.</span></div></label>
+ </div>
+ <details class="bcmp"><summary>Lihat dampaknya ke omset per salesman (${y})</summary>${pindahCmp()}</details>
+ <div class="bsact"><button class="pri" id="bsok" disabled>Terapkan</button><span class="sub">Pilih salah satu, lalu tekan Terapkan. Dashboard menghitung ulang ±1 menit.</span></div></div>
+ <section class="card" style="margin-top:18px"><div class="head" style="margin:0 0 6px"><div><h3>Laporan pindah salesman ${y}</h3><div class="sub">Berdasarkan nama salesman di faktur (sudah dirapikan lewat tab Nama salesman), dihitung per cabang: faktur JKT hanya dibandingkan dengan faktur JKT, dst. Klik tanggal untuk melihat nomor fakturnya, lalu cek manual di Accurate.</div></div>${dlBtns()}</div>
+ <div id="pmk"></div>
+ <div class="filters" style="margin:10px 0">${searchBox('pq','Cari pelanggan',st.pq,'Ketik nama pelanggan…')}<label class="lbl">Salesman (dari atau ke)<select id="ps"><option value="">Semua salesman</option>${sm.map(v=>nm(v,v===st.ps)).join('')}</select></label><label class="lbl">Cabang<select id="pc"><option value="">Semua cabang</option>${cbs.map(v=>nm(v,v===st.pc)).join('')}</select></label><label class="lbl">Bulan<select id="pb"><option value="0">Semua bulan</option>${BLN.map((b,i)=>`<option value="${i+1}"${st.pb===i+1?' selected':''}>${b}</option>`).join('')}</select></label></div>
+ <div id="pmt"></div></section>`;
+ const opt=ad().querySelectorAll('input[name=bs]'),ok=document.getElementById('bsok');
+ opt.forEach(r=>r.onchange=()=>{ad().querySelectorAll('.bso').forEach(l=>l.classList.toggle('on',l.contains(r)&&r.checked));ok.disabled=r.value===basis});
+ ok.onclick=async()=>{const v=ad().querySelector('input[name=bs]:checked').value;
+  if(!confirm(v==='faktur'?'Ubah dasar salesman ke FAKTUR?\n\nOmset tiap salesman di dashboard akan berubah dan tidak lagi sama dengan laporan Accurate "Penjualan Pelanggan per Barang". Bisa dikembalikan kapan saja.':'Kembalikan dasar salesman ke DATA PELANGGAN?'))return;
+  ok.disabled=true;const {error}=await sb.from('settings').upsert({key:'salesman_basis',value:v});if(error){toast(error.message);ok.disabled=false;return}
+  await sb.from('change_log').insert({by_name:st.me.nama,action:`mengubah dasar salesman ke ${v}`});await sb.rpc('request_refresh');toast('Tersimpan. Dashboard dihitung ulang ±1 menit.');admPindah()};
+ const re=()=>{const {list,cnt}=pindahList();
+  const cs=[...new Set(list.map(r=>r.c))],bb=[...new Set(list.filter(r=>cnt[r.ck]>1).map(r=>r.c))].length;
+  document.getElementById('pmk').innerHTML=`<section class="kpi4b">${kcard('k1',IC.users,'Perpindahan',list.length.toLocaleString('id-ID'))}${kcard('k5',IC.users,'Pelanggan pindah',cs.length.toLocaleString('id-ID'))}${kcard('k3',IC.up,'Pindah lebih dari sekali',bb.toLocaleString('id-ID'),'pelanggan')}${kcard('k2',IC.coin,'Omset setelah pindah',rp(list.reduce((a,r)=>a+r.om,0)))}</section>`;
+  const el=document.getElementById('pmt');
+  if(!list.length){el.innerHTML='<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada perpindahan yang cocok.</div>';return}
+  const sh=list.slice(0,st.plim||200);
+  el.innerHTML=`<div class="pvwrap"><table class="pv pmv"><thead><tr><th>Tanggal pindah</th><th class="l">Pelanggan</th><th>Cabang</th><th class="l">Dari</th><th></th><th class="l">Ke</th><th>Omset sejak pindah</th></tr></thead><tbody>${sh.map((r,i)=>`<tr><td><button type="button" class="pdt" data-pi="${i}" title="Lihat nomor faktur">${tgl(r.d)}</button></td><td class="l"><b>${esc(r.c)}</b>${cnt[r.ck]>1?` <span class="pill mglo" title="Pindah ${cnt[r.ck]} kali di cabang ${esc(r.cb)} tahun ${y}">${cnt[r.ck]}×</span>`:''}<small>${esc(r.k)}</small></td><td><span class="cbg">${esc(r.cb)}</span></td><td class="l dari">${esc(r.dari)}</td><td class="ar">→</td><td class="l ke"><b>${esc(r.ke)}</b></td><td>${rp(r.om)}</td></tr>`).join('')}</tbody></table></div>
+  ${list.length>sh.length?`<button id="pmore" style="margin-top:12px">Tampilkan semua (${list.length.toLocaleString('id-ID')})</button>`:''}
+  <p class="sub" style="margin-top:8px">Label <b>2×</b>, <b>3×</b> = pelanggan itu pindah lebih dari sekali di cabang yang sama tahun ini. Sering terjadi kalau nama salesman di faktur ditulis berbeda-beda (misalnya "Agung" dan "Agung (SAA Sby)"). Rapikan di tab <b>Nama salesman</b> supaya tidak terhitung pindah.</p>`;
+  el.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>pindahFaktur(sh[+b.dataset.pi]));
+  const mb=document.getElementById('pmore');if(mb)mb.onclick=()=>{st.plim=1e9;re()}};
+ let t;document.getElementById('pq').oninput=e=>{st.pq=e.target.value;clearTimeout(t);t=setTimeout(()=>{st.plim=200;re()},200)};
+ document.getElementById('ps').onchange=e=>{st.ps=e.target.value;st.plim=200;re()};
+ document.getElementById('pb').onchange=e=>{st.pb=+e.target.value;st.plim=200;re()};
+ document.getElementById('pc').onchange=e=>{st.pc=e.target.value;st.plim=200;re()};
+ bindDl(ad(),pindahExport);re();
+}
+const tgl=d=>d?new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'–';
+// Jendela kecil: nomor faktur sebelum & sesudah pindah, untuk dicek manual di Accurate
+function pindahFaktur(r){
+ const box=(lbl,sm,no,d)=>`<div class="pfk"><span>${lbl}</span><b>${esc(sm)}</b><div class="pfn"><code>${esc(no||'–')}</code>${no?`<button type="button" class="sm-btn" data-cp="${esc(no)}">Salin</button>`:''}</div><small>Tanggal faktur: ${tgl(d)}</small></div>`;
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card pfc"><h3>${esc(r.c)}</h3><div class="sub">${esc(r.k)}${r.k?' · ':''}cabang ${esc(r.cb)} · pindah ${tgl(r.d)}</div>
+ <div class="pfg">${box('Faktur terakhir salesman lama',r.dari,r.pi,r.pd)}<div class="pfa">→</div>${box('Faktur pertama salesman baru',r.ke,r.inv,r.d)}</div>
+ <p class="sub">Cek di Accurate: buka Faktur Penjualan, cari nomor di atas, lalu lihat isian Penjual di baris barangnya (atau di bagian atas faktur kalau di baris barang kosong).</p>
+ <button id="pfx" style="margin-top:6px">Tutup</button></div>`;
+ document.body.appendChild(m);
+ const close=()=>m.remove();m.querySelector('#pfx').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+ m.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast('Nomor faktur disalin')}catch(e){toast('Gagal menyalin, salin manual ya')}});
+}
+function pindahList(){
+ const q=st.pq.trim().toLowerCase(),cnt={};st.pm.rows.forEach(r=>cnt[r.ck]=(cnt[r.ck]||0)+1);
+ const list=st.pm.rows.filter(r=>(!q||r.c.toLowerCase().includes(q))&&(!st.ps||r.dari===st.ps||r.ke===st.ps)&&(!st.pb||new Date(r.d).getMonth()+1===st.pb)&&(!st.pc||r.cb===st.pc));
+ return {list,cnt};
+}
+function pindahCmp(){
+ const r=st.pm.cmp.filter(([,p,f])=>Math.abs(num(f)-num(p))>=5e5);
+ if(!r.length)return '<p class="empty">Tidak ada perbedaan.</p>';
+ return `<div class="pvwrap" style="max-height:50vh;margin-top:10px"><table class="pv pmv"><thead><tr><th class="l">Salesman</th><th>Dasar pelanggan</th><th>Dasar faktur</th><th>Selisih</th></tr></thead><tbody>${r.map(([n,p,f])=>{p=num(p);f=num(f);return `<tr><td class="l">${esc(n)}</td><td>${rp(p)}</td><td>${rp(f)}</td><td style="color:${f>=p?'var(--gr)':'var(--rd)'};font-weight:700">${f>=p?'+':''}${rp(f-p)}</td></tr>`}).join('')}</tbody></table></div><p class="sub" style="margin-top:6px">Total omset tidak berubah, hanya pembagiannya antar salesman. Nama yang sudah dipasangkan di tab Nama salesman sudah digabung.</p>`;
+}
+function pindahExport(){
+ const {list,cnt}=pindahList(),ex=[st.pc?'Cabang: '+st.pc:'',st.ps?'Salesman: '+st.ps:'',st.pb?'Bulan: '+BLN[st.pb-1]:'',st.pq?'Cari: "'+st.pq+'"':''].filter(Boolean).join(' · ');
+ return {title:'Laporan pindah salesman '+st.year,sub:'Berdasarkan nama salesman di faktur, per cabang'+(ex?' · '+ex:''),file:`pindah-salesman-${st.year}`,sheet:'Pindah salesman',
+  cols:[{h:'Tanggal pindah',t:'t'},{h:'Pelanggan',t:'t'},{h:'Kota',t:'t'},{h:'Cabang',t:'t'},{h:'Dari',t:'t'},{h:'Ke',t:'t'},{h:'Faktur terakhir salesman lama',t:'t'},{h:'Tgl faktur lama',t:'t'},{h:'Faktur pertama salesman baru',t:'t'},{h:'Kali pindah',t:'i'},{h:'Omset sejak pindah',t:'rp'}],
+  rows:list.map(r=>[new Date(r.d).toLocaleDateString('id-ID'),r.c,r.k,r.cb,r.dari,r.ke,r.pi,r.pd?new Date(r.pd).toLocaleDateString('id-ID'):'',r.inv,cnt[r.ck],r.om])};
+}
 async function admRule(){
  const tk=st.tok;
  const [{data:mr},{data:tg},{data:lg}]=await Promise.all([sb.from('month_rules').select('*').eq('year',st.ry).order('month'),sb.from('targets').select('*').eq('year',st.ry).order('salesman'),sb.from('change_log').select('*').order('at',{ascending:false}).limit(12)]);
