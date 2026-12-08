@@ -372,6 +372,26 @@ nav.side .sidetop .logo{margin:0 0 0 8px}
 .slogan{position:absolute;right:150px;top:62px;margin:0;z-index:3;white-space:nowrap;font-style:italic;font-weight:800;font-size:22px;line-height:1.15;color:#fff;text-align:right;transform:rotate(-6deg);text-shadow:0 2px 10px rgba(0,0,0,.25)}
 .slogan::after{content:"";display:block;height:4px;width:70%;margin:8px 0 0 auto;border-radius:3px;background:linear-gradient(90deg,transparent,#f5a000)}
 .kbig svg{width:40px;height:40px;flex:none}
+/* analisa barang: kartu, tren, donat */
+.kpi5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:4px}
+.kpi5 .kc{padding:16px 18px}.kpi5 .kh svg{flex:none}.kpi5 .kb{font-size:clamp(19px,1.7vw,24px)}.kpi5 .kb small{font-size:13px;font-weight:600;color:var(--mut)}
+.kc.k5{background:linear-gradient(135deg,#eafaf0,#fff 60%)}
+.bgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin:18px 0}
+.bgrid .card{margin:0}
+.btr{width:100%;height:auto;display:block;margin-top:10px}
+.btr .ax,.dnt .ax{font-size:11px;fill:var(--mut);font-family:inherit}.btr .hv,.dnt .hv{font-size:14px;font-weight:800;fill:var(--blue);font-family:inherit}
+.dnt{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:center;margin-top:10px}.dnt svg{width:170px;height:170px}
+.dlg{display:grid;gap:4px}
+.dlg button{display:flex;justify-content:space-between;gap:10px;align-items:center;background:none;color:var(--ink);padding:6px 8px;min-height:0;border-radius:8px;font-weight:500;font-size:13px;text-align:left}
+.dlg button:not([disabled]):hover{background:var(--bg)}.dlg button[disabled]{opacity:1;cursor:default}
+.dlg span{display:flex;align-items:center;gap:8px;min-width:0}.dlg span::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;background:var(--c)}
+.dlg b{font-variant-numeric:tabular-nums}
+.bact{display:flex;gap:10px;align-items:flex-end;flex:0 1 400px;justify-content:flex-end}.bact .lbl{flex:1 1 auto}.bact .sm-btn{flex:none;white-space:nowrap;min-height:42px}
+@media(max-width:600px){.bact{flex:1 1 100%}}
+.pill.mgok{background:#dcf5e6;color:#13803f}.pill.mglo{background:#fff1d6;color:#a86200}.pill.mgneg{background:#ffe3dd;color:#c4321b}
+@media(max-width:1200px){.kpi5{grid-template-columns:repeat(3,minmax(0,1fr))}.bgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.kpi5{grid-template-columns:repeat(2,minmax(0,1fr))}.dnt{grid-template-columns:minmax(0,1fr);justify-items:center}.dlg{width:100%}}
+@media(max-width:520px){.kpi5{grid-template-columns:minmax(0,1fr);gap:10px}.kpi5 .kc{padding:12px 16px}}
 main{overflow-x:clip}
 @media(max-width:1024px){nav.side .tg{display:none}}
 @media(max-width:760px){nav.side .sidetop{display:none}.slogan{display:none}}
@@ -600,6 +620,8 @@ const IC={
  tag:'<svg viewBox="0 0 40 40" width="40" height="40"><path d="M6 8h14l14 14-12 12L8 20z" fill="#f5a000"/><circle cx="14" cy="14" r="3" fill="#fff"/></svg>',
  arrowUp:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
  arrowDn:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></svg>',
+ box:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#e3edff"/><path d="M20 9l10 5v12l-10 5-10-5V14z" fill="none" stroke="#1f5fd1" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 14l10 5 10-5M20 19v12" fill="none" stroke="#1f5fd1" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+ layer:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#dcf5e6"/><path d="M20 10l11 6-11 6-11-6z" fill="#22a35a"/><path d="M9 21l11 6 11-6M9 26l11 6 11-6" fill="none" stroke="#22a35a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  next:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 };
 const reels=`<svg class="reels" viewBox="0 0 220 150" aria-hidden="true">${[[20,92,'#d93a3a','#a52222'],[20,62,'#e04848','#b02828'],[60,108,'#2f6fe4','#1d4fb8'],[150,96,'#2b2f3a','#11141a'],[150,64,'#383d4a','#1b1e26'],[150,32,'#2b2f3a','#11141a']].map(([x,y,c1,c2])=>`<g transform="translate(${x} ${y})"><ellipse cx="32" cy="26" rx="32" ry="11" fill="${c2}"/><rect x="0" y="8" width="64" height="18" fill="${c1}"/><ellipse cx="32" cy="8" rx="32" ry="11" fill="${c1}"/><ellipse cx="32" cy="8" rx="11" ry="4" fill="${c2}"/><path d="M2 14h60M2 19h60" stroke="${c2}" stroke-width="1.5" opacity=".5"/></g>`).join('')}</svg>`;
@@ -769,9 +791,68 @@ async function barang(){
  if(!d||tk!==st.tok)return;
  if(bp.error){main().innerHTML=`<div class="card warn">Gagal memuat data barang: ${esc(bp.error.message)}</div>`;return}
  st.bp=bp.data||[];st.blim=100;
- main().innerHTML=title('Analisa penjualan per barang',period(),d)+filters(d,{sales:true,cab:true})+`<section class="card"><div class="head" style="margin:0 0 6px"><div><h3>Penjualan per barang${st.cab.length?' · '+st.cab.map(c=>({JKT:'Jakarta',SBY:'Surabaya',LAIN:'Lainnya'})[c]||c).join(', '):''}</h3><div class="sub">Klik nama barang untuk melihat toko pembelinya</div></div><label class="lbl" style="width:min(280px,100%)">Cari barang / kategori<input id="bq" value="${esc(st.bq||'')}" placeholder="Ketik nama barang…"></label></div><div id="bt"></div></section>`;
- bindF();const re=()=>{document.getElementById('bt').innerHTML=barangBody();bindBarang(re)};re();
+ main().innerHTML=title('Analisa penjualan per barang',period(),d)+filters(d,{sales:true,cab:true})+`<div id="bsum"></div><section class="card"><div class="head" style="margin:0 0 6px"><div class="ct">${IC.box}<div><h3>Penjualan per barang${st.cab.length?' · '+st.cab.map(c=>({JKT:'Jakarta',SBY:'Surabaya',LAIN:'Lainnya'})[c]||c).join(', '):''}</h3><div class="sub">Klik nama barang untuk melihat toko pembelinya</div></div></div><div class="bact"><label class="lbl" style="width:min(280px,100%)">Cari barang / kategori<input id="bq" value="${esc(st.bq||'')}" placeholder="Ketik nama barang…"></label><button type="button" class="sm-btn" id="bexp" title="Unduh tabel ini sebagai file CSV (bisa dibuka di Excel)">⤓ Export</button></div></div><div id="bt"></div></section>`;
+ bindF();
+ const re=()=>{document.getElementById('bt').innerHTML=barangBody();bindBarang(re)};
+ const rs=()=>{document.getElementById('bsum').innerHTML=barangSum();document.querySelectorAll('#bsum [data-bc]').forEach(b=>b.onclick=()=>{st.bcat=b.dataset.bc;st.bl='item';st.bt='rank';st.bq='';document.getElementById('bq').value='';st.blim=100;re();document.getElementById('bt').scrollIntoView({behavior:'smooth',block:'start'})})};
+ rs();re();
  document.getElementById('bq').oninput=e=>{st.bq=e.target.value;st.blim=100;re()};
+ document.getElementById('bexp').onclick=barangCsv;
+}
+// Ringkasan di atas tabel: 5 kartu, grafik tren omset per bulan, donat omset per kategori.
+// Selalu dari semua barang sesuai filter atas (tidak ikut kotak cari / filter kategori di tabel).
+const DCOL=['#1f5fd1','#60a5fa','#a855f7','#f5a000','#22a35a','#cbd5e1'];
+function barangSum(){
+ const m={},cats={},items=new Set();let q=0,o=0,p=0;
+ for(const [cat,item,ms] of st.bp)for(const [mo,qq,oo,pp] of ms||[]){
+  if(!num(qq)&&!num(oo))continue;items.add(item);q+=num(qq);o+=num(oo);p+=num(pp);
+  m[mo]=(m[mo]||0)+num(oo);cats[cat]=(cats[cat]||0)+num(oo)}
+ const kc=(cls,ic,l,v,u)=>`<div class="kc ${cls}"><div class="kh">${ic}<div><span>${l}</span><b class="kb">${v}${u?` <small>${u}</small>`:''}</b></div></div></div>`;
+ const kpi=`<section class="kpi5">${kc('k1',IC.box,'Total barang',items.size.toLocaleString('id-ID'),'item')}${kc('k5',IC.layer,'Total qty',mtr(q))}${kc('k3',IC.coin,'Omset',rp(o))}${kc('k4',IC.up,'Profit',rp(p))}${kc('k2',IC.pct,'Margin rata-rata',pc(o?p/o:NaN))}</section>`;
+ // tren
+ const ms=[...st.ms].sort((a,b)=>a-b).map(x=>x+1).filter(x=>st.year!==CUR_Y||x<=nm());
+ const W=640,H=230,L=52,R=16,T=34,B=28,mx=Math.max(1,...ms.map(x=>m[x]||0));
+ const step=niceStep(mx/4),top=step*Math.ceil(mx/step),X=i=>L+(ms.length>1?i*(W-L-R)/(ms.length-1):(W-L-R)/2),Y=v=>T+(H-T-B)*(1-v/top);
+ const pts=ms.map((x,i)=>[X(i),Y(m[x]||0),x,m[x]||0]),hi=pts.reduce((a,v)=>!a||v[3]>a[3]?v:a,null);
+ const g=n=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:1}),ax=v=>top>=1e9?g(v/1e9)+' M':top>=1e6?g(v/1e6)+' jt':g(v);
+ let svg='<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data.</div>';
+ if(pts.length&&o){
+  const line=pts.map((v,i)=>(i?'L':'M')+v[0].toFixed(1)+' '+v[1].toFixed(1)).join(' ');
+  const lw=Math.max(70,rp(hi[3]).length*7.4+14),lx=Math.min(W-R-lw,Math.max(L,hi[0]-lw/2));
+  svg=`<svg class="btr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik omset per bulan"><defs><linearGradient id="bga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".32"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
+  ${[0,1,2,3,4].map(k=>{const v=top*k/4,y=Y(v);return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e8eef8" ${k?'stroke-dasharray="3 4"':''}/><text x="${L-8}" y="${y+4}" text-anchor="end" class="ax">${k?ax(v):'0'}</text>`}).join('')}
+  ${pts.length>1?`<path d="${line} L${pts[pts.length-1][0]} ${Y(0)} L${pts[0][0]} ${Y(0)}Z" fill="url(#bga)"/><path d="${line}" fill="none" stroke="#1f5fd1" stroke-width="2.5" stroke-linejoin="round"/>`:''}
+  ${pts.map(v=>`<g><circle cx="${v[0]}" cy="${v[1]}" r="${v===hi?6:4}" fill="#1f5fd1" stroke="#fff" stroke-width="2"/><circle cx="${v[0]}" cy="${v[1]}" r="14" fill="transparent"><title>${BLN[v[2]-1]} ${st.year}: ${rp(v[3])}</title></circle><text x="${v[0]}" y="${H-8}" text-anchor="middle" class="ax">${BLN[v[2]-1].slice(0,3)}</text></g>`).join('')}
+  <g><rect x="${lx}" y="${Math.max(2,hi[1]-48)}" width="${lw}" height="36" rx="8" fill="#fff" stroke="#dbe5f5"/><text x="${lx+8}" y="${Math.max(2,hi[1]-48)+14}" class="ax">${BLN[hi[2]-1].slice(0,3)} ${st.year} · tertinggi</text><text x="${lx+8}" y="${Math.max(2,hi[1]-48)+30}" class="hv">${rp(hi[3])}</text></g></svg>`}
+ // donat kategori: 5 terbesar + lainnya
+ const cl=Object.entries(cats).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),pos=cl.reduce((a,[,v])=>a+v,0);
+ const seg=cl.slice(0,5).map(([k,v])=>({k,v}));if(cl.length>5)seg.push({k:'',v:cl.slice(5).reduce((a,[,v])=>a+v,0),n:cl.length-5});
+ const Rr=54,C=2*Math.PI*Rr;let acc=0;
+ const donut=pos?`<div class="dnt"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${Rr}" fill="none" stroke="var(--soft)" stroke-width="20"/>${seg.map((s,i)=>{const len=s.v/pos*C,el=`<circle cx="75" cy="75" r="${Rr}" fill="none" stroke="${DCOL[i]}" stroke-width="20" stroke-dasharray="${Math.max(0,len-1.5)} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 75 75)"><title>${esc(s.k||'Lainnya')}: ${rp(s.v)}</title></circle>`;acc+=len;return el}).join('')}
+  <text x="75" y="76" text-anchor="middle" class="hv">${rp(pos)}</text><text x="75" y="94" text-anchor="middle" class="ax">Total omset</text></svg>
+  <div class="dlg">${seg.map((s,i)=>`<button type="button" ${s.k?`data-bc="${esc(s.k)}" title="Lihat barang di kategori ini"`:'disabled'} style="--c:${DCOL[i]}"><span>${s.k?esc(s.k):`Lainnya (${s.n} kategori)`}</span><b>${f1(s.v/pos*100)}%</b></button>`).join('')}</div></div>`:'<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data.</div>';
+ return kpi+`<section class="bgrid"><div class="card"><div class="ct">${IC.bars}<div><h3>Tren penjualan (omset)</h3><div class="sub">${period()} · arahkan kursor ke titik untuk angka per bulan</div></div></div>${svg}</div>
+ <div class="card"><div class="ct">${IC.tag}<div><h3>Kontribusi omset per kategori</h3><div class="sub">Klik kategori untuk melihat barangnya</div></div></div>${donut}</div></section>`;
+}
+const f1=n=>Number(n).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
+function niceStep(x){if(!(x>0))return 1;const e=10**Math.floor(Math.log10(x)),f=x/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e}
+// Export tabel yang sedang tampil (ikut per barang/kategori, cari, filter kategori) ke CSV untuk Excel
+function barangCsv(){
+ const {list,tot}=barangList(),lv=st.bl||'item',ms=[...st.ms].sort((a,b)=>a-b).map(x=>x+1);
+ const c=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},n=v=>String(Math.round(num(v)*100)/100).replace('.',',');
+ const head=[lv==='cat'?'Kategori':'Barang',...(lv==='cat'?['Jumlah barang']:['Kategori']),'Qty','Omset','Profit','Margin %','Porsi omset %',...ms.map(x=>'Omset '+BLN[x-1])];
+ const rows=list.map(r=>[r.k,lv==='cat'?r.n:r.cat,n(r.q),n(Math.round(r.o)),n(Math.round(r.p)),r.o?n(r.p/r.o*100):'',tot.o?n(r.o/tot.o*100):'',...ms.map(x=>n(Math.round((r.m[x]||{}).o||0)))]);
+ const csv='﻿sep=;\n'+[head,...rows].map(r=>r.map(c).join(';')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download=`analisa-barang-${st.year}-${lv==='cat'?'kategori':'barang'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+ toast(`${list.length.toLocaleString('id-ID')} baris diunduh`);
+}
+function barangList(){
+ const srt=st.bs||'o',q=(st.bq||'').trim().toLowerCase();
+ const rows=barangRows(),tot=rows.reduce((a,r)=>({q:a.q+r.q,o:a.o+r.o,p:a.p+r.p}),{q:0,o:0,p:0});
+ const list=rows.filter(r=>!q||r.k.toLowerCase().includes(q)||String(r.cat).toLowerCase().includes(q));
+ list.sort((a,b)=>srt==='mg'?(b.o?b.p/b.o:-1e9)-(a.o?a.p/a.o:-1e9):b[srt]-a[srt]||a.k.localeCompare(b.k));
+ return {list,tot};
 }
 function barangRows(){
  const lv=st.bl||'item',map={};
@@ -784,9 +865,7 @@ function barangRows(){
 }
 function barangBody(){
  const lv=st.bl||'item',tab=st.bt||'rank',srt=st.bs||'o',q=(st.bq||'').trim().toLowerCase();
- const rows=barangRows(),tot=rows.reduce((a,r)=>({q:a.q+r.q,o:a.o+r.o,p:a.p+r.p}),{q:0,o:0,p:0});
- let list=rows.filter(r=>!q||r.k.toLowerCase().includes(q)||String(r.cat).toLowerCase().includes(q));
- list.sort((a,b)=>srt==='mg'?(b.o?b.p/b.o:-1e9)-(a.o?a.p/a.o:-1e9):b[srt]-a[srt]||a.k.localeCompare(b.k));
+ const {list,tot}=barangList();
  const n=list.length,shown=list.slice(0,st.blim),unit=lv==='cat'?'kategori':'barang';
  const bar=`<div class="pvbar"><div class="seg">${[['rank','Ranking'],['tren','Tren per bulan']].map(([k,l])=>`<button data-bt="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
   <div class="seg">${[['item','Per barang'],['cat','Per kategori']].map(([k,l])=>`<button data-bl="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div>
@@ -807,7 +886,7 @@ function barangBody(){
  }
  const ar=x=>srt===x?' ▾':'';
  return bar+`<div class="scroll"><table class="stack brk"><thead><tr><th class="n">#</th><th>${lv==='cat'?'Kategori':'Barang'}</th><th class="n" data-bk="q">Qty${ar('q')}</th><th class="n" data-bk="o">Omset${ar('o')}</th><th class="n" data-bk="p">Profit${ar('p')}</th><th class="n" data-bk="mg">Margin${ar('mg')}</th><th>Porsi omset</th></tr></thead><tbody>
- ${shown.map((r,i)=>{const mg=r.o?r.p/r.o:NaN,ps=tot.o?r.o/tot.o:0;return `<tr><td class="n">${i+1}</td><td class="bnm">${nm(r,i)}</td><td class="n">${mtr(r.q)}</td><td class="n">${rp(r.o)}</td><td class="n">${rp(r.p)}</td><td class="n"><span class="pill" style="color:${mg>=st.margin/100?'var(--gr)':'var(--am)'};background:var(--bg)">${pc(mg)}</span></td><td><div class="pbar"><i style="width:${Math.max(0,Math.min(100,ps*100)).toFixed(1)}%"></i><span>${pc(ps)}</span></div></td></tr>`}).join('')}</tbody>
+ ${shown.map((r,i)=>{const mg=r.o?r.p/r.o:NaN,ps=tot.o?r.o/tot.o:0;return `<tr><td class="n">${i+1}</td><td class="bnm">${nm(r,i)}</td><td class="n">${mtr(r.q)}</td><td class="n">${rp(r.o)}</td><td class="n">${rp(r.p)}</td><td class="n"><span class="pill ${mg>=st.margin/100?'mgok':mg>=0?'mglo':'mgneg'}">${pc(mg)}</span></td><td><div class="pbar"><i style="width:${Math.max(0,Math.min(100,ps*100)).toFixed(1)}%"></i><span>${pc(ps)}</span></div></td></tr>`}).join('')}</tbody>
  <tfoot><tr><td></td><td>Total${q?' (hasil cari)':''}</td><td class="n">${mtr(list.reduce((a,r)=>a+r.q,0))}</td><td class="n">${rp(list.reduce((a,r)=>a+r.o,0))}</td><td class="n">${rp(list.reduce((a,r)=>a+r.p,0))}</td><td class="n">${pc(list.reduce((a,r)=>a+r.p,0)/list.reduce((a,r)=>a+r.o,0))}</td><td>${pc(list.reduce((a,r)=>a+r.o,0)/tot.o)}</td></tr></tfoot></table></div>${more}${note}`;
 }
 function bindBarang(re){
