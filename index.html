@@ -306,7 +306,7 @@ nav.side .logo{margin:0 8px 18px}
 .sk .pv thead .w0{background:#e6f0ff;color:#1f5fd1}.sk .pv thead .w1{background:#e3f6ec;color:#13804e}.sk .pv thead .w2{background:#f1ebff;color:#6a3fc8}
 .sk .pv thead tr:nth-child(2) .w0{background:#f1f6ff}.sk .pv thead tr:nth-child(2) .w1{background:#eefaf3}.sk .pv thead tr:nth-child(2) .w2{background:#f7f3ff}
 @media(max-width:760px){.skcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skc{padding:12px;gap:10px;flex-direction:column;align-items:flex-start}.skc>svg{width:32px;height:32px}.skc b{font-size:24px}.skc em{margin-left:0}
- .sk .pv .no{position:static}.sk .pv .kd{left:0;min-width:0}.sk .pv .nm2{position:static;box-shadow:none;width:200px;min-width:170px}.sk .pv .kd{box-shadow:6px 0 8px -6px rgba(20,40,90,.25)}}
+ .sk .pv tbody .no,.sk .pv tbody .nm2{position:static}.sk .pv thead .no,.sk .pv thead .nm2{left:auto}.sk .pv .kd{left:0;min-width:0}.sk .pv .nm2{box-shadow:none;width:200px;min-width:170px}.sk .pv .kd{box-shadow:6px 0 8px -6px rgba(20,40,90,.25)}}
 
 .sidetop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 nav.side .sidetop .logo{margin:0 0 0 8px}
@@ -1247,7 +1247,7 @@ function renderStock(){
  // Posisi kolom beku mengikuti lebar kolom No. dan Kode yang sebenarnya
  const tb=el.querySelector('table'),wr=el.querySelector('.pvwrap'),h1=tb.querySelector('thead .no'),h2=tb.querySelector('thead .kd');
  const fit=()=>{if(!tb.isConnected||!tb.offsetWidth)return;const z=tb.getBoundingClientRect().width/tb.offsetWidth||1;
-  const a=getComputedStyle(h1).position==='sticky'?h1.getBoundingClientRect().width/z:0;tb.style.setProperty('--l1',a+'px');tb.style.setProperty('--l2',(a+h2.getBoundingClientRect().width/z)+'px')};
+  const b1=tb.querySelector('tbody .no'),a=b1&&getComputedStyle(b1).position==='sticky'?h1.getBoundingClientRect().width/z:0;tb.style.setProperty('--l1',a+'px');tb.style.setProperty('--l2',(a+h2.getBoundingClientRect().width/z)+'px')};
  fit();if(st.skRO)st.skRO.disconnect();if(window.ResizeObserver){st.skRO=new ResizeObserver(()=>requestAnimationFrame(fit));st.skRO.observe(wr)}
  const mb=document.getElementById('skmore');if(mb)mb.onclick=()=>{st.slim=1e9;renderStock()};
 }
