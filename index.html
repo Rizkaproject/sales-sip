@@ -305,6 +305,38 @@ nav.side .sidetop .logo{margin:0 0 0 8px}
 @media(prefers-reduced-motion:reduce){.shell{transition:none}}
 
 .rkseg{margin:4px 0 16px}
+/* kartu 4 kolom (pelanggan, ranking), tombol unduh, badge peringkat */
+.kpi4b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:4px}
+.kpi4b .kc{padding:16px 18px}.kpi4b .kh svg{flex:none}.kpi4b .kb{font-size:clamp(20px,1.9vw,26px)}.kpi4b .kb small{font-size:13px;font-weight:600;color:var(--mut)}
+.kx{display:block;font-style:normal;font-size:12px;color:var(--mut);margin-top:2px}
+.dlb{display:flex;gap:8px;flex:none}
+.dlb .sm-btn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;background:#fff;color:var(--blue);border:1px solid #cfdcf3;font-weight:700}
+.dlb .sm-btn:hover{background:var(--soft)}.dlb .sm-btn:disabled{opacity:.6}
+.rb{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;font-weight:800;font-size:13px;color:var(--mut)}
+.rb.r1{background:#ffe9a8;color:#8a5a00}.rb.r2{background:#e3e8f0;color:#4b5568}.rb.r3{background:#f7cfa9;color:#6e3a10}
+.tkp td.rn{text-align:center;position:sticky;left:0;background:var(--card);z-index:1;width:44px}.tkp th.rn{position:sticky;left:0;z-index:3;width:44px}
+.tkp th.nm{left:44px}.tkp td.ps{min-width:150px;text-align:left}.tkp th.psh{min-width:150px}
+.tkp tbody tr:nth-child(even) td,.tkp tbody tr:nth-child(even) th{background:#f7f9fd}
+/* tab ranking */
+.rktabs{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 16px}
+.rktabs button{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border:1px solid #e3eaf6;border-radius:14px;padding:12px 18px;font-weight:700;box-shadow:var(--sh)}
+.rktabs button:hover{background:var(--soft)}
+.rktabs button.on{background:linear-gradient(135deg,#1f5fd1,#3b82f6);color:#fff;border-color:transparent}
+.rkrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.rkrow .card{margin:0}.rkrow .podium{margin-top:18px}
+@media(max-width:1200px){.kpi4b{grid-template-columns:repeat(2,minmax(0,1fr))}.rkrow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.rktabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.rktabs button{flex:none;padding:10px 14px}}
+@media(max-width:520px){.kpi4b{grid-template-columns:minmax(0,1fr);gap:10px}.kpi4b .kc{padding:12px 16px}.dlb{width:100%}.dlb .sm-btn{flex:1;justify-content:center}}
+/* menu kiri biru (layar lebar & tablet; di HP tetap menu bawah putih) */
+@media(min-width:761px){
+ nav.side{background:linear-gradient(180deg,#0c3696 0%,#1546b3 55%,#1f5fd1 100%);color:#d6e3ff;border-right:0}
+ nav.side button:hover{background:rgba(255,255,255,.1);color:#fff}
+ nav.side button.on{background:#2f80ff;color:#fff;box-shadow:0 8px 18px rgba(5,25,80,.3)}
+ nav.side .grp{color:#a9c1f0}
+ nav.side .logo{background:#fff;border-radius:14px;padding:4px 8px;box-sizing:content-box}
+ nav.side .me{border-top-color:rgba(255,255,255,.18)}nav.side .me b{color:#fff}nav.side .me div span{color:#bcd0f5}nav.side .me button{color:#d6e3ff}
+ nav.side .tg{background:rgba(255,255,255,.14);color:#fff;width:36px;padding:0;justify-content:center}
+}
 .podcard{background:linear-gradient(180deg,#fff 0%,#f4f8ff 100%)}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:14px;max-width:760px;margin:0 auto;padding-top:10px}
 .pd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;position:relative}
@@ -622,6 +654,13 @@ const IC={
  arrowDn:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></svg>',
  box:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#e3edff"/><path d="M20 9l10 5v12l-10 5-10-5V14z" fill="none" stroke="#1f5fd1" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 14l10 5 10-5M20 19v12" fill="none" stroke="#1f5fd1" stroke-width="2.4" stroke-linejoin="round"/></svg>',
  layer:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#dcf5e6"/><path d="M20 10l11 6-11 6-11-6z" fill="#22a35a"/><path d="M9 21l11 6 11-6M9 26l11 6 11-6" fill="none" stroke="#22a35a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ users:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#e3edff"/><circle cx="16" cy="15" r="4.5" fill="none" stroke="#1f5fd1" stroke-width="2.4"/><path d="M8 29c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5" fill="none" stroke="#1f5fd1" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="16" r="3.5" fill="none" stroke="#60a5fa" stroke-width="2.2"/><path d="M27 22c3 .4 5 2.8 5 6" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/></svg>',
+ dl:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+ tOm:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/></svg>',
+ tAch:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+ tKab:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+ tHpp:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+ tBln:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
  next:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 };
 const reels=`<svg class="reels" viewBox="0 0 220 150" aria-hidden="true">${[[20,92,'#d93a3a','#a52222'],[20,62,'#e04848','#b02828'],[60,108,'#2f6fe4','#1d4fb8'],[150,96,'#2b2f3a','#11141a'],[150,64,'#383d4a','#1b1e26'],[150,32,'#2b2f3a','#11141a']].map(([x,y,c1,c2])=>`<g transform="translate(${x} ${y})"><ellipse cx="32" cy="26" rx="32" ry="11" fill="${c2}"/><rect x="0" y="8" width="64" height="18" fill="${c1}"/><ellipse cx="32" cy="8" rx="32" ry="11" fill="${c1}"/><ellipse cx="32" cy="8" rx="11" ry="4" fill="${c2}"/><path d="M2 14h60M2 19h60" stroke="${c2}" stroke-width="1.5" opacity=".5"/></g>`).join('')}</svg>`;
@@ -756,32 +795,145 @@ async function toko(){
  if(!d||tk!==st.tok)return;
  if(tp.error){main().innerHTML=`<div class="card warn">Gagal memuat pelanggan: ${esc(tp.error.message)}</div>`;return}
  st.tp=tp.data||[];st.tlim=100;
- main().innerHTML=title('Penjualan per pelanggan',period(),d)+filters(d,{sales:true})+`<section class="card"><div class="head" style="margin:0 0 6px"><div><h3>Omset per pelanggan per bulan</h3><div class="sub">Klik nama pelanggan untuk melihat barang yang dipesan</div></div><label class="lbl" style="width:min(280px,100%)">Cari pelanggan<input id="fq" value="${esc(st.q)}" placeholder="Ketik nama pelanggan…"></label></div><div id="tt"></div></section>`;
- bindF();const re=()=>{document.getElementById('tt').innerHTML=tokoPivot();bindToko(re)};re();
+ main().innerHTML=title('Penjualan per pelanggan',period(),d)+filters(d,{sales:true})+`<div id="tsum"></div><section class="card"><div class="head" style="margin:0 0 6px"><div class="ct">${IC.users}<div><h3>Omset per pelanggan</h3><div class="sub">Klik nama pelanggan untuk melihat barang yang dipesan</div></div></div><div class="bact">${searchBox('fq','Cari pelanggan',st.q,'Ketik nama pelanggan…')}${dlBtns()}</div></div><div id="tt"></div></section>`;
+ bindF();
+ document.getElementById('tsum').innerHTML=tokoSum();
+ const re=()=>{document.getElementById('tt').innerHTML=tokoPivot();bindToko(re)};re();
  document.getElementById('fq').oninput=e=>{st.q=e.target.value;st.tlim=100;re()};
+ bindDl(main(),tokoExport);
 }
-function tokoPivot(){
- const ms=[...st.ms].sort((a,b)=>a-b).map(m=>m+1),mode=st.tm||'om';
+// Gabung data toko_pivot: [pelanggan, kota, bulan, omset, profit] -> satu baris per pelanggan
+function tokoAll(){
  const map={},mt={};for(const [t,c,m,om,pr] of st.tp){const r=map[t]||(map[t]={t,c,m:{},om:0,pr:0});r.m[m]={om:num(om),pr:num(pr)};r.om+=num(om);r.pr+=num(pr);mt[m]=(mt[m]||0)+num(om)}
- const gom=Object.values(mt).reduce((a,b)=>a+b,0),q=st.q.trim().toLowerCase();
- let list=Object.values(map).filter(r=>!q||r.t.toLowerCase().includes(q));
- list.sort((a,b)=>mode==='pr'?b.pr-a.pr:b.om-a.om);
+ return {all:Object.values(map),mt,gom:Object.values(mt).reduce((a,b)=>a+b,0)};
+}
+function tokoList(){
+ const {all,mt,gom}=tokoAll(),mode=st.tm||'om',q=st.q.trim().toLowerCase();
+ const list=all.filter(r=>!q||r.t.toLowerCase().includes(q)).sort((a,b)=>mode==='pr'?b.pr-a.pr:b.om-a.om);
+ return {list,mt,gom,q,mode};
+}
+// Kartu, tren omset per bulan, dan komposisi omset (Top 10 / 11–50 / lainnya)
+function tokoSum(){
+ const {all,mt,gom}=tokoAll(),act=all.filter(r=>r.om).sort((a,b)=>b.om-a.om),n=act.length;
+ const sum=(a,b)=>act.slice(a,b).reduce((x,r)=>x+r.om,0),t10=sum(0,10);
+ const kpi=`<section class="kpi4b">${kcard('k1',IC.coin,'Total omset',rp(gom))}${kcard('k5',IC.users,'Total pelanggan',n.toLocaleString('id-ID'),'toko')}${kcard('k3',IC.up,'Rata-rata / pelanggan',n?rp(gom/n):'–')}${kcard('k2',IC.pct,'Kontribusi top 10',gom?pc(t10/gom):'–')}</section>`;
+ const seg=[{label:'Top 10 pelanggan',v:t10}];
+ if(n>10)seg.push({label:`Pelanggan 11–${Math.min(50,n)}`,v:sum(10,50)});
+ if(n>50)seg.push({label:`Pelanggan lainnya (${(n-50).toLocaleString('id-ID')})`,v:sum(50)});
+ return kpi+`<section class="bgrid"><div class="card"><div class="ct">${IC.bars}<div><h3>Tren omset pelanggan</h3><div class="sub">${period()} · total omset semua pelanggan per bulan</div></div></div>${areaChart(mt)}</div>
+ <div class="card"><div class="ct">${IC.tag}<div><h3>Komposisi omset per pelanggan</h3><div class="sub">Seberapa besar omset bergantung pada pelanggan terbesar</div></div></div>${donutHTML(seg,rp,'Total omset')}</div></section>`;
+}
+const rkBadge=i=>`<span class="rb${i<3?' r'+(i+1):''}">${i+1}</span>`;
+function tokoPivot(){
+ const ms=selMonths(),{list,mt,gom,q,mode}=tokoList();
  const n=list.length;if(!n)return '<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada pelanggan yang cocok.</div>';
  const shown=list.slice(0,st.tlim);
  const fm=(v,m)=>{if(!v)return '–';if(mode==='ps'){const tot=m?mt[m]:gom;return tot?f2(v.om/tot*100)+'%':'–'}const x=mode==='pr'?v.pr:v.om;return x?f2(x/1e6):'–'};
- const tot={om:gom,pr:list.reduce((a,r)=>a+r.pr,0)};
- const totM=m=>({om:mt[m]||0,pr:list.reduce((a,r)=>a+((r.m[m]||{}).pr||0),0)});
+ const tot={om:list.reduce((a,r)=>a+r.om,0),pr:list.reduce((a,r)=>a+r.pr,0)};
+ const totM=m=>({om:list.reduce((a,r)=>a+((r.m[m]||{}).om||0),0),pr:list.reduce((a,r)=>a+((r.m[m]||{}).pr||0),0)});
+ const bar=ps=>`<div class="pbar"><i style="width:${Math.max(0,Math.min(100,ps*100)).toFixed(1)}%"></i><span>${pc(ps)}</span></div>`;
  return `<div class="pvbar"><div class="seg">${[['om','Omset'],['pr','Profit'],['ps','Porsi']].map(([k,l])=>`<button data-tm="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div><span class="sub">${mode==='ps'?'Persen omset pelanggan dari total omset bulan itu':'Angka dalam juta rupiah'} · ${n.toLocaleString('id-ID')} pelanggan</span></div>
- <div class="pvwrap"><table class="pv"><thead><tr><th class="nm">Nama pelanggan</th>${ms.map(m=>`<th>${BLN[m-1]}</th>`).join('')}<th>Total</th></tr></thead>
- <tbody>${shown.map((r,i)=>`<tr><th class="nm"><button class="tk" data-ti="${i}">${esc(r.t)}</button><small>${esc(r.c||'')}</small></th>${ms.map(m=>`<td>${fm(r.m[m],m)}</td>`).join('')}<td><b>${fm(r,0)}</b></td></tr>`).join('')}</tbody>
- <tfoot><tr><th class="nm">Total${q?' (hasil cari)':''}</th>${ms.map(m=>`<td>${mode==='ps'?'100,00%':f2((mode==='pr'?totM(m).pr:totM(m).om)/1e6)}</td>`).join('')}<td>${mode==='ps'?'100,00%':f2((mode==='pr'?tot.pr:tot.om)/1e6)}</td></tr></tfoot></table></div>
+ <div class="pvwrap"><table class="pv tkp"><thead><tr><th class="rn">#</th><th class="nm">Nama pelanggan</th>${ms.map(m=>`<th>${BLN[m-1]}</th>`).join('')}<th>Total</th><th class="psh">Porsi omset</th></tr></thead>
+ <tbody>${shown.map((r,i)=>`<tr><td class="rn">${rkBadge(i)}</td><th class="nm"><button class="tk" data-ti="${i}">${esc(r.t)}</button><small>${esc(r.c||'')}</small></th>${ms.map(m=>`<td>${fm(r.m[m],m)}</td>`).join('')}<td><b>${fm(r,0)}</b></td><td class="ps">${bar(gom?r.om/gom:0)}</td></tr>`).join('')}</tbody>
+ <tfoot><tr><td></td><th class="nm">Total${q?' (hasil cari)':''}</th>${ms.map(m=>`<td>${mode==='ps'?(mt[m]?f2(totM(m).om/mt[m]*100)+'%':'–'):f2((mode==='pr'?totM(m).pr:totM(m).om)/1e6)}</td>`).join('')}<td>${mode==='ps'?pc(gom?tot.om/gom:NaN):f2((mode==='pr'?tot.pr:tot.om)/1e6)}</td><td class="ps">${pc(gom?tot.om/gom:NaN)}</td></tr></tfoot></table></div>
  ${n>shown.length?`<button id="more" style="margin-top:12px">Tampilkan semua (${n.toLocaleString('id-ID')} pelanggan)</button>`:''}`;
+}
+function tokoExport(){
+ const ms=selMonths(),{list,mt,gom,q,mode}=tokoList();
+ const t=mode==='ps'?'pct':'jt',v=(x,m)=>{if(!x)return null;if(mode==='ps'){const T=m?mt[m]:gom;return T?x.om/T:null}const y=mode==='pr'?x.pr:x.om;return y?y/1e6:null};
+ const lbl=mode==='ps'?'porsi omset per bulan':(mode==='pr'?'profit':'omset')+' (juta Rp)';
+ return {title:'Penjualan per pelanggan – '+lbl,sub:filterDesc({extra:q?'Cari: "'+st.q+'"':''}),file:`pelanggan-${st.year}-${mode==='pr'?'profit':mode==='ps'?'porsi':'omset'}`,sheet:'Pelanggan',
+  cols:[{h:'#',t:'i'},{h:'Pelanggan',t:'t'},{h:'Kota',t:'t'},...ms.map(m=>({h:BLN[m-1],t})),{h:'Total',t},{h:'Porsi omset',t:'pct'}],
+  rows:list.map((r,i)=>[i+1,r.t,r.c||'',...ms.map(m=>v(r.m[m],m)),v(r,0),gom?r.om/gom:null])};
 }
 function bindToko(re){
  const q=st.q.trim().toLowerCase(),mode=st.tm||'om';
  document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{st.tm=b.dataset.tm;re()});
  const mb=document.getElementById('more');if(mb)mb.onclick=()=>{st.tlim=1e9;re()};
  const names=[...document.querySelectorAll('[data-ti]')];names.forEach(b=>b.onclick=()=>tokoDetail(b.textContent,b.nextElementSibling?.textContent||''));
+}
+/* ================= bagian bersama: kartu, grafik, donat, unduh ================= */
+const DCOL=['#1f5fd1','#60a5fa','#a855f7','#f5a000','#22a35a','#cbd5e1'];
+const CABN={JKT:'Jakarta',SBY:'Surabaya',LAIN:'Lainnya'};
+const f1=n=>Number(n).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
+const selMonths=()=>[...st.ms].sort((a,b)=>a-b).map(x=>x+1);
+const kcard=(cls,ic,l,v,u,x)=>`<div class="kc ${cls}"><div class="kh">${ic}<div><span>${l}</span><b class="kb">${v}${u?` <small>${u}</small>`:''}</b>${x?`<em class="kx">${x}</em>`:''}</div></div></div>`;
+const searchBox=(id,l,v,ph)=>`<label class="lbl">${l}<input id="${id}" value="${esc(v||'')}" placeholder="${ph}" autocomplete="off"></label>`;
+function niceStep(x){if(!(x>0))return 1;const e=10**Math.floor(Math.log10(x)),f=x/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e}
+// Grafik garis+area omset per bulan. m = {bulan(1-12): nilai}. Bulan yang belum berjalan tidak digambar.
+function areaChart(m){
+ const ms=selMonths().filter(x=>st.year!==CUR_Y||x<=nm());
+ if(!ms.length||!ms.some(x=>m[x]))return '<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data.</div>';
+ const W=640,H=230,L=52,R=16,T=34,B=28,mx=Math.max(1,...ms.map(x=>m[x]||0)),mn=Math.min(0,...ms.map(x=>m[x]||0));
+ const step=niceStep((mx-mn)/4),top=step*Math.ceil(mx/step),bot=step*Math.floor(mn/step),X=i=>L+(ms.length>1?i*(W-L-R)/(ms.length-1):(W-L-R)/2),Y=v=>T+(H-T-B)*(top-v)/(top-bot||1);
+ const pts=ms.map((x,i)=>[X(i),Y(m[x]||0),x,m[x]||0]),hi=pts.reduce((a,v)=>!a||v[3]>a[3]?v:a,null);
+ const g=n=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:1}),ax=v=>!v?'0':Math.abs(top)>=1e9?g(v/1e9)+' M':Math.abs(top)>=1e6?g(v/1e6)+' jt':g(v);
+ const line=pts.map((v,i)=>(i?'L':'M')+v[0].toFixed(1)+' '+v[1].toFixed(1)).join(' ');
+ const lw=Math.max(70,rp(hi[3]).length*7.4+14),lx=Math.min(W-R-lw,Math.max(L,hi[0]-lw/2)),ly=hi[1]-48<2?hi[1]+14:hi[1]-48;
+ const ticks=[];for(let v=bot;v<=top+step/2;v+=step)ticks.push(v);
+ return `<svg class="btr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik omset per bulan"><defs><linearGradient id="bga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".32"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
+ ${ticks.map(v=>{const y=Y(v);return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e8eef8" ${v?'stroke-dasharray="3 4"':''}/><text x="${L-8}" y="${y+4}" text-anchor="end" class="ax">${ax(v)}</text>`}).join('')}
+ ${pts.length>1?`<path d="${line} L${pts[pts.length-1][0]} ${Y(0)} L${pts[0][0]} ${Y(0)}Z" fill="url(#bga)"/><path d="${line}" fill="none" stroke="#1f5fd1" stroke-width="2.5" stroke-linejoin="round"/>`:''}
+ ${pts.map(v=>`<g><circle cx="${v[0]}" cy="${v[1]}" r="${v===hi?6:4}" fill="#1f5fd1" stroke="#fff" stroke-width="2"/><circle cx="${v[0]}" cy="${v[1]}" r="14" fill="transparent"><title>${BLN[v[2]-1]} ${st.year}: ${rp(v[3])}</title></circle><text x="${v[0]}" y="${H-8}" text-anchor="middle" class="ax">${BLN[v[2]-1].slice(0,3)}</text></g>`).join('')}
+ <g><rect x="${lx}" y="${ly}" width="${lw}" height="36" rx="8" fill="#fff" stroke="#dbe5f5"/><text x="${lx+8}" y="${ly+14}" class="ax">${BLN[hi[2]-1].slice(0,3)} ${st.year} · tertinggi</text><text x="${lx+8}" y="${ly+30}" class="hv">${rp(hi[3])}</text></g></svg>`;
+}
+// Donat. seg = [{label, v, attr}] — attr diisi = baris legenda bisa diklik.
+function donutHTML(seg,fmt,cap){
+ seg=seg.filter(s=>s.v>0);const tot=seg.reduce((a,s)=>a+s.v,0);
+ if(!tot)return '<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data.</div>';
+ const R=54,C=2*Math.PI*R;let acc=0;
+ return `<div class="dnt"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--soft)" stroke-width="20"/>${seg.map((s,i)=>{const len=s.v/tot*C,el=`<circle cx="75" cy="75" r="${R}" fill="none" stroke="${DCOL[i%DCOL.length]}" stroke-width="20" stroke-dasharray="${Math.max(0,len-1.5)} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 75 75)"><title>${esc(s.label)}: ${fmt(s.v)}</title></circle>`;acc+=len;return el}).join('')}
+ <text x="75" y="76" text-anchor="middle" class="hv">${fmt(tot)}</text><text x="75" y="94" text-anchor="middle" class="ax">${cap}</text></svg>
+ <div class="dlg">${seg.map((s,i)=>`<button type="button" ${s.attr||'disabled'} style="--c:${DCOL[i%DCOL.length]}"><span>${esc(s.label)}</span><b>${f1(s.v/tot*100)}%</b></button>`).join('')}</div></div>`;
+}
+// Keterangan filter untuk judul file unduhan
+function filterDesc({sales=true,cab=false,extra=''}={}){
+ const a=[period()];
+ if(sales&&st.s.length)a.push('Sales: '+st.s.join(', '));
+ if(st.g.length)a.push('Nama HPP: '+st.g.join(', '));
+ if(st.kota.length)a.push('Kota: '+st.kota.map(k=>String(k).trim()?k:'(Tanpa kota)').join(', '));
+ if(cab&&st.cab.length)a.push('Cabang: '+st.cab.map(c=>CABN[c]||c).join(', '));
+ if(extra)a.push(extra);
+ return a.join(' · ');
+}
+// Tombol unduh Excel / PDF. fn() mengembalikan {title, sub, file, sheet, cols:[{h,t}], rows, foot}
+// t: 't' teks, 'i' bilangan bulat, 'n' qty, 'rp' rupiah, 'jt' juta rupiah, 'pct' persen (pecahan)
+const dlBtns=()=>`<div class="dlb"><button type="button" class="sm-btn" data-ex="xlsx" title="Unduh tabel ini sebagai file Excel">${IC.dl}Excel</button><button type="button" class="sm-btn" data-ex="pdf" title="Unduh tabel ini sebagai file PDF">${IC.dl}PDF</button></div>`;
+function bindDl(root,fn){root.querySelectorAll('[data-ex]').forEach(b=>b.onclick=async()=>{
+ const s=fn();if(!s||!s.rows.length){toast('Tidak ada data untuk diunduh');return}
+ const t=b.innerHTML;b.disabled=true;b.textContent='Menyiapkan…';
+ try{await (b.dataset.ex==='pdf'?toPdf:toXlsx)(s);toast(`${b.dataset.ex==='pdf'?'PDF':'Excel'} diunduh (${s.rows.length.toLocaleString('id-ID')} baris)`)}
+ catch(e){toast('Gagal mengunduh: '+(e&&e.message||e))}
+ finally{b.disabled=false;b.innerHTML=t}})}
+const XF={i:'#,##0',n:'#,##0.##',rp:'#,##0',jt:'#,##0.00',pct:'0.00%'};
+const okN=v=>typeof v==='number'&&isFinite(v);
+async function toXlsx(s){
+ await loadXlsx();
+ const clean=r=>r.map((v,j)=>s.cols[j].t==='t'?(v??''):okN(v)?v:null);
+ const aoa=[[s.title],[s.sub],[],s.cols.map(c=>c.h),...s.rows.map(clean),...(s.foot?[clean(s.foot)]:[])];
+ const ws=XLSX.utils.aoa_to_sheet(aoa);
+ for(let r=4;r<aoa.length;r++)s.cols.forEach((c,j)=>{const cell=ws[XLSX.utils.encode_cell({r,c:j})];if(cell&&cell.t==='n'&&XF[c.t])cell.z=XF[c.t]});
+ ws['!cols']=s.cols.map((c,j)=>({wch:c.t==='t'?Math.min(48,Math.max(c.h.length,...s.rows.slice(0,500).map(r=>String(r[j]??'').length))+2):Math.max(c.h.length+2,c.t==='rp'?16:12)}));
+ ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:3,c:0},e:{r:3+s.rows.length,c:s.cols.length-1}})};
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,(s.sheet||'Data').slice(0,31));XLSX.writeFile(wb,s.file+'.xlsx');
+}
+function loadJs(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('pustaka PDF tidak bisa dimuat, cek internet'));document.head.appendChild(e)})}
+let PDFP=null;
+function loadPdf(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve();
+ return PDFP=PDFP||loadJs('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js').then(()=>loadJs('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js')).catch(e=>{PDFP=null;throw e})}
+const fmtX=(t,v)=>t==='t'?String(v??''):!okN(v)?'–':t==='rp'?rp(v):t==='n'?mtr(v):t==='pct'?pc(v):t==='jt'?f2(v):Math.round(v).toLocaleString('id-ID');
+async function toPdf(s){
+ await loadPdf();
+ const doc=new window.jspdf.jsPDF({orientation:s.cols.length>6?'landscape':'portrait',unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth();
+ doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(20,33,61);doc.text(s.title,40,44);
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(95,107,133);const sub=doc.splitTextToSize(s.sub.replace(/ · /g,'  |  '),W-80);doc.text(sub,40,60);
+ const fs=s.cols.length>14?6.5:s.cols.length>9?7.5:8.5,isN=c=>c.t!=='t';
+ doc.autoTable({startY:66+sub.length*11,head:[s.cols.map(c=>c.h)],body:s.rows.map(r=>r.map((v,j)=>fmtX(s.cols[j].t,v))),foot:s.foot?[s.foot.map((v,j)=>s.foot[j]===''||s.foot[j]==null?'':fmtX(s.cols[j].t,v))]:undefined,showFoot:'lastPage',
+  theme:'grid',styles:{fontSize:fs,cellPadding:3,lineColor:[227,233,244],lineWidth:.5,textColor:[20,33,61]},headStyles:{fillColor:[31,95,209],textColor:255,fontStyle:'bold',halign:'center'},
+  footStyles:{fillColor:[234,242,255],textColor:[20,33,61],fontStyle:'bold'},alternateRowStyles:{fillColor:[244,247,252]},
+  columnStyles:Object.fromEntries(s.cols.map((c,j)=>[j,isN(c)?{halign:'right'}:{}])),margin:{left:40,right:40,bottom:36},
+  didDrawPage:()=>{const H=doc.internal.pageSize.getHeight();doc.setFontSize(8);doc.setTextColor(140);doc.text('Dashboard Penjualan SIP · diunduh '+new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}),40,H-18);doc.text('Hal. '+doc.internal.getNumberOfPages(),W-40,H-18,{align:'right'})}});
+ doc.save(s.file+'.pdf');
 }
 /* ================= analisa barang ================= */
 // Data dari barang_pivot: [kategori, barang, [[bulan, qty, omset, profit], ...]] — dibaca dari item_summary (RLS sama dengan dashboard)
@@ -791,61 +943,43 @@ async function barang(){
  if(!d||tk!==st.tok)return;
  if(bp.error){main().innerHTML=`<div class="card warn">Gagal memuat data barang: ${esc(bp.error.message)}</div>`;return}
  st.bp=bp.data||[];st.blim=100;
- main().innerHTML=title('Analisa penjualan per barang',period(),d)+filters(d,{sales:true,cab:true})+`<div id="bsum"></div><section class="card"><div class="head" style="margin:0 0 6px"><div class="ct">${IC.box}<div><h3>Penjualan per barang${st.cab.length?' · '+st.cab.map(c=>({JKT:'Jakarta',SBY:'Surabaya',LAIN:'Lainnya'})[c]||c).join(', '):''}</h3><div class="sub">Klik nama barang untuk melihat toko pembelinya</div></div></div><div class="bact"><label class="lbl" style="width:min(280px,100%)">Cari barang / kategori<input id="bq" value="${esc(st.bq||'')}" placeholder="Ketik nama barang…"></label><button type="button" class="sm-btn" id="bexp" title="Unduh tabel ini sebagai file CSV (bisa dibuka di Excel)">⤓ Export</button></div></div><div id="bt"></div></section>`;
+ main().innerHTML=title('Analisa penjualan per barang',period(),d)+filters(d,{sales:true,cab:true})+`<div id="bsum"></div><section class="card"><div class="head" style="margin:0 0 6px"><div class="ct">${IC.box}<div><h3>Penjualan per barang${st.cab.length?' · '+st.cab.map(c=>CABN[c]||c).join(', '):''}</h3><div class="sub">Klik nama barang untuk melihat toko pembelinya</div></div></div><div class="bact">${searchBox('bq','Cari barang / kategori',st.bq,'Ketik nama barang…')}${dlBtns()}</div></div><div id="bt"></div></section>`;
  bindF();
  const re=()=>{document.getElementById('bt').innerHTML=barangBody();bindBarang(re)};
  const rs=()=>{document.getElementById('bsum').innerHTML=barangSum();document.querySelectorAll('#bsum [data-bc]').forEach(b=>b.onclick=()=>{st.bcat=b.dataset.bc;st.bl='item';st.bt='rank';st.bq='';document.getElementById('bq').value='';st.blim=100;re();document.getElementById('bt').scrollIntoView({behavior:'smooth',block:'start'})})};
  rs();re();
  document.getElementById('bq').oninput=e=>{st.bq=e.target.value;st.blim=100;re()};
- document.getElementById('bexp').onclick=barangCsv;
+ bindDl(main(),barangExport);
 }
 // Ringkasan di atas tabel: 5 kartu, grafik tren omset per bulan, donat omset per kategori.
 // Selalu dari semua barang sesuai filter atas (tidak ikut kotak cari / filter kategori di tabel).
-const DCOL=['#1f5fd1','#60a5fa','#a855f7','#f5a000','#22a35a','#cbd5e1'];
 function barangSum(){
  const m={},cats={},items=new Set();let q=0,o=0,p=0;
  for(const [cat,item,ms] of st.bp)for(const [mo,qq,oo,pp] of ms||[]){
   if(!num(qq)&&!num(oo))continue;items.add(item);q+=num(qq);o+=num(oo);p+=num(pp);
   m[mo]=(m[mo]||0)+num(oo);cats[cat]=(cats[cat]||0)+num(oo)}
- const kc=(cls,ic,l,v,u)=>`<div class="kc ${cls}"><div class="kh">${ic}<div><span>${l}</span><b class="kb">${v}${u?` <small>${u}</small>`:''}</b></div></div></div>`;
- const kpi=`<section class="kpi5">${kc('k1',IC.box,'Total barang',items.size.toLocaleString('id-ID'),'item')}${kc('k5',IC.layer,'Total qty',mtr(q))}${kc('k3',IC.coin,'Omset',rp(o))}${kc('k4',IC.up,'Profit',rp(p))}${kc('k2',IC.pct,'Margin rata-rata',pc(o?p/o:NaN))}</section>`;
- // tren
- const ms=[...st.ms].sort((a,b)=>a-b).map(x=>x+1).filter(x=>st.year!==CUR_Y||x<=nm());
- const W=640,H=230,L=52,R=16,T=34,B=28,mx=Math.max(1,...ms.map(x=>m[x]||0));
- const step=niceStep(mx/4),top=step*Math.ceil(mx/step),X=i=>L+(ms.length>1?i*(W-L-R)/(ms.length-1):(W-L-R)/2),Y=v=>T+(H-T-B)*(1-v/top);
- const pts=ms.map((x,i)=>[X(i),Y(m[x]||0),x,m[x]||0]),hi=pts.reduce((a,v)=>!a||v[3]>a[3]?v:a,null);
- const g=n=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:1}),ax=v=>top>=1e9?g(v/1e9)+' M':top>=1e6?g(v/1e6)+' jt':g(v);
- let svg='<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data.</div>';
- if(pts.length&&o){
-  const line=pts.map((v,i)=>(i?'L':'M')+v[0].toFixed(1)+' '+v[1].toFixed(1)).join(' ');
-  const lw=Math.max(70,rp(hi[3]).length*7.4+14),lx=Math.min(W-R-lw,Math.max(L,hi[0]-lw/2));
-  svg=`<svg class="btr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik omset per bulan"><defs><linearGradient id="bga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".32"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
-  ${[0,1,2,3,4].map(k=>{const v=top*k/4,y=Y(v);return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e8eef8" ${k?'stroke-dasharray="3 4"':''}/><text x="${L-8}" y="${y+4}" text-anchor="end" class="ax">${k?ax(v):'0'}</text>`}).join('')}
-  ${pts.length>1?`<path d="${line} L${pts[pts.length-1][0]} ${Y(0)} L${pts[0][0]} ${Y(0)}Z" fill="url(#bga)"/><path d="${line}" fill="none" stroke="#1f5fd1" stroke-width="2.5" stroke-linejoin="round"/>`:''}
-  ${pts.map(v=>`<g><circle cx="${v[0]}" cy="${v[1]}" r="${v===hi?6:4}" fill="#1f5fd1" stroke="#fff" stroke-width="2"/><circle cx="${v[0]}" cy="${v[1]}" r="14" fill="transparent"><title>${BLN[v[2]-1]} ${st.year}: ${rp(v[3])}</title></circle><text x="${v[0]}" y="${H-8}" text-anchor="middle" class="ax">${BLN[v[2]-1].slice(0,3)}</text></g>`).join('')}
-  <g><rect x="${lx}" y="${Math.max(2,hi[1]-48)}" width="${lw}" height="36" rx="8" fill="#fff" stroke="#dbe5f5"/><text x="${lx+8}" y="${Math.max(2,hi[1]-48)+14}" class="ax">${BLN[hi[2]-1].slice(0,3)} ${st.year} · tertinggi</text><text x="${lx+8}" y="${Math.max(2,hi[1]-48)+30}" class="hv">${rp(hi[3])}</text></g></svg>`}
- // donat kategori: 5 terbesar + lainnya
- const cl=Object.entries(cats).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),pos=cl.reduce((a,[,v])=>a+v,0);
- const seg=cl.slice(0,5).map(([k,v])=>({k,v}));if(cl.length>5)seg.push({k:'',v:cl.slice(5).reduce((a,[,v])=>a+v,0),n:cl.length-5});
- const Rr=54,C=2*Math.PI*Rr;let acc=0;
- const donut=pos?`<div class="dnt"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${Rr}" fill="none" stroke="var(--soft)" stroke-width="20"/>${seg.map((s,i)=>{const len=s.v/pos*C,el=`<circle cx="75" cy="75" r="${Rr}" fill="none" stroke="${DCOL[i]}" stroke-width="20" stroke-dasharray="${Math.max(0,len-1.5)} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 75 75)"><title>${esc(s.k||'Lainnya')}: ${rp(s.v)}</title></circle>`;acc+=len;return el}).join('')}
-  <text x="75" y="76" text-anchor="middle" class="hv">${rp(pos)}</text><text x="75" y="94" text-anchor="middle" class="ax">Total omset</text></svg>
-  <div class="dlg">${seg.map((s,i)=>`<button type="button" ${s.k?`data-bc="${esc(s.k)}" title="Lihat barang di kategori ini"`:'disabled'} style="--c:${DCOL[i]}"><span>${s.k?esc(s.k):`Lainnya (${s.n} kategori)`}</span><b>${f1(s.v/pos*100)}%</b></button>`).join('')}</div></div>`:'<div class="empty-m"><img src="maskot.webp" alt="">Belum ada data.</div>';
- return kpi+`<section class="bgrid"><div class="card"><div class="ct">${IC.bars}<div><h3>Tren penjualan (omset)</h3><div class="sub">${period()} · arahkan kursor ke titik untuk angka per bulan</div></div></div>${svg}</div>
- <div class="card"><div class="ct">${IC.tag}<div><h3>Kontribusi omset per kategori</h3><div class="sub">Klik kategori untuk melihat barangnya</div></div></div>${donut}</div></section>`;
+ const kpi=`<section class="kpi5">${kcard('k1',IC.box,'Total barang',items.size.toLocaleString('id-ID'),'item')}${kcard('k5',IC.layer,'Total qty',mtr(q))}${kcard('k3',IC.coin,'Omset',rp(o))}${kcard('k4',IC.up,'Profit',rp(p))}${kcard('k2',IC.pct,'Margin rata-rata',pc(o?p/o:NaN))}</section>`;
+ const cl=Object.entries(cats).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+ const seg=cl.slice(0,5).map(([k,v])=>({label:k,v,attr:`data-bc="${esc(k)}" title="Lihat barang di kategori ini"`}));
+ if(cl.length>5)seg.push({label:`Lainnya (${cl.length-5} kategori)`,v:cl.slice(5).reduce((a,[,v])=>a+v,0)});
+ return kpi+`<section class="bgrid"><div class="card"><div class="ct">${IC.bars}<div><h3>Tren penjualan (omset)</h3><div class="sub">${period()} · arahkan kursor ke titik untuk angka per bulan</div></div></div>${areaChart(m)}</div>
+ <div class="card"><div class="ct">${IC.tag}<div><h3>Kontribusi omset per kategori</h3><div class="sub">Klik kategori untuk melihat barangnya</div></div></div>${donutHTML(seg,rp,'Total omset')}</div></section>`;
 }
-const f1=n=>Number(n).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
-function niceStep(x){if(!(x>0))return 1;const e=10**Math.floor(Math.log10(x)),f=x/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e}
-// Export tabel yang sedang tampil (ikut per barang/kategori, cari, filter kategori) ke CSV untuk Excel
-function barangCsv(){
- const {list,tot}=barangList(),lv=st.bl||'item',ms=[...st.ms].sort((a,b)=>a-b).map(x=>x+1);
- const c=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},n=v=>String(Math.round(num(v)*100)/100).replace('.',',');
- const head=[lv==='cat'?'Kategori':'Barang',...(lv==='cat'?['Jumlah barang']:['Kategori']),'Qty','Omset','Profit','Margin %','Porsi omset %',...ms.map(x=>'Omset '+BLN[x-1])];
- const rows=list.map(r=>[r.k,lv==='cat'?r.n:r.cat,n(r.q),n(Math.round(r.o)),n(Math.round(r.p)),r.o?n(r.p/r.o*100):'',tot.o?n(r.o/tot.o*100):'',...ms.map(x=>n(Math.round((r.m[x]||{}).o||0)))]);
- const csv='﻿sep=;\n'+[head,...rows].map(r=>r.map(c).join(';')).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
- a.download=`analisa-barang-${st.year}-${lv==='cat'?'kategori':'barang'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
- toast(`${list.length.toLocaleString('id-ID')} baris diunduh`);
+// Tabel yang sedang tampil (ikut tab, per barang/kategori, cari, filter kategori) untuk diunduh
+function barangExport(){
+ const {list,tot}=barangList(),lv=st.bl||'item',tab=st.bt||'rank',k=st.bm||'o';
+ const nmc=[{h:'#',t:'i'},{h:lv==='cat'?'Kategori':'Barang',t:'t'},{h:lv==='cat'?'Jumlah barang':'Kategori',t:lv==='cat'?'i':'t'}];
+ const id=(r,i)=>[i+1,r.k,lv==='cat'?r.n:r.cat];
+ const extra=[st.bcat&&lv==='item'?'Kategori: '+st.bcat:'',st.bq?'Cari: "'+st.bq+'"':''].filter(Boolean).join(' · ');
+ const base={title:'Analisa penjualan per barang',sub:filterDesc({cab:true,extra}),file:`analisa-barang-${st.year}-${lv==='cat'?'kategori':'barang'}`,sheet:lv==='cat'?'Per kategori':'Per barang'};
+ if(tab==='tren'){
+  const ms=selMonths(),t=k==='q'?'n':'jt',v=x=>x?(k==='q'?x:x/1e6):null,unit=k==='q'?'Qty':(k==='o'?'Omset':'Profit')+' (juta Rp)';
+  return {...base,title:base.title+' – tren '+unit.toLowerCase(),cols:[...nmc,...ms.map(x=>({h:BLN[x-1],t})),{h:'Total',t}],
+   rows:list.map((r,i)=>[...id(r,i),...ms.map(x=>v((r.m[x]||{})[k])),v(r[k])])};
+ }
+ return {...base,cols:[...nmc,{h:'Qty',t:'n'},{h:'Omset',t:'rp'},{h:'Profit',t:'rp'},{h:'Margin',t:'pct'},{h:'Porsi omset',t:'pct'}],
+  rows:list.map((r,i)=>[...id(r,i),r.q,Math.round(r.o),Math.round(r.p),r.o?r.p/r.o:null,tot.o?r.o/tot.o:null]),
+  foot:['','Total'+(extra?' (hasil saring)':''),'',list.reduce((a,r)=>a+r.q,0),Math.round(list.reduce((a,r)=>a+r.o,0)),Math.round(list.reduce((a,r)=>a+r.p,0)),null,null]};
 }
 function barangList(){
  const srt=st.bs||'o',q=(st.bq||'').trim().toLowerCase();
@@ -945,10 +1079,17 @@ const CROWN='<svg class="crown" viewBox="0 0 24 24" width="30" height="30"><path
 async function rank(){
  const keep=st.s;st.s=[];const d=await load();st.s=keep;if(!d)return;
  st.rd=d;st.rk=st.rk||'om';
+ const tabs=[['om','By omset',IC.tOm],['ach','By pencapaian',IC.tAch],['kabel','By kategori kabel',IC.tKab],['hpp','By Nama HPP',IC.tHpp],['bln','Rekap per bulan',IC.tBln]];
  main().innerHTML=title('Ranking sales',period(),d)+`<div class="filters">${yearSel()}${monthPicker()}${mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua')}${mpick('kota','Kota',cityOpts(d.city_opts),st.kota,'Semua kota')}</div>
- <div class="seg rkseg">${[['om','By omset'],['ach','By pencapaian'],['kabel','By kategori kabel'],['hpp','By Nama HPP'],['bln','Rekap per bulan']].map(([k,l])=>`<button data-rk="${k}" class="${st.rk===k?'on':''}">${l}</button>`).join('')}</div><div id="rkb"></div>`;
+ <div class="rktabs" role="tablist">${tabs.map(([k,l,ic])=>`<button data-rk="${k}" role="tab" class="${st.rk===k?'on':''}">${ic}<span>${l}</span></button>`).join('')}</div>${rankSum(d)}<div id="rkb"></div>`;
  bindF();main().querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{st.rk=b.dataset.rk;st.rkc='Total';main().querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));rankBody()});
  rankBody();
+}
+// Kartu ringkasan tim (semua sales, sesuai filter tahun/bulan/Nama HPP/kota)
+function rankSum(d){
+ const ss=(d.by_sales||[]).map(x=>({om:num(x.om),t:num(x.t)})),act=ss.filter(x=>x.om).length;
+ const full=!st.g.length&&!st.kota.length,T=ss.reduce((a,x)=>a+x.t,0),O=ss.reduce((a,x)=>a+x.om,0),r=full&&T?O/T:NaN;
+ return `<section class="kpi4b">${kcard('k1',IC.coin,'Total omset',rp(d.om))}${kcard('k5',IC.users,'Total sales',act.toLocaleString('id-ID'),'orang')}${kcard('k3',IC.dart,'Pencapaian tim',pc(r),'',full?'total omset ÷ total target':'pilih semua Nama HPP & kota')}${kcard('k4',IC.up,'Total profit',rp(d.pr))}</section>`;
 }
 // Rekap omset per salesman per bulan (juta Rp) — untuk dicocokkan dengan laporan Accurate
 async function rekapBulan(){
@@ -962,40 +1103,60 @@ async function rekapBulan(){
  if(error){el.querySelector('.loading').outerHTML=`<div class="warn">Gagal memuat: ${esc(error.message)}</div>`;return}
  const M={},tot=Array(13).fill(0);for(const r of data||[]){const v=num(st.rval==='dpp'?r.dpp:r.om)/1e6;(M[r.salesman]=M[r.salesman]||Array(13).fill(0))[r.month-1]+=v;M[r.salesman][12]+=v;tot[r.month-1]+=v;tot[12]+=v}
  const rows=Object.entries(M).sort((a,b)=>b[1][12]-a[1][12]),f=v=>Math.round(v).toLocaleString('id-ID');
- el.querySelector('.loading').outerHTML=`<section class="card"><div class="sub" style="margin-bottom:10px">Dalam <b>juta rupiah</b> · tahun ${st.year} · ${st.rcab||'semua cabang'} · ${st.rval==='dpp'?'DPP (sebelum PPN)':'omset seperti di dashboard'} · ${st.rbas==='pelanggan'?'salesman default pelanggan (sama seperti laporan Accurate “Penjualan Pelanggan per Barang”)':'salesman yang tercatat di faktur'} · sudah dikurangi retur</div>
+ const desc=`Dalam juta rupiah · tahun ${st.year} · ${st.rcab?CABN[st.rcab]:'semua cabang'} · ${st.rval==='dpp'?'DPP (sebelum PPN)':'omset seperti di dashboard'} · ${st.rbas==='pelanggan'?'salesman default pelanggan':'salesman di faktur'} · sudah dikurangi retur`;
+ el.querySelector('.loading').outerHTML=`<section class="card"><div class="head" style="margin:0 0 10px"><div><h3>Rekap omset per bulan</h3><div class="sub">Dalam <b>juta rupiah</b> · tahun ${st.year} · ${st.rcab||'semua cabang'} · ${st.rval==='dpp'?'DPP (sebelum PPN)':'omset seperti di dashboard'} · ${st.rbas==='pelanggan'?'salesman default pelanggan (sama seperti laporan Accurate “Penjualan Pelanggan per Barang”)':'salesman yang tercatat di faktur'} · sudah dikurangi retur</div></div>${dlBtns()}</div>
  <div class="scroll"><table class="stack rkb"><thead><tr><th>Salesman</th>${BLN.map(b=>`<th class="n">${b}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>
  ${rows.map(([n,v])=>`<tr><td>${esc(n)}</td>${v.map((x,i)=>`<td class="n${i===12?' tb':''}">${x?f(x):'–'}</td>`).join('')}</tr>`).join('')}
  <tr class="tt"><td><b>CV SIP</b></td>${tot.map(x=>`<td class="n"><b>${f(x)}</b></td>`).join('')}</tr></tbody></table></div></section>`;
+ bindDl(el,()=>({title:'Rekap omset sales per bulan',sub:desc,file:`rekap-sales-${st.year}`,sheet:'Rekap per bulan',
+  cols:[{h:'Salesman',t:'t'},...BLN.map(h=>({h,t:'jt'})),{h:'Total',t:'jt'}],rows:rows.map(([n,v])=>[n,...v.map(x=>x||null)]),foot:['CV SIP',...tot]}));
 }
 function rankBody(){
  if(st.rk==='bln')return rekapBulan();
- const d=st.rd,k=st.rk,el=document.getElementById('rkb');let cols,rows,fmt,unit,note,sortable=false;
+ const d=st.rd,k=st.rk,el=document.getElementById('rkb');let cols,rows,fmt,note,basis,sortable=false,xt;
  if(k==='om'||k==='ach'){
   rows=(d.by_sales||[]).map(x=>({s:x.s,om:num(x.om),pr:num(x.pr),t:num(x.t)})).filter(x=>x.om||x.t).map(x=>({...x,r:x.t?x.om/x.t:NaN}));
   rows.forEach(r=>r.v=k==='om'?r.om:(isFinite(r.r)?r.r:-1));
   cols=['Omset','Target','Pencapaian','Profit'];
   rows.forEach(r=>r.c={Omset:rp(r.om),Target:r.t?rp(r.t):'–',Pencapaian:`<span class="pill" style="${heat(r.r)}">${pc(r.r)}</span>`,Profit:rp(r.pr)});
-  fmt=r=>k==='om'?rp(r.om):pc(r.r);note=k==='om'?'Urut dari omset terbesar':'Urut dari % pencapaian target tertinggi';
+  rows.forEach(r=>r.x=[r.om,r.t||null,isFinite(r.r)?r.r:null,r.pr]);xt=['rp','rp','pct','rp'];
+  fmt=r=>k==='om'?rp(r.om):pc(r.r);basis=k==='om'?'omset':'pencapaian target';note=k==='om'?'Urut dari omset terbesar':'Urut dari % pencapaian target tertinggi';
  }else{
   sortable=true;const m={};
   if(k==='kabel'){cols=['NYM','NYMHY','NYYHY','SCREEN'];for(const [sn,kb,v] of d.sales_kabel||[]){(m[sn]||(m[sn]={}))[kb]=num(v)}}
   else{const tot={};for(const [sn,g,om] of d.sales_group||[]){(m[sn]||(m[sn]={}))[g]=num(om);tot[g]=(tot[g]||0)+num(om)}cols=Object.keys(tot).sort((a,b)=>tot[b]-tot[a])}
   const f=k==='kabel'?(v=>v?mtr(v):'–'):(v=>v?f2(v/1e6):'–');
-  rows=Object.entries(m).map(([sn,o])=>{const T=cols.reduce((a,c)=>a+(o[c]||0),0);const c={};cols.forEach(x=>c[x]=f(o[x]));c.Total=`<b>${f(T)}</b>`;return{s:sn,o,T,c}}).filter(r=>r.T);
+  rows=Object.entries(m).map(([sn,o])=>{const T=cols.reduce((a,c)=>a+(o[c]||0),0);const c={};cols.forEach(x=>c[x]=f(o[x]));c.Total=`<b>${f(T)}</b>`;return{s:sn,o,T,c,x:[...cols.map(x=>o[x]||null),T]}}).filter(r=>r.T);
   if(!cols.includes(st.rkc))st.rkc='Total';
   rows.forEach(r=>r.v=st.rkc==='Total'?r.T:(r.o[st.rkc]||0));
-  cols=[...cols,'Total'];
-  fmt=r=>(k==='kabel'?mtr(r.v)+' m':rp(r.v));
+  cols=[...cols,'Total'];xt=cols.map(()=>k==='kabel'?'n':'jt');
+  if(k==='hpp')rows.forEach(r=>r.x=r.x.map(v=>v==null?null:v/1e6));
+  fmt=r=>(k==='kabel'?mtr(r.v)+' m':rp(r.v));basis=(k==='kabel'?'meter kabel':'omset Nama HPP')+(st.rkc==='Total'?'':' '+st.rkc);
   note=(k==='kabel'?'Meter kabel per sales':'Omset per Nama HPP, dalam juta rupiah')+` · urut dari kolom <b>${esc(st.rkc)}</b> (klik judul kolom untuk ganti)`;
  }
- rows=rows.filter(r=>r.v>0||k==='om').sort((a,b)=>b.v-a.v);
+ rows=rows.filter(r=>r.v>0||k==='om').sort((a,b)=>b.v-a.v);rows.forEach((r,i)=>r.i=i);
  if(!rows.length){el.innerHTML='<div class="card"><div class="empty-m"><img src="maskot.webp" alt="">Belum ada data untuk periode ini.</div></div>';return}
  const top=rows.slice(0,3),podium=[top[1],top[0],top[2]].map((r,i)=>r?`<div class="pd p${[2,1,3][i]}">${[2,1,3][i]===1?CROWN:''}<span class="av">${esc(ini(r.s))}</span><b>${esc(r.s)}</b><span class="pv1">${fmt(r)}</span><div class="step"><span>${[2,1,3][i]}</span></div></div>`:'<div></div>').join('');
- el.innerHTML=`<section class="card podcard"><div class="podium">${podium}</div></section>
- <section class="card" style="margin-top:16px"><div class="sub" style="margin-bottom:10px">${note}</div><div class="pvwrap"><table class="pv rk"><thead><tr><th>#</th><th class="nm">Sales</th>${cols.map(c=>`<th${sortable?` data-rc="${esc(c)}" class="srt${c===st.rkc?' on':''}"`:''}>${esc(c)}</th>`).join('')}</tr></thead>
- <tbody>${rows.map((r,i)=>`<tr class="${i<3?'r'+(i+1):''}"><td class="rn">${i+1}</td><th class="nm"><button class="tk" data-sn="${esc(r.s)}">${esc(r.s)}</button>${i===0?' <span class="cr">'+CROWN+'</span>':''}</th>${cols.map(c=>`<td>${r.c[c]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
- el.querySelectorAll('[data-rc]').forEach(h=>h.onclick=()=>{st.rkc=h.dataset.rc;rankBody()});
- el.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{st.s=[b.dataset.sn];st.kota=[];st.view='dash';shell()});
+ // donat: omset (tab omset/pencapaian) atau nilai kolom yang dipilih, 4 terbesar + lainnya
+ const dv=r=>k==='om'||k==='ach'?r.om:r.v,ds=rows.filter(r=>dv(r)>0).sort((a,b)=>dv(b)-dv(a));
+ const seg=ds.slice(0,4).map(r=>({label:r.s,v:dv(r),attr:`data-sn="${esc(r.s)}" title="Buka dashboard ${esc(r.s)}"`}));
+ if(ds.length>4)seg.push({label:`Lainnya (${ds.length-4} sales)`,v:ds.slice(4).reduce((a,r)=>a+dv(r),0)});
+ const dfmt=k==='kabel'?(v=>mtr(v)+' m'):rp,dcap=k==='kabel'?'Total meter':k==='hpp'?'Total omset':'Total omset';
+ el.innerHTML=`<section class="rkrow"><div class="card podcard"><div class="ct">${IC.trophy}<div><h3>Top 3 sales</h3><div class="sub">Berdasarkan ${esc(basis)}</div></div></div><div class="podium">${podium}</div></div>
+ <div class="card"><div class="ct">${IC.tag}<div><h3>Distribusi ${k==='kabel'?'meter kabel':'omset'} per sales</h3><div class="sub">Klik nama sales untuk membuka dashboard-nya</div></div></div>${donutHTML(seg,dfmt,dcap)}</div></section>
+ <section class="card" style="margin-top:18px"><div class="head" style="margin:0 0 8px"><div><h3>Urutan sales berdasarkan ${esc(basis)}</h3><div class="sub">${note}</div></div><div class="bact">${searchBox('rq','Cari sales',st.rq,'Ketik nama sales…')}${dlBtns()}</div></div><div id="rkt"></div></section>`;
+ const table=()=>{const q=(st.rq||'').trim().toLowerCase(),list=rows.filter(r=>!q||r.s.toLowerCase().includes(q));
+  document.getElementById('rkt').innerHTML=list.length?`<div class="pvwrap"><table class="pv rk"><thead><tr><th>#</th><th class="nm">Sales</th>${cols.map(c=>`<th${sortable?` data-rc="${esc(c)}" class="srt${c===st.rkc?' on':''}"`:''}>${esc(c)}</th>`).join('')}</tr></thead>
+  <tbody>${list.map(r=>`<tr class="${r.i<3?'r'+(r.i+1):''}"><td class="rn">${r.i+1}</td><th class="nm"><button class="tk" data-sn="${esc(r.s)}">${esc(r.s)}</button>${r.i===0?' <span class="cr">'+CROWN+'</span>':''}</th>${cols.map(c=>`<td>${r.c[c]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty-m"><img src="maskot.webp" alt="">Tidak ada sales yang cocok.</div>';
+  bindRk(document.getElementById('rkt'))};
+ const bindRk=root=>{root.querySelectorAll('[data-rc]').forEach(h=>h.onclick=()=>{st.rkc=h.dataset.rc;rankBody()});
+  root.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{st.s=[b.dataset.sn];st.kota=[];st.view='dash';shell()})};
+ table();bindRk(el.querySelector('.rkrow'));
+ document.getElementById('rq').oninput=e=>{st.rq=e.target.value;table()};
+ const tl={om:'Ranking sales – omset',ach:'Ranking sales – pencapaian target',kabel:'Ranking sales – meter kabel',hpp:'Ranking sales – omset per Nama HPP (juta Rp)'}[k];
+ bindDl(el,()=>{const q=(st.rq||'').trim().toLowerCase(),list=rows.filter(r=>!q||r.s.toLowerCase().includes(q));
+  return {title:tl,sub:filterDesc({sales:false,extra:[sortable?'Urut dari kolom '+st.rkc:'',q?'Cari: "'+st.rq+'"':''].filter(Boolean).join(' · ')}),file:`ranking-sales-${st.year}-${k}`,sheet:'Ranking',
+   cols:[{h:'#',t:'i'},{h:'Sales',t:'t'},...cols.map((h,j)=>({h,t:xt[j]}))],rows:list.map(r=>[r.i+1,r.s,...r.x])}});
 }
 /* ================= stok ================= */
 const GUDANG=['HRC','KEN','SBY']; // gudang yang ditampilkan
