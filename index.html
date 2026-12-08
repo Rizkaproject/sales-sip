@@ -553,12 +553,14 @@ function mpick(key,label,items,sel,allTxt,grid){
 function monthPicker(){return mpick('ms','Bulan',BLN.slice(0,nm()).map((b,i)=>[i,b]),st.ms.length===nm()?[]:st.ms,'',true)}
 function yearSel(){const ys=[];for(let y=CUR_Y;y>=FIRST_Y;y--)ys.push([y,y]);return `<label class="lbl">Tahun<select data-y>${opt(ys,st.year)}</select></label>`}
 const srt=a=>(a||[]).filter(x=>x!=null).slice().sort((x,y)=>String(x).localeCompare(String(y))).map(x=>[x,x]);
+// Pilihan kota: kota kosong di data pelanggan Accurate ditampilkan sebagai "(Tanpa kota)" (nilai filternya tetap teks kosong)
+const cityOpts=a=>srt(a).map(([v,l])=>[v,String(l).trim()?l:'(Tanpa kota)']);
 function filters(d,{kota=true,group=true,sales=true,cab=false}={}){
  return `<div class="filters">${yearSel()}${all()&&sales?mpick('s','Salesman',srt(d.sales_opts),st.s,'Semua salesman'):''}
  ${monthPicker()}
  ${cab?mpick('cab','Cabang',[['JKT','Jakarta'],['SBY','Surabaya'],['LAIN','Lainnya']],st.cab,'Semua cabang'):''}
  ${group?mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua'):''}
- ${kota?mpick('kota','Kota',srt(d.city_opts),st.kota,'Semua kota'):''}</div>`}
+ ${kota?mpick('kota','Kota',cityOpts(d.city_opts),st.kota,'Semua kota'):''}</div>`}
 // Parameter analisa barang = filter umum + cabang (JKT / SBY / LAIN = akhiran faktur lain)
 const prmB=()=>({...prm(),p_cabang:st.cab.length?st.cab:null});
 function bindF(){
@@ -864,7 +866,7 @@ const CROWN='<svg class="crown" viewBox="0 0 24 24" width="30" height="30"><path
 async function rank(){
  const keep=st.s;st.s=[];const d=await load();st.s=keep;if(!d)return;
  st.rd=d;st.rk=st.rk||'om';
- main().innerHTML=title('Ranking sales',period(),d)+`<div class="filters">${yearSel()}${monthPicker()}${mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua')}${mpick('kota','Kota',srt(d.city_opts),st.kota,'Semua kota')}</div>
+ main().innerHTML=title('Ranking sales',period(),d)+`<div class="filters">${yearSel()}${monthPicker()}${mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua')}${mpick('kota','Kota',cityOpts(d.city_opts),st.kota,'Semua kota')}</div>
  <div class="seg rkseg">${[['om','By omset'],['ach','By pencapaian'],['kabel','By kategori kabel'],['hpp','By Nama HPP'],['bln','Rekap per bulan']].map(([k,l])=>`<button data-rk="${k}" class="${st.rk===k?'on':''}">${l}</button>`).join('')}</div><div id="rkb"></div>`;
  bindF();main().querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{st.rk=b.dataset.rk;st.rkc='Total';main().querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));rankBody()});
  rankBody();
