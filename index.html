@@ -309,6 +309,9 @@ nav.side .logo{margin:0 8px 18px}
  .sk .pv tbody .no,.sk .pv tbody .nm2{position:static}.sk .pv thead .no,.sk .pv thead .nm2{left:auto}.sk .pv .kd{left:0;min-width:0}.sk .pv .nm2{box-shadow:none;width:200px;min-width:170px}.sk .pv .kd{box-shadow:6px 0 8px -6px rgba(20,40,90,.25)}}
 
 .ntb{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.ntb .lbl{flex:1;min-width:160px;margin:0}.ntb .lbl:nth-of-type(2){flex:0 1 190px}.ntb button{width:auto;flex:none}
+.tgn{display:flex;align-items:center;gap:10px;justify-content:space-between}.tga{display:flex;gap:6px;opacity:.55;transition:opacity .15s}tr:hover .tga,.tga:focus-within{opacity:1}
+.tga .sm-btn{width:auto;min-height:0;padding:4px 9px;font-size:12px}.tga .tgdel{color:var(--rd)}
+@media(hover:none){.tga{opacity:1}}
 .ntr td{background:#f6f9ff}#ntm{margin-top:6px}
 .ntb #nts{width:100%;max-width:none;text-align:left}.ntb #ntv{width:100%;max-width:none}
 .bsopt{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
@@ -1442,7 +1445,7 @@ async function admRule(){
  ${(mr||[]).map(r=>`<tr><td><b>${BLN[r.month-1]}</b></td><td><input type="number" step="0.01" data-p="${r.month}" value="${r.pct_target}"></td><td><select data-o="${r.month}" style="min-width:120px">${opt([['kali','HPP × pengali'],['bagi','HPP ÷ pengali'],['tidak','Tanpa pengali']],r.fed_op)}</select></td><td><input type="number" step="0.01" data-x="${r.month}" value="${r.fed_multiplier??''}" placeholder="kosong"></td></tr>`).join('')}
  <tr><td><b>Total</b></td><td class="n" style="color:${Math.abs(tp-100)<0.01?'var(--gr)':'var(--rd)'};font-weight:700">${tp.toFixed(2).replace('.',',')}%</td><td></td><td></td></tr></tbody></table></div></div>
  <div style="display:grid;gap:18px"><div class="card"><h3>Target omset tahunan</h3><div class="sub">Target bulanan = target tahunan × % target bulan</div><div class="scroll"><table class="stack"><thead><tr><th>Salesman</th><th class="n">Pencapaian ${st.ry-1}</th><th class="n">Target ${st.ry} (Rp)</th></tr></thead><tbody>
- ${(tg||[]).map(t=>`<tr><td>${esc(t.salesman)}</td><td class="n" style="color:var(--mut)">${lyo[t.salesman]?rp(lyo[t.salesman]):'–'}</td><td><input inputmode="numeric" class="rpin" data-t="${esc(t.salesman)}" value="${fmtN(t.target)}" style="max-width:190px"></td></tr>`).join('')}
+ ${(tg||[]).map(t=>`<tr><td><div class="tgn"><span>${esc(t.salesman)}</span><span class="tga"><button type="button" class="sm-btn" data-rn="${esc(t.salesman)}" title="Ganti nama ${esc(t.salesman)}">Ganti nama</button><button type="button" class="sm-btn tgdel" data-rm="${esc(t.salesman)}" title="Hapus ${esc(t.salesman)} dari target ${st.ry}">Hapus</button></span></div></td><td class="n" style="color:var(--mut)">${lyo[t.salesman]?rp(lyo[t.salesman]):'–'}</td><td><input inputmode="numeric" class="rpin" data-t="${esc(t.salesman)}" value="${fmtN(t.target)}" style="max-width:190px"></td></tr>`).join('')}
  <tr class="ntr"><td colspan="3"><div class="ntb"><label class="lbl">Tambah salesman baru<input id="nts" list="ntl" placeholder="Ketik nama, misal Raufan" autocomplete="off"></label><datalist id="ntl">${(un||[]).map(x=>`<option value="${esc(x.accurate_name)}">`).join('')}</datalist><label class="lbl">Target ${st.ry} (Rp)<input id="ntv" inputmode="numeric" class="rpin" placeholder="0"></label><button type="button" class="pri" id="nta">+ Tambah</button></div><div class="sub" id="ntm">Pilih dari daftar supaya ejaannya sama persis dengan nama di Accurate (otomatis tergabung). Target boleh 0 dulu.</div></td></tr>
  <tr><td><b>Total</b></td><td class="n"><b>${lyT?rp(lyT):'–'}</b></td><td class="n"><b id="tgT">${rp(tgT)}</b></td></tr></tbody></table></div>
  <div class="sub" style="margin-top:8px">${lyT?`Pencapaian ${st.ry-1} terisi otomatis dari data penjualan. Total ikut menghitung penjualan yang belum dipetakan ke nama salesman.`:`Pencapaian ${st.ry-1} belum ada datanya. Nanti terisi otomatis.`}</div>
@@ -1463,6 +1466,26 @@ async function admRule(){
   await sb.from('change_log').insert({by_name:st.me.nama,action:`menambah salesman ${ns} ke target ${st.ry}`});await sb.rpc('request_refresh');
   toast(ns+' ditambahkan');await admRule();const t=document.getElementById('nts');if(t)t.focus()};
  document.getElementById('nta').onclick=addT;
+ // Ganti nama / hapus salesman di daftar target (fungsi database mengubah target, pasangan nama, dan akses pengguna sekaligus)
+ let dirty=false;ad().addEventListener('input',e=>{if(e.target.closest('.cols')&&!e.target.matches('#nts,#ntv'))dirty=true});
+ const lose=()=>!dirty||confirm('Ada angka yang diubah tapi belum disimpan. Kalau lanjut, perubahan itu hilang. Lanjut?');
+ ad().querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{if(!lose())return;const old=b.dataset.rn,m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="card" style="width:min(460px,100%)"><h3>Ganti nama salesman</h3><div class="sub">Nama lama: <b>${esc(old)}</b>. Nama ikut berganti di target semua tahun, di pasangan nama (tab Nama salesman), dan di akses pengguna.</div>
+  <label class="lbl" style="margin-top:12px">Nama baru<input id="rnv" list="ntl" value="${esc(old)}" autocomplete="off"></label><div class="sub" id="rnm" style="margin-top:6px">Pilih dari daftar supaya ejaannya sama dengan nama di Accurate.</div>
+  <div style="display:flex;gap:10px;margin-top:14px"><button class="pri" id="rnok" style="width:auto">Simpan nama baru</button><button id="rnx" style="width:auto">Batal</button></div></div>`;
+  document.body.appendChild(m);const inp=m.querySelector('#rnv');inp.focus();inp.select();
+  const close=()=>m.remove();m.querySelector('#rnx').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+  const go=async()=>{const nv=inp.value.trim().replace(/\s+/g,' '),msg=m.querySelector('#rnm');if(!nv||nv===old){msg.innerHTML='<b style="color:var(--rd)">Ketik nama baru yang berbeda, ya.</b>';return}
+   const ok=m.querySelector('#rnok');ok.disabled=true;ok.textContent='Menyimpan…';
+   const {data,error}=await sb.rpc('rename_salesman',{p_old:old,p_new:nv});
+   if(error){ok.disabled=false;ok.textContent='Simpan nama baru';msg.innerHTML=`<b style="color:var(--rd)">${esc(error.message)}</b>`;return}
+   await sb.rpc('request_refresh');close();toast(`${old} diganti menjadi ${nv}`+(data&&data.pasangan_baru?'. Nama lama di Accurate otomatis dipasangkan ke nama baru.':''));dirty=false;admRule()};
+  m.querySelector('#rnok').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}if(e.key==='Escape')close()}});
+ ad().querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!lose())return;const nm=b.dataset.rm;
+  if(!confirm(`Hapus ${nm} dari daftar target ${st.ry}?\n\nTargetnya ikut terhapus. Kalau nama ini tidak dipakai di target tahun lain, pasangan namanya juga dilepas, sehingga nama dari Accurate-nya muncul lagi di "belum dipasangkan".`))return;
+  b.disabled=true;const {data,error}=await sb.rpc('delete_target_salesman',{p_year:st.ry,p_name:nm});
+  if(error){b.disabled=false;toast('Gagal: '+error.message);return}
+  await sb.rpc('request_refresh');toast(`${nm} dihapus dari target ${st.ry}`+(data&&data.pengguna?`. Catatan: ${data.pengguna} pengguna masih memakai nama ini, cek di tab Pengguna.`:''));dirty=false;admRule()});
  ['nts','ntv'].forEach(id=>document.getElementById(id).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addT()}});
  const calcH=()=>{const T=[...ad().querySelectorAll('[data-t]')].reduce((a,i)=>a+pn(i.value),0)+pn(document.getElementById('ntv').value);let sp=0;
   ad().querySelectorAll('[data-h]').forEach(i=>{const v=num(i.value);sp+=v;ad().querySelector(`[data-hr="${CSS.escape(i.dataset.h)}"]`).textContent=v?rp(T*v/100):'–'});
