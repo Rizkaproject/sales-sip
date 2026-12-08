@@ -274,22 +274,39 @@ nav.side .logo{margin:0 8px 18px}
 .stkbar input{min-height:50px;font-size:17px;border-radius:14px;box-shadow:var(--sh);border-color:#dbe4f3}
 .sf{margin-top:12px}
 .skcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:4px}
-.skc{border-radius:18px;padding:18px 20px;border:1px solid #edf2fb;box-shadow:var(--sh)}
-.skc span{display:block;font-size:13px;color:var(--mut)}.skc b{font-size:30px;font-weight:800;line-height:1.2}
-.skc.c1{background:linear-gradient(135deg,#fff7ef,#fff)}.skc.c2{background:linear-gradient(135deg,#eef6ff,#fff)}.skc.c3{background:linear-gradient(135deg,#f5f1ff,#fff)}.skc.c4{background:linear-gradient(135deg,#ecfbf4,#fff)}
+.skc{--a:#1f5fd1;--t:#eef4ff;display:flex;align-items:center;gap:14px;text-align:left;min-height:0;width:100%;border-radius:18px;padding:16px 18px;border:1px solid #e6edf8;border-left:5px solid var(--a);background:linear-gradient(135deg,var(--t),#fff 70%);box-shadow:var(--sh);color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.skc:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(20,40,90,.12)}
+.skc.on{box-shadow:0 0 0 2px var(--a),var(--sh)}
+.skc>svg{flex:none}
+.skc .tx{min-width:0;flex:1}
+.skc span{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.skc b{font-size:30px;font-weight:800;line-height:1.15;color:var(--a)}
+.skc.c1 b{color:var(--ink)}
+.skc em{font-style:normal;font-size:12px;font-weight:700;color:var(--a);background:#fff;border:1px solid var(--t);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.skc small{display:block;font-size:11px;color:var(--a);font-weight:600;margin-top:2px;min-height:14px}
+.skc.c1{--a:#1f5fd1;--t:#e3edff}.skc.c2{--a:#13965a;--t:#dcf5e8}.skc.c3{--a:#e07b00;--t:#ffeedb}.skc.c4{--a:#d93636;--t:#ffe1e1}
 .pvwrap.sk{max-height:72vh}
-.sk .pv thead th{background:#fff1e6}
-.sk .pv .no{position:sticky;left:0;background:var(--card);z-index:1;min-width:52px;text-align:left}
-.sk .pv thead .no{z-index:3;background:#fff1e6}
-.sk .pv .kd{text-align:left;font-weight:600}
-.sk .pv .nm2{text-align:left;white-space:normal;width:300px;min-width:220px;max-width:340px}
+.sk .pv thead th{background:#eef3fc}
+.sk .pv .no,.sk .pv .kd,.sk .pv .nm2{position:sticky;background:var(--card);z-index:1}
+.sk .pv .no{left:0;min-width:52px;text-align:left}
+.sk .pv .kd{left:var(--l1,52px);text-align:left;font-weight:700;min-width:130px}
+.sk .pv .nm2{left:var(--l2,200px);text-align:left;white-space:normal;width:300px;min-width:220px;max-width:340px;box-shadow:6px 0 8px -6px rgba(20,40,90,.25)}
+.sk .pv thead .no,.sk .pv thead .kd,.sk .pv thead .nm2{z-index:4;background:#eef3fc}
 @media(min-width:1600px){.sk .pv .nm2{width:380px;max-width:420px}}
 .sk .pv .nm2 small{display:block;color:var(--mut);font-size:11px}
 .sk .pv td.neg{color:var(--rd);font-weight:700}.sk .pv td.zero{color:var(--mut)}
 .sk .pv td small{color:var(--mut);font-size:11px}
-.sk .pv thead tr:nth-child(2) th{top:37px;background:#fff6ee}
-.sk .pv .gh,.sk .pv .g1{border-left:2px solid #f1d9c6}
-@media(max-width:760px){.skcards{grid-template-columns:repeat(2,minmax(0,1fr))}.skc b{font-size:24px}}
+.sk .pv thead tr:nth-child(2) th{top:37px}
+.sk .pv th.sj{background:#dbe8ff;color:#0c3696;min-width:120px}
+.sk .pv td.sj{background:#f5f9ff;border-left:2px solid #bcd3fb;border-right:2px solid #bcd3fb;text-align:center}
+.sk .pv td.sj b{display:inline-block;background:#e3edff;color:#0c3696;font-weight:800;font-size:13.5px;border-radius:999px;padding:3px 10px}
+.sk .pv td.sj b small{color:#3d63b8}
+.sk .pv td.sj.neg b{background:#ffe1e1;color:var(--rd)}
+.sk .pv .gh,.sk .pv .g1{border-left:2px solid #d9e2f1}
+.sk .pv thead .w0{background:#e6f0ff;color:#1f5fd1}.sk .pv thead .w1{background:#e3f6ec;color:#13804e}.sk .pv thead .w2{background:#f1ebff;color:#6a3fc8}
+.sk .pv thead tr:nth-child(2) .w0{background:#f1f6ff}.sk .pv thead tr:nth-child(2) .w1{background:#eefaf3}.sk .pv thead tr:nth-child(2) .w2{background:#f7f3ff}
+@media(max-width:760px){.skcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skc{padding:12px;gap:10px;flex-direction:column;align-items:flex-start}.skc>svg{width:32px;height:32px}.skc b{font-size:24px}.skc em{margin-left:0}
+ .sk .pv .no{position:static}.sk .pv .kd{left:0;min-width:0}.sk .pv .nm2{position:static;box-shadow:none;width:200px;min-width:170px}.sk .pv .kd{box-shadow:6px 0 8px -6px rgba(20,40,90,.25)}}
 
 .sidetop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 nav.side .sidetop .logo{margin:0 0 0 8px}
@@ -1200,19 +1217,38 @@ async function stok(){
  let t;document.getElementById('sq').oninput=e=>{st.sq=e.target.value;clearTimeout(t);t=setTimeout(()=>{st.slim=200;re()},200)};
  re();
 }
+const SKI={
+ ok:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#dcf5e8"/><path d="M20 9l10 5v12l-10 5-10-5V14z" fill="none" stroke="#13965a" stroke-width="2.4" stroke-linejoin="round"/><path d="M15.5 20.5l3.2 3.2 6-6.2" fill="none" stroke="#13965a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ empty:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#ffeedb"/><path d="M20 9l10 5v12l-10 5-10-5V14z" fill="none" stroke="#e07b00" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="3.5 2.5"/><path d="M10 14l10 5 10-5" fill="none" stroke="#e07b00" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+ neg:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#ffe1e1"/><path d="M20 10.5l10.5 18h-21z" fill="none" stroke="#d93636" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 17v5.5" stroke="#d93636" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="25.6" r="1.5" fill="#d93636"/></svg>'};
+// Samakan pilihan filter Status dengan kartu yang diklik
+function syncStatusPick(){
+ const mp=main().querySelector('.sf .mp[data-key=status]');if(!mp)return;const s=st.sf.status,boxes=[...mp.querySelectorAll('input[type=checkbox]')];
+ boxes.forEach(b=>b.checked=!s.length||s.includes(b.value));
+ const sm=mp.querySelector('summary');sm.textContent=!s.length?sm.dataset.all||'Semua status':s.length===1?boxes.find(b=>b.value===s[0]).closest('.ck').textContent.trim():s.length+' dipilih';
+}
 function renderStock(){
  const words=(st.sq||'').toLowerCase().split(/\s+/).filter(Boolean),f=st.sf;
- const list=st.sk.items.filter(x=>(!words.length||words.every(w=>(x.no+' '+x.name).toLowerCase().includes(w)))&&(!f.cat.length||f.cat.includes(x.cat))&&(!f.panjang.length||f.panjang.includes(x.panjang))&&(!f.warna.length||f.warna.includes(x.warna))&&(!f.ukuran.length||f.ukuran.includes(x.ukuran))&&(!f.status.length||f.status.includes(x.status)));
- const c=k=>list.filter(x=>x.status===k).length;
- document.getElementById('skc').innerHTML=`<div class="skcards"><div class="skc c1"><span>Total item</span><b>${list.length.toLocaleString('id-ID')}</b></div><div class="skc c2"><span>Ready stok</span><b style="color:var(--gr)">${c('Ready').toLocaleString('id-ID')}</b></div><div class="skc c3"><span>Stok kosong</span><b>${c('Kosong').toLocaleString('id-ID')}</b></div><div class="skc c4"><span>Stok negatif</span><b style="color:var(--or)">${c('Negatif').toLocaleString('id-ID')}</b></div></div>`;
+ // fx = hasil semua filter kecuali Status (dipakai untuk angka kartu), list = ditambah filter Status
+ const fx=st.sk.items.filter(x=>(!words.length||words.every(w=>(x.no+' '+x.name).toLowerCase().includes(w)))&&(!f.cat.length||f.cat.includes(x.cat))&&(!f.panjang.length||f.panjang.includes(x.panjang))&&(!f.warna.length||f.warna.includes(x.warna))&&(!f.ukuran.length||f.ukuran.includes(x.ukuran)));
+ const list=fx.filter(x=>!f.status.length||f.status.includes(x.status));
+ const n=fx.length,c=k=>fx.filter(x=>x.status===k).length,one=f.status.length===1?f.status[0]:null;
+ const card=(k,cls,ic,lbl,v,pct)=>{const on=k?one===k:!f.status.length;return `<button type="button" class="skc ${cls}${on?' on':''}" data-ss="${k}" aria-pressed="${on}" title="${k?(on?'Klik lagi untuk menampilkan semua':'Klik untuk menampilkan '+lbl.toLowerCase()+' saja'):'Tampilkan semua barang'}">${ic}<div class="tx"><span>${lbl}</span><b>${v.toLocaleString('id-ID')}</b>${pct!=null&&n?`<em>${f1(pct*100)}%</em>`:''}<small>${on&&k?'Filter aktif':''}</small></div></button>`};
+ document.getElementById('skc').innerHTML=`<div class="skcards">${card('','c1',IC.box,'Total item',n)}${card('Ready','c2',SKI.ok,'Ready stok',c('Ready'),c('Ready')/n)}${card('Kosong','c3',SKI.empty,'Stok kosong',c('Kosong'),c('Kosong')/n)}${card('Negatif','c4',SKI.neg,'Stok negatif',c('Negatif'))}</div>`;
+ document.querySelectorAll('#skc [data-ss]').forEach(b=>b.onclick=()=>{const k=b.dataset.ss;st.sf.status=!k||one===k?[]:[k];syncStatusPick();st.slim=200;renderStock()});
  const whs=GUDANG,shown=list.slice(0,st.slim);
  const el=document.getElementById('skt');
  if(!list.length){el.innerHTML='<div class="empty-m"><img src="maskot.webp" alt="">Barang tidak ditemukan. Coba kata atau filter lain, ya.</div>';return}
  const u1=(v,x)=>v?`${mtr(v)} <small>${esc(x.unit)}</small>`:'–',u2=(v,x)=>v&&x.ratio2?`${mtr(v/x.ratio2)} <small>${esc(x.unit2)}</small>`:'–';
- el.innerHTML=`<div class="pvwrap sk"><table class="pv"><thead><tr><th class="no" rowspan="2">No.</th><th class="kd" rowspan="2">Kode barang</th><th class="nm2" rowspan="2">Deskripsi barang</th><th rowspan="2">Siap jual</th>${whs.map(w=>`<th colspan="2" class="gh">${esc(w)}</th>`).join('')}</tr><tr>${whs.map(()=>'<th class="u">Unit 1</th><th class="u">Unit 2</th>').join('')}</tr></thead>
- <tbody>${shown.map((x,i)=>`<tr><td class="no">${i+1}</td><td class="kd">${esc(x.no)}</td><td class="nm2">${esc(x.name)}<small>${esc(x.cat)}</small></td><td><b>${x.avail==null?'–':u1(x.avail,x)}</b></td>${whs.map(w=>{const v=x.wh[w]||0,c=v<0?'neg':'';return `<td class="${c} g1">${u1(v,x)}</td><td class="${c}">${u2(v,x)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+ el.innerHTML=`<div class="pvwrap sk"><table class="pv"><thead><tr><th class="no" rowspan="2">No.</th><th class="kd" rowspan="2">Kode barang</th><th class="nm2" rowspan="2">Deskripsi barang</th><th class="sj" rowspan="2">Siap jual</th>${whs.map((w,j)=>`<th colspan="2" class="gh w${j%3}">${esc(w)}</th>`).join('')}</tr><tr>${whs.map((w,j)=>`<th class="u gh w${j%3}">Unit 1</th><th class="u w${j%3}">Unit 2</th>`).join('')}</tr></thead>
+ <tbody>${shown.map((x,i)=>`<tr><td class="no">${i+1}</td><td class="kd">${esc(x.no)}</td><td class="nm2">${esc(x.name)}<small>${esc(x.cat)}</small></td><td class="sj${x.avail<0?' neg':''}">${x.avail==null||!x.avail?'–':`<b>${u1(x.avail,x)}</b>`}</td>${whs.map(w=>{const v=x.wh[w]||0,c=v<0?'neg':'';return `<td class="${c} g1">${u1(v,x)}</td><td class="${c}">${u2(v,x)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
  ${list.length>shown.length?`<button id="skmore" style="margin-top:12px">Tampilkan semua (${list.length.toLocaleString('id-ID')} barang)</button>`:''}
- <p class="sub" style="margin-top:8px">Hanya barang aktif. Unit 1 = satuan dasar (misalnya Mtr), Unit 2 = satuan besar (misalnya Rol) sesuai pengaturan barang di Accurate. Siap jual dari Accurate (semua gudang). Stok diperbarui otomatis sekitar tiap 5 menit.</p>`;
+ <p class="sub" style="margin-top:8px">Klik kartu di atas untuk menyaring status stok. Kolom kode dan deskripsi tetap terlihat saat tabel digeser ke samping. Hanya barang aktif. Unit 1 = satuan dasar (misalnya Mtr), Unit 2 = satuan besar (misalnya Rol) sesuai pengaturan barang di Accurate. Siap jual dari Accurate (semua gudang). Stok diperbarui otomatis sekitar tiap 5 menit.</p>`;
+ // Posisi kolom beku mengikuti lebar kolom No. dan Kode yang sebenarnya
+ const tb=el.querySelector('table'),wr=el.querySelector('.pvwrap'),h1=tb.querySelector('thead .no'),h2=tb.querySelector('thead .kd');
+ const fit=()=>{if(!tb.isConnected||!tb.offsetWidth)return;const z=tb.getBoundingClientRect().width/tb.offsetWidth||1;
+  const a=getComputedStyle(h1).position==='sticky'?h1.getBoundingClientRect().width/z:0;tb.style.setProperty('--l1',a+'px');tb.style.setProperty('--l2',(a+h2.getBoundingClientRect().width/z)+'px')};
+ fit();if(st.skRO)st.skRO.disconnect();if(window.ResizeObserver){st.skRO=new ResizeObserver(()=>requestAnimationFrame(fit));st.skRO.observe(wr)}
  const mb=document.getElementById('skmore');if(mb)mb.onclick=()=>{st.slim=1e9;renderStock()};
 }
 /* ================= admin ================= */
