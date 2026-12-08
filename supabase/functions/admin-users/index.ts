@@ -34,9 +34,9 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   const safeLink = (props: any, type: string) =>
     redirectTo && props?.hashed_token ? `${redirectTo}?t=${encodeURIComponent(props.hashed_token)}&k=${type}` : props.action_link;
-  // sales: satu nama; supervisor: beberapa nama dipisah ';' (dibaca my_salesmen() di database); lainnya: semua
+  // sales & supervisor: satu atau beberapa nama salesman Accurate dipisah ';' (dibaca my_salesmen() di database); lainnya: semua
   const clean = (role: string, s: unknown) =>
-    role === "sales" ? names(s)[0] ?? null : role === "supervisor" ? names(s).join(";") || null : null;
+    role === "sales" || role === "supervisor" ? names(s).join(";") || null : null;
 
   if (body.action === "invite") {
     const email = String(body.email ?? "").trim().toLowerCase();
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     const nama = String(body.nama ?? "").trim();
     const salesman = clean(role, body.salesman);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return out({ error: "Email tidak valid" }, 400);
-    if (role === "sales" && !salesman) return out({ error: "Pilih nama salesman" }, 400);
+    if (role === "sales" && !salesman) return out({ error: "Centang minimal satu nama salesman" }, 400);
     if (role === "supervisor" && !salesman) return out({ error: "Centang minimal satu sales" }, 400);
     const { data, error } = await admin.auth.admin.generateLink({ type: "invite", email, options: { data: { nama }, redirectTo } });
     if (error) return out({ error: error.message }, 400);

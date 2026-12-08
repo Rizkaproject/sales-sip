@@ -17,7 +17,7 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 
 ## Aturan data yang sudah disepakati
 - **Salesman = salesman default di data pelanggan (saat ini)**, sama seperti laporan Accurate "Penjualan Pelanggan per Barang" dan Looker. Diatur `settings.salesman_basis` = `pelanggan` (bisa `faktur`), lewat fungsi `line_salesman()`. Tabel `customers` diperbarui tiap 3 jam. Untuk 2027 akan dibahas lagi dengan atasan.
-- Nama salesman Accurate dipetakan ke nama target lewat `salesman_map` (menu Administrator → Nama salesman).
+- **Nama salesman langsung mengikuti Accurate** (sejak 8 Des 2026; `salesman_map` dikosongkan, cadangan di `private.salesman_map_backup`). Target diisi per nama Accurate. Akun sales/supervisor dicentang satu atau beberapa nama Accurate (`profiles.salesman` dipisah `;`).
 - **Retur mengurangi omset** di bulan returnya (nilai `returnAmount`, sebelum pajak).
 - Omset = `salesAmount` (sebelum pajak). Sudah dicek: Jan–Nov 2026 sama persis dengan laporan Accurate.
 - Cabang dari akhiran nomor faktur (`/JKT`, `/SBY`).
@@ -29,7 +29,7 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.
-- Nama salesman dari data pelanggan yang belum dipetakan (mis. "Raufan (Eswin)", "Eswin (Zhengga)") — keputusan admin.
+- Nama berkurung (mis. "Raufan (Eswin)", "Eswin (Zhengga)") tidak masuk target mana pun sampai admin menambah targetnya; Sales JKT 1/2 dan SBY 1 bukan nama Accurate — keputusan admin.
 - Porsi target per Nama HPP belum dipakai di dashboard (ditawarkan, belum dijawab).
 - Upload HPP Desember awal Januari 2027.
 - Project Supabase masih di akun pribadi; rencana pindah ke akun perusahaan setelah disetujui Pak Ryan.

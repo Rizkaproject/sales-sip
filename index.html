@@ -90,6 +90,7 @@ th[data-k]{cursor:pointer}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;align-items:start}
 .inv{display:grid;gap:12px}
 .roles{display:grid;gap:8px;margin-top:14px}
+.ckq{margin-top:6px;min-height:38px}
 .ckl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 12px;max-height:240px;overflow:auto;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .ckl label{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500;padding:5px 0;cursor:pointer}
 .ckl input{width:auto;min-height:0;margin:0}
@@ -1278,16 +1279,16 @@ function renderStock(){
 /* ================= admin ================= */
 async function adminView(){
  st.tok=(st.tok||0)+1;
- const tabs=[['user','Pengguna'],['map','Nama salesman'],['pindah','Pindah salesman'],['rule','Rumus & target'],['hpp','Upload HPP'],['sync','Sinkron Accurate']];
+ const tabs=[['user','Pengguna'],['pindah','Pindah salesman'],['rule','Rumus & target'],['hpp','Upload HPP'],['sync','Sinkron Accurate']];
  main().innerHTML=title('Administrator','Atur akses, rumus profit, dan data')+`<div class="tabs">${tabs.map(([k,l])=>`<button data-t="${k}" class="${st.adm===k?'on':''}">${l}</button>`).join('')}</div><div id="ad"><div class="loading">Memuat…</div></div>`;
  main().querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{st.adm=b.dataset.t;adminView()});
- ({user:admUsers,map:admMap,pindah:admPindah,rule:admRule,hpp:admHpp,sync:admSync})[st.adm]();
+ ({user:admUsers,pindah:admPindah,rule:admRule,hpp:admHpp,sync:admSync})[st.adm]();
 }
 const ad=()=>document.getElementById('ad')||document.createElement('div');
-async function salesmanNames(){
- const [t,m,u]=await Promise.all([sb.from('targets').select('salesman').eq('year',st.year),sb.from('salesman_map').select('nama'),sb.rpc('unmapped_salesmen')]);
- return [...new Set([...(t.data||[]).map(x=>x.salesman),...(m.data||[]).map(x=>x.nama),...(u.data||[]).map(x=>x.accurate_name)])].sort();
-}
+// Semua nama salesman di Accurate (faktur + data pelanggan): [{n, c (jumlah baris), d (tanggal terakhir)}]
+async function accNames(){const {data,error}=await sb.rpc('salesman_list');if(error){toast('Gagal memuat nama salesman: '+error.message);return []}
+ return (data||[]).map(([n,c,d])=>({n,c:num(c),d}))}
+async function salesmanNames(){return (await accNames()).map(x=>x.n)}
 async function fn(name,body){const {data,error}=await sb.functions.invoke(name,{body});if(error||data?.error)throw new Error(data?.error||error.message);return data}
 function showLink(t,link){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card"><h3>${esc(t)}</h3><p class="sub">Kirim link ini ke orangnya (misalnya lewat WhatsApp). Link hanya bisa dipakai sekali dan ada batas waktunya.</p><div class="linkbox"><input readonly value="${esc(link)}"><button class="pri" id="cp">Salin</button></div><button id="cx" style="margin-top:12px">Tutup</button></div>`;
  document.body.appendChild(m);m.querySelector('#cp').onclick=()=>copy(link);m.querySelector('#cx').onclick=()=>m.remove()}
@@ -1296,56 +1297,44 @@ async function admUsers(){
  const tk=st.tok;
  const [{data:us},names]=await Promise.all([sb.from('profiles').select('*').order('nama'),salesmanNames()]);
  const so=cur=>`<option value="">– pilih –</option>`+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
- const ck=(cur,nm)=>{const c=smList(cur);return `<div class="ckl">${[...new Set([...names,...c])].map(n=>`<label><input type="checkbox" name="${nm}" value="${esc(n)}"${c.includes(n)?' checked':''}>${esc(n)}</label>`).join('')}</div>`};
+ const ck=(cur,nm)=>{const c=smList(cur);return `<input class="ckq" placeholder="Cari nama salesman…" autocomplete="off"><div class="ckl">${[...new Set([...c,...names])].map(n=>`<label><input type="checkbox" name="${nm}" value="${esc(n)}"${c.includes(n)?' checked':''}>${esc(n)}${names.includes(n)?'':' <small style="color:var(--rd)">(tidak ada di Accurate)</small>'}</label>`).join('')}</div>`};
+ const ckq=root=>root.querySelectorAll('.ckq').forEach(q=>q.oninput=()=>{const v=q.value.toLowerCase();q.nextElementSibling.querySelectorAll('label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(v)?'':'none')});
  const picked=(root,nm)=>[...root.querySelectorAll(`input[name="${nm}"]:checked`)].map(x=>x.value);
  if(tk!==st.tok)return;
  ad().innerHTML=`<section class="cols"><div class="card"><h3>Undang pengguna</h3><form class="inv" id="iv" style="margin-top:12px">
  <label class="lbl">Nama<input id="in" required placeholder="Nama lengkap"></label>
  <label class="lbl">Email<input id="ie" type="email" required placeholder="nama@federalkabel.com"></label>
  <label class="lbl">Role<select id="ir">${opt(Object.entries(ROLE),'sales')}</select></label>
- <label class="lbl" id="isw">Nama salesman (data yang boleh dilihat)<select id="is">${so('')}</select></label>
- <div class="lbl" id="isv" style="display:none">Sales yang boleh dilihat (centang satu atau lebih)${ck('','iv-sm')}</div>
+ <div class="lbl" id="isv">Nama salesman di Accurate yang boleh dilihat (centang satu atau lebih)${ck('','iv-sm')}</div>
  <button class="pri" type="submit">Buat link undangan</button><div class="err" id="ier"></div></form>
- <div class="roles"><div><b>Sales</b> · hanya melihat toko dan angka miliknya sendiri</div><div><b>Supervisor</b> · melihat sales yang dipilih admin saja, termasuk ranking di antara mereka</div><div><b>Manager Sales</b> · melihat semua sales dan ranking</div><div><b>Admin</b> · semua akses, undang pengguna, ubah rumus profit</div></div></div>
+ <div class="roles"><div><b>Sales</b> · hanya melihat toko dan angka dari nama salesman Accurate yang dicentang (boleh lebih dari satu, misal Eswin dan Eswin (Zhengga))</div><div><b>Supervisor</b> · melihat nama salesman yang dicentang, termasuk ranking di antara mereka</div><div><b>Manager Sales</b> · melihat semua sales dan ranking</div><div><b>Admin</b> · semua akses, undang pengguna, ubah rumus profit</div></div></div>
  <div class="card"><h3>Daftar pengguna</h3><div class="sub">${us.length} orang</div><div class="scroll"><table class="stack"><thead><tr><th>Nama</th><th>Role</th><th>Salesman</th><th>Status</th><th></th></tr></thead><tbody>
  ${us.map(u=>`<tr data-id="${u.id}"><td><div class="who"><span class="av">${esc(ini(u.nama))}</span><div><b>${esc(u.nama)}</b><div class="sub">${esc(u.email)}</div></div></div></td>
  <td><select data-role ${u.id===st.me.id?'disabled':''} style="min-width:140px">${opt(Object.entries(ROLE),u.role)}</select></td>
- <td>${u.role==='sales'?`<select data-sm style="min-width:160px">${so(u.salesman)}</select>`:u.role==='supervisor'?`<div class="svl">${smList(u.salesman).map(esc).join(', ')||'<span style="color:var(--rd)">Belum dipilih</span>'}</div><button data-sv class="sm-btn">Pilih sales</button>`:'<span class="sub">Semua</span>'}</td>
+ <td>${u.role==='sales'||u.role==='supervisor'?`<div class="svl">${smList(u.salesman).map(esc).join(', ')||'<span style="color:var(--rd)">Belum dipilih</span>'}</div><button data-sv class="sm-btn">Pilih nama</button>`:'<span class="sub">Semua</span>'}</td>
  <td><span class="pill" style="background:var(--bg);color:${u.status==='Aktif'?'var(--gr)':'var(--am)'}">${esc(u.status)}</span></td>
  <td><div class="row-actions">${u.id===st.me.id?'':`<button data-link class="sm-btn">Link masuk</button><button data-del class="sm-btn">Hapus</button>`}</div></td></tr>`).join('')}</tbody></table></div></div></section>`;
- const ir=document.getElementById('ir'),isw=document.getElementById('isw'),isv=document.getElementById('isv');ir.onchange=()=>{isw.style.display=ir.value==='sales'?'':'none';isv.style.display=ir.value==='supervisor'?'':'none'};
+ const ir=document.getElementById('ir'),isv=document.getElementById('isv');ckq(ad());ir.onchange=()=>{isv.style.display=ir.value==='sales'||ir.value==='supervisor'?'':'none'};
  document.getElementById('iv').addEventListener('submit',async e=>{e.preventDefault();const er=document.getElementById('ier');
-  const salesman=ir.value==='supervisor'?picked(isv,'iv-sm'):document.getElementById('is').value;
-  if(ir.value==='supervisor'&&!salesman.length){er.textContent='Centang minimal satu sales.';return}
+  const lim=ir.value==='sales'||ir.value==='supervisor',salesman=lim?picked(isv,'iv-sm'):null;
+  if(lim&&!salesman.length){er.textContent='Centang minimal satu nama salesman.';return}
   er.textContent='Membuat link…';
   try{const r=await fn('admin-users',{action:'invite',nama:document.getElementById('in').value.trim(),email:document.getElementById('ie').value.trim(),role:ir.value,salesman,redirectTo:SITE});
    await admUsers();showLink('Link undangan siap',r.link)}catch(x){er.textContent=x.message}});
  ad().querySelectorAll('tr[data-id]').forEach(tr=>{const id=tr.dataset.id,u=us.find(x=>x.id===id)||{};
-  const save=async list=>{const role=tr.querySelector('[data-role]').value,sm=tr.querySelector('[data-sm]');
-   const salesman=list||(sm?sm.value:smList(u.salesman));
+  const save=async list=>{const role=tr.querySelector('[data-role]').value;
+   const salesman=list||smList(u.salesman);
    try{await fn('admin-users',{action:'update',id,role,salesman});toast('Tersimpan');admUsers()}catch(x){toast(x.message)}};
-  tr.querySelector('[data-role]').onchange=()=>save();const sm=tr.querySelector('[data-sm]');if(sm)sm.onchange=()=>save();
+  tr.querySelector('[data-role]').onchange=()=>save();
   const sv=tr.querySelector('[data-sv]');if(sv)sv.onclick=()=>{const m=document.createElement('div');m.className='modal';
-   m.innerHTML=`<div class="card"><h3>Sales untuk ${esc(u.nama)}</h3><p class="sub">Supervisor hanya bisa melihat angka, toko dan ranking sales yang dicentang.</p>${ck(u.salesman,'sv-sm')}<div class="err" id="sver"></div><div class="row-actions" style="margin-top:12px"><button class="pri" id="svok">Simpan</button><button id="cx">Batal</button></div></div>`;
-   document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('#cx').onclick=()=>m.remove();
-   m.querySelector('#svok').onclick=async()=>{const l=picked(m,'sv-sm');if(!l.length){m.querySelector('#sver').textContent='Centang minimal satu sales.';return}m.remove();await save(l)}};
+   m.innerHTML=`<div class="card"><h3>Nama salesman untuk ${esc(u.nama)}</h3><p class="sub">${u.role==='sales'?'Akun sales ini hanya melihat angka dan toko dari nama yang dicentang. Angkanya dijumlah.':'Supervisor hanya bisa melihat angka, toko dan ranking nama yang dicentang.'}</p>${ck(u.salesman,'sv-sm')}<div class="err" id="sver"></div><div class="row-actions" style="margin-top:12px"><button class="pri" id="svok">Simpan</button><button id="cx">Batal</button></div></div>`;
+   document.body.appendChild(m);ckq(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('#cx').onclick=()=>m.remove();
+   m.querySelector('#svok').onclick=async()=>{const l=picked(m,'sv-sm');if(!l.length){m.querySelector('#sver').textContent='Centang minimal satu nama salesman.';return}m.remove();await save(l)}};
   const l=tr.querySelector('[data-link]');if(l)l.onclick=async()=>{try{const r=await fn('admin-users',{action:'link',id,redirectTo:SITE});showLink('Link masuk',r.link)}catch(x){toast(x.message)}};
   const d=tr.querySelector('[data-del]');if(d)d.onclick=async()=>{if(!d.dataset.c){d.dataset.c=1;d.textContent='Yakin?';d.classList.add('danger');return}
    try{await fn('admin-users',{action:'delete',id});toast('Pengguna dihapus');admUsers()}catch(x){toast(x.message)}}});
 }
 
-async function admMap(){
- const tk=st.tok;
- const [{data:mp},{data:un},{data:tg}]=await Promise.all([sb.from('salesman_map').select('*').order('accurate_name'),sb.rpc('unmapped_salesmen'),sb.from('targets').select('salesman').eq('year',st.year)]);
- const tnames=(tg||[]).map(x=>x.salesman).sort();
- if(tk!==st.tok)return;
- ad().innerHTML=`<section class="cols"><div class="card"><h3>Nama di Accurate belum dipasangkan</h3><div class="sub">Nama salesman di faktur Accurate kadang pendek (misalnya "Eswin"). Pasangkan ke nama di target supaya angkanya tergabung.</div>
- ${(un||[]).length?`<div class="scroll"><table class="stack"><thead><tr><th>Nama di Accurate</th><th class="n">Baris</th><th>Pasangkan ke</th></tr></thead><tbody>${un.map(x=>`<tr><td><b>${esc(x.accurate_name)}</b></td><td class="n">${num(x.lines).toLocaleString('id-ID')}</td><td><select data-un="${esc(x.accurate_name)}"><option value="">– biarkan –</option>${tnames.map(n=>`<option>${esc(n)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Semua nama sudah dipasangkan.</p>'}</div>
- <div class="card"><h3>Sudah dipasangkan</h3><div class="sub">Cek ulang, terutama yang dipasangkan otomatis.</div><div class="scroll"><table class="stack"><thead><tr><th>Nama di Accurate</th><th>Nama laporan</th><th></th></tr></thead><tbody>${(mp||[]).map(x=>`<tr><td>${esc(x.accurate_name)}</td><td><b>${esc(x.nama)}</b></td><td class="n"><button class="sm-btn" data-rm="${esc(x.accurate_name)}">Lepas</button></td></tr>`).join('')}</tbody></table></div></div></section>`;
- ad().querySelectorAll('[data-un]').forEach(s=>s.onchange=async()=>{if(!s.value)return;const {error}=await sb.from('salesman_map').upsert({accurate_name:s.dataset.un,nama:s.value});
-  if(error){toast(error.message);return}await sb.from('change_log').insert({by_name:st.me.nama,action:`memasangkan ${s.dataset.un} ke ${s.value}`});await sb.rpc('request_refresh');toast('Tersimpan');admMap()});
- ad().querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('salesman_map').delete().eq('accurate_name',b.dataset.rm);if(error){toast(error.message);return}await sb.rpc('request_refresh');toast('Dilepas');admMap()});
-}
 
 // Tab "Pindah salesman": dasar salesman (pelanggan/faktur) + laporan perpindahan salesman per pelanggan
 async function admPindah(){
@@ -1366,7 +1355,7 @@ async function admPindah(){
  </div>
  <details class="bcmp"><summary>Lihat dampaknya ke omset per salesman (${y})</summary>${pindahCmp()}</details>
  <div class="bsact"><button class="pri" id="bsok" disabled>Terapkan</button><span class="sub">Pilih salah satu, lalu tekan Terapkan. Dashboard menghitung ulang ±1 menit.</span></div></div>
- <section class="card" style="margin-top:18px"><div class="head" style="margin:0 0 6px"><div><h3>Laporan pindah salesman ${y}</h3><div class="sub">Berdasarkan nama salesman di faktur (sudah dirapikan lewat tab Nama salesman), dihitung per cabang: faktur JKT hanya dibandingkan dengan faktur JKT, dst. Klik tanggal untuk melihat nomor fakturnya, lalu cek manual di Accurate.</div></div>${dlBtns()}</div>
+ <section class="card" style="margin-top:18px"><div class="head" style="margin:0 0 6px"><div><h3>Laporan pindah salesman ${y}</h3><div class="sub">Berdasarkan nama salesman di faktur Accurate, dihitung per cabang: faktur JKT hanya dibandingkan dengan faktur JKT, dst. Klik tanggal untuk melihat nomor fakturnya, lalu cek manual di Accurate.</div></div>${dlBtns()}</div>
  <div id="pmk"></div>
  <div class="filters" style="margin:10px 0">${searchBox('pq','Cari pelanggan',st.pq,'Ketik nama pelanggan…')}<label class="lbl">Salesman (dari atau ke)<select id="ps"><option value="">Semua salesman</option>${sm.map(v=>nm(v,v===st.ps)).join('')}</select></label><label class="lbl">Cabang<select id="pc"><option value="">Semua cabang</option>${cbs.map(v=>nm(v,v===st.pc)).join('')}</select></label><label class="lbl">Bulan<select id="pb"><option value="0">Semua bulan</option>${BLN.map((b,i)=>`<option value="${i+1}"${st.pb===i+1?' selected':''}>${b}</option>`).join('')}</select></label></div>
  <div id="pmt"></div></section>`;
@@ -1384,7 +1373,7 @@ async function admPindah(){
   const sh=list.slice(0,st.plim||200);
   el.innerHTML=`<div class="pvwrap"><table class="pv pmv"><thead><tr><th>Tanggal pindah</th><th class="l">Pelanggan</th><th>Cabang</th><th class="l">Dari</th><th></th><th class="l">Ke</th><th>Omset sejak pindah</th></tr></thead><tbody>${sh.map((r,i)=>`<tr><td><button type="button" class="pdt" data-pi="${i}" title="Lihat nomor faktur">${tgl(r.d)}</button></td><td class="l"><b>${esc(r.c)}</b>${cnt[r.ck]>1?` <span class="pill mglo" title="Pindah ${cnt[r.ck]} kali di cabang ${esc(r.cb)} tahun ${y}">${cnt[r.ck]}×</span>`:''}<small>${esc(r.k)}</small></td><td><span class="cbg">${esc(r.cb)}</span></td><td class="l dari">${esc(r.dari)}</td><td class="ar">→</td><td class="l ke"><b>${esc(r.ke)}</b></td><td>${rp(r.om)}</td></tr>`).join('')}</tbody></table></div>
   ${list.length>sh.length?`<button id="pmore" style="margin-top:12px">Tampilkan semua (${list.length.toLocaleString('id-ID')})</button>`:''}
-  <p class="sub" style="margin-top:8px">Label <b>2×</b>, <b>3×</b> = pelanggan itu pindah lebih dari sekali di cabang yang sama tahun ini. Sering terjadi kalau nama salesman di faktur ditulis berbeda-beda (misalnya "Agung" dan "Agung (SAA Sby)"). Rapikan di tab <b>Nama salesman</b> supaya tidak terhitung pindah.</p>`;
+  <p class="sub" style="margin-top:8px">Label <b>2×</b>, <b>3×</b> = pelanggan itu pindah lebih dari sekali di cabang yang sama tahun ini. Sering terjadi kalau nama salesman di faktur ditulis berbeda-beda (misalnya "Agung" dan "Agung (SAA Sby)"). Kalau perlu, samakan penulisan nama salesman di Accurate.</p>`;
   el.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>pindahFaktur(sh[+b.dataset.pi]));
   const mb=document.getElementById('pmore');if(mb)mb.onclick=()=>{st.plim=1e9;re()}};
  let t;document.getElementById('pq').oninput=e=>{st.pq=e.target.value;clearTimeout(t);t=setTimeout(()=>{st.plim=200;re()},200)};
@@ -1414,7 +1403,7 @@ function pindahList(){
 function pindahCmp(){
  const r=st.pm.cmp.filter(([,p,f])=>Math.abs(num(f)-num(p))>=5e5);
  if(!r.length)return '<p class="empty">Tidak ada perbedaan.</p>';
- return `<div class="pvwrap" style="max-height:50vh;margin-top:10px"><table class="pv pmv"><thead><tr><th class="l">Salesman</th><th>Dasar pelanggan</th><th>Dasar faktur</th><th>Selisih</th></tr></thead><tbody>${r.map(([n,p,f])=>{p=num(p);f=num(f);return `<tr><td class="l">${esc(n)}</td><td>${rp(p)}</td><td>${rp(f)}</td><td style="color:${f>=p?'var(--gr)':'var(--rd)'};font-weight:700">${f>=p?'+':''}${rp(f-p)}</td></tr>`}).join('')}</tbody></table></div><p class="sub" style="margin-top:6px">Total omset tidak berubah, hanya pembagiannya antar salesman. Nama yang sudah dipasangkan di tab Nama salesman sudah digabung.</p>`;
+ return `<div class="pvwrap" style="max-height:50vh;margin-top:10px"><table class="pv pmv"><thead><tr><th class="l">Salesman</th><th>Dasar pelanggan</th><th>Dasar faktur</th><th>Selisih</th></tr></thead><tbody>${r.map(([n,p,f])=>{p=num(p);f=num(f);return `<tr><td class="l">${esc(n)}</td><td>${rp(p)}</td><td>${rp(f)}</td><td style="color:${f>=p?'var(--gr)':'var(--rd)'};font-weight:700">${f>=p?'+':''}${rp(f-p)}</td></tr>`}).join('')}</tbody></table></div><p class="sub" style="margin-top:6px">Total omset tidak berubah, hanya pembagiannya antar salesman. Nama mengikuti Accurate persis.</p>`;
 }
 function pindahExport(){
  const {list,cnt}=pindahList(),ex=[st.pc?'Cabang: '+st.pc:'',st.ps?'Salesman: '+st.ps:'',st.pb?'Bulan: '+BLN[st.pb-1]:'',st.pq?'Cari: "'+st.pq+'"':''].filter(Boolean).join(' · ');
@@ -1425,7 +1414,7 @@ function pindahExport(){
 async function admRule(){
  const tk=st.tok;
  const [{data:mr},{data:tg},{data:lg}]=await Promise.all([sb.from('month_rules').select('*').eq('year',st.ry).order('month'),sb.from('targets').select('*').eq('year',st.ry).order('salesman'),sb.from('change_log').select('*').order('at',{ascending:false}).limit(12)]);
- const [{data:hp},{data:hg},{data:ly},{data:un}]=await Promise.all([sb.from('hpp_targets').select('*').eq('year',st.ry),sb.rpc('hpp_group_list',{p_year:st.ry}),sb.rpc('omset_tahun',{p_year:st.ry-1}),sb.rpc('unmapped_salesmen')]);
+ const [{data:hp},{data:hg},{data:ly},un]=await Promise.all([sb.from('hpp_targets').select('*').eq('year',st.ry),sb.rpc('hpp_group_list',{p_year:st.ry}),sb.rpc('omset_tahun',{p_year:st.ry-1}),accNames()]);const accSet=new Set((un||[]).map(x=>x.n)),tgSet=new Set((tg||[]).map(t=>t.salesman));
  const hpct=Object.fromEntries((hp||[]).map(r=>[r.hpp_group,num(r.pct)])),lyo=Object.fromEntries((ly||[]).map(r=>[r.salesman,num(r.om)])),lyT=(ly||[]).reduce((a,r)=>a+num(r.om),0),tgT=(tg||[]).reduce((a,t)=>a+num(t.target),0);
  const groups=[...new Set([...(hg||[]),...Object.keys(hpct)])].filter(g=>g!=='Tanpa HPP');
  const tp=(mr||[]).reduce((a,r)=>a+num(r.pct_target),0),miss=(mr||[]).filter(r=>(st.ry<CUR_Y||r.month<=CUR_M)&&r.fed_op!=='tidak'&&r.fed_multiplier==null).map(r=>BLN[r.month-1]);
@@ -1445,8 +1434,8 @@ async function admRule(){
  ${(mr||[]).map(r=>`<tr><td><b>${BLN[r.month-1]}</b></td><td><input type="number" step="0.01" data-p="${r.month}" value="${r.pct_target}"></td><td><select data-o="${r.month}" style="min-width:120px">${opt([['kali','HPP × pengali'],['bagi','HPP ÷ pengali'],['tidak','Tanpa pengali']],r.fed_op)}</select></td><td><input type="number" step="0.01" data-x="${r.month}" value="${r.fed_multiplier??''}" placeholder="kosong"></td></tr>`).join('')}
  <tr><td><b>Total</b></td><td class="n" style="color:${Math.abs(tp-100)<0.01?'var(--gr)':'var(--rd)'};font-weight:700">${tp.toFixed(2).replace('.',',')}%</td><td></td><td></td></tr></tbody></table></div></div>
  <div style="display:grid;gap:18px"><div class="card"><h3>Target omset tahunan</h3><div class="sub">Target bulanan = target tahunan × % target bulan</div><div class="scroll"><table class="stack"><thead><tr><th>Salesman</th><th class="n">Pencapaian ${st.ry-1}</th><th class="n">Target ${st.ry} (Rp)</th></tr></thead><tbody>
- ${(tg||[]).map(t=>`<tr><td><div class="tgn"><span>${esc(t.salesman)}</span><span class="tga"><button type="button" class="sm-btn" data-rn="${esc(t.salesman)}" title="Ganti nama ${esc(t.salesman)}">Ganti nama</button><button type="button" class="sm-btn tgdel" data-rm="${esc(t.salesman)}" title="Hapus ${esc(t.salesman)} dari target ${st.ry}">Hapus</button></span></div></td><td class="n" style="color:var(--mut)">${lyo[t.salesman]?rp(lyo[t.salesman]):'–'}</td><td><input inputmode="numeric" class="rpin" data-t="${esc(t.salesman)}" value="${fmtN(t.target)}" style="max-width:190px"></td></tr>`).join('')}
- <tr class="ntr"><td colspan="3"><div class="ntb"><label class="lbl">Tambah salesman baru<input id="nts" list="ntl" placeholder="Ketik nama, misal Raufan" autocomplete="off"></label><datalist id="ntl">${(un||[]).map(x=>`<option value="${esc(x.accurate_name)}">`).join('')}</datalist><label class="lbl">Target ${st.ry} (Rp)<input id="ntv" inputmode="numeric" class="rpin" placeholder="0"></label><button type="button" class="pri" id="nta">+ Tambah</button></div><div class="sub" id="ntm">Pilih dari daftar supaya ejaannya sama persis dengan nama di Accurate (otomatis tergabung). Target boleh 0 dulu.</div></td></tr>
+ ${(tg||[]).map(t=>`<tr><td><div class="tgn"><span>${esc(t.salesman)}${accSet.has(t.salesman)?'':` <span class="pill mglo" title="Nama ini tidak ada di Accurate, jadi omsetnya 0. Ganti ke nama yang ada di Accurate atau hapus.">tidak ada di Accurate</span>`}</span><span class="tga"><button type="button" class="sm-btn" data-rn="${esc(t.salesman)}" title="Ganti nama ${esc(t.salesman)}">Ganti nama</button><button type="button" class="sm-btn tgdel" data-rm="${esc(t.salesman)}" title="Hapus ${esc(t.salesman)} dari target ${st.ry}">Hapus</button></span></div></td><td class="n" style="color:var(--mut)">${lyo[t.salesman]?rp(lyo[t.salesman]):'–'}</td><td><input inputmode="numeric" class="rpin" data-t="${esc(t.salesman)}" value="${fmtN(t.target)}" style="max-width:190px"></td></tr>`).join('')}
+ <tr class="ntr"><td colspan="3"><div class="ntb"><label class="lbl">Tambah salesman baru<input id="nts" list="ntl" placeholder="Ketik nama, misal Raufan" autocomplete="off"></label><datalist id="ntl">${(un||[]).filter(x=>!tgSet.has(x.n)).map(x=>`<option value="${esc(x.n)}">`).join('')}</datalist><label class="lbl">Target ${st.ry} (Rp)<input id="ntv" inputmode="numeric" class="rpin" placeholder="0"></label><button type="button" class="pri" id="nta">+ Tambah</button></div><div class="sub" id="ntm">Pilih dari daftar nama salesman di Accurate supaya omsetnya terbaca. Target boleh 0 dulu.</div></td></tr>
  <tr><td><b>Total</b></td><td class="n"><b>${lyT?rp(lyT):'–'}</b></td><td class="n"><b id="tgT">${rp(tgT)}</b></td></tr></tbody></table></div>
  <div class="sub" style="margin-top:8px">${lyT?`Pencapaian ${st.ry-1} terisi otomatis dari data penjualan. Total ikut menghitung penjualan yang belum dipetakan ke nama salesman.`:`Pencapaian ${st.ry-1} belum ada datanya. Nanti terisi otomatis.`}</div>
  <label class="lbl" style="margin-top:14px">Target margin profit (%)<input type="number" step="0.1" id="tm" value="${st.margin}" style="max-width:130px;text-align:right"></label></div>
@@ -1470,8 +1459,8 @@ async function admRule(){
  let dirty=false;ad().addEventListener('input',e=>{if(e.target.closest('.cols')&&!e.target.matches('#nts,#ntv'))dirty=true});
  const lose=()=>!dirty||confirm('Ada angka yang diubah tapi belum disimpan. Kalau lanjut, perubahan itu hilang. Lanjut?');
  ad().querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{if(!lose())return;const old=b.dataset.rn,m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="card" style="width:min(460px,100%)"><h3>Ganti nama salesman</h3><div class="sub">Nama lama: <b>${esc(old)}</b>. Nama ikut berganti di target semua tahun, di pasangan nama (tab Nama salesman), dan di akses pengguna.</div>
-  <label class="lbl" style="margin-top:12px">Nama baru<input id="rnv" list="ntl" value="${esc(old)}" autocomplete="off"></label><div class="sub" id="rnm" style="margin-top:6px">Pilih dari daftar supaya ejaannya sama dengan nama di Accurate.</div>
+  m.innerHTML=`<div class="card" style="width:min(460px,100%)"><h3>Ganti nama salesman</h3><div class="sub">Nama lama: <b>${esc(old)}</b>. Nama ikut berganti di target semua tahun dan di akses pengguna.</div>
+  <label class="lbl" style="margin-top:12px">Nama baru<input id="rnv" list="ntl" value="${esc(old)}" autocomplete="off"></label><div class="sub" id="rnm" style="margin-top:6px">Pilih dari daftar nama salesman di Accurate.</div>
   <div style="display:flex;gap:10px;margin-top:14px"><button class="pri" id="rnok" style="width:auto">Simpan nama baru</button><button id="rnx" style="width:auto">Batal</button></div></div>`;
   document.body.appendChild(m);const inp=m.querySelector('#rnv');inp.focus();inp.select();
   const close=()=>m.remove();m.querySelector('#rnx').onclick=close;m.onclick=e=>{if(e.target===m)close()};
@@ -1479,10 +1468,10 @@ async function admRule(){
    const ok=m.querySelector('#rnok');ok.disabled=true;ok.textContent='Menyimpan…';
    const {data,error}=await sb.rpc('rename_salesman',{p_old:old,p_new:nv});
    if(error){ok.disabled=false;ok.textContent='Simpan nama baru';msg.innerHTML=`<b style="color:var(--rd)">${esc(error.message)}</b>`;return}
-   await sb.rpc('request_refresh');close();toast(`${old} diganti menjadi ${nv}`+(data&&data.pasangan_baru?'. Nama lama di Accurate otomatis dipasangkan ke nama baru.':''));dirty=false;admRule()};
+   await sb.rpc('request_refresh');close();toast(`${old} diganti menjadi ${nv}`);dirty=false;admRule()};
   m.querySelector('#rnok').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}if(e.key==='Escape')close()}});
  ad().querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!lose())return;const nm=b.dataset.rm;
-  if(!confirm(`Hapus ${nm} dari daftar target ${st.ry}?\n\nTargetnya ikut terhapus. Kalau nama ini tidak dipakai di target tahun lain, pasangan namanya juga dilepas, sehingga nama dari Accurate-nya muncul lagi di "belum dipasangkan".`))return;
+  if(!confirm(`Hapus ${nm} dari daftar target ${st.ry}?\n\nTargetnya ikut terhapus. Omset penjualannya tetap ada, hanya tidak punya target.`))return;
   b.disabled=true;const {data,error}=await sb.rpc('delete_target_salesman',{p_year:st.ry,p_name:nm});
   if(error){b.disabled=false;toast('Gagal: '+error.message);return}
   await sb.rpc('request_refresh');toast(`${nm} dihapus dari target ${st.ry}`+(data&&data.pengguna?`. Catatan: ${data.pengguna} pengguna masih memakai nama ini, cek di tab Pengguna.`:''));dirty=false;admRule()});
