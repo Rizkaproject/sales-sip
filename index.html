@@ -520,7 +520,7 @@ main .filters:not([style]).stuck{box-shadow:0 8px 16px -10px rgba(15,40,100,.35)
 .otot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;background:#f5f8fe;border-radius:12px}.otot b{font-size:18px}
 .kjdel{color:var(--rd)}
 @media(max-width:520px){.olf{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pill.kjrm{background:#e8f4ff;color:#0b6aa8}
+.pill.kjrm{background:#e8f4ff;color:#0b6aa8}.pill.kjsm{background:#ffe6f2;color:#b0246a}
 .kjnx{color:#8a5a00;font-weight:600}
 .kjhist{width:100%;text-align:left;display:grid;gap:8px;margin-bottom:12px}
 .kjrem{background:#fff6dd;border:1.5px solid #f3d27a;border-radius:14px;padding:10px 14px}.kjrem p{margin:4px 0;font-size:16px;font-weight:600}.kjrem small{color:var(--mut)}
@@ -1617,11 +1617,11 @@ async function kjPesanan(){
  if(sa){const names=[...new Set(acc.map(o=>o.status_name||'-'))].sort();sa.innerHTML=opt([['all','Semua status'],...names.map(n=>[n,n])],names.includes(f.as)?f.as:'all');acc=acc.filter(o=>f.as==='all'||!names.includes(f.as)||(o.status_name||'-')===f.as)}
  const old=f.src!=='web'&&f.from<accMin?`<div class="card warn" style="margin-bottom:12px">Pesanan dari Accurate hanya tersedia mulai ${tglK(accMin+'T12:00:00+07:00')}. Tanggal sebelum itu belum ikut.</div>`:'';
  if(!rows.length&&!acc.length){el.innerHTML=old+'<div class="card"><div class="empty-m"><img src="maskot.webp" alt="">Belum ada pesanan di filter ini.</div></div>';return}
- const sum=a=>a.reduce((s,o)=>s+num(o.total),0),wait=o=>/menunggu/i.test(o.status_name||'');
+ const sum=a=>a.reduce((s,o)=>s+num(o.total),0),wait=o=>/menunggu/i.test(o.status_name||''),smOf=o=>/\/SM$/i.test(o.number||''),nSm=acc.filter(smOf).length;
  const webNew=rows.filter(o=>o.status==='baru');
  const kpi=f.src==='web'?`${kcard('c1',IC.users,'Pesanan',rows.length)}${kcard('c2',IC.coin,'Total nilai',rpF(sum(rows.filter(o=>o.status!=='batal'))))}${kcard('c3',IC.tag,'Belum diproses',webNew.length)}${kcard('c4',IC.users,'Dari calon pelanggan',rows.filter(o=>o.prospect_id&&!o.customer_no).length)}`
-  :f.src==='acc'?`${kcard('c1',IC.box,'Pesanan di Accurate',acc.length.toLocaleString('id-ID'))}${kcard('c2',IC.coin,'Total nilai',rpF(sum(acc)))}${kcard('c3',IC.tag,'Menunggu diproses',acc.filter(wait).length)}${kcard('c4',IC.reel,'Sudah terkirim penuh',acc.filter(o=>num(o.pct_shipped)>=100).length)}`
-  :`${kcard('c1',IC.coin,'Total semua pesanan',rpF(sum(acc)+sum(webNew)))}${kcard('c2',IC.box,'Di Accurate',rpF(sum(acc)),'',acc.length.toLocaleString('id-ID')+' pesanan')}${kcard('c3',IC.users,'Dari sales, belum masuk Accurate',rpF(sum(webNew)),'',webNew.length+' pesanan')}${kcard('c4',IC.tag,'Menunggu diproses di Accurate',acc.filter(wait).length)}`;
+  :f.src==='acc'?`${kcard('c1',IC.box,'Pesanan di Accurate',acc.length.toLocaleString('id-ID'),'',nSm?nSm.toLocaleString('id-ID')+' dari Salesmania':'')}${kcard('c2',IC.coin,'Total nilai',rpF(sum(acc)))}${kcard('c3',IC.tag,'Menunggu diproses',acc.filter(wait).length)}${kcard('c4',IC.reel,'Sudah terkirim penuh',acc.filter(o=>num(o.pct_shipped)>=100).length)}`
+  :`${kcard('c1',IC.coin,'Total semua pesanan',rpF(sum(acc)+sum(webNew)))}${kcard('c2',IC.box,'Di Accurate',rpF(sum(acc)),'',acc.length.toLocaleString('id-ID')+' pesanan'+(nSm?' · '+nSm.toLocaleString('id-ID')+' Salesmania':''))}${kcard('c3',IC.users,'Dari sales, belum masuk Accurate',rpF(sum(webNew)),'',webNew.length+' pesanan')}${kcard('c4',IC.tag,'Menunggu diproses di Accurate',acc.filter(wait).length)}`;
  el.innerHTML=old+`<div class="kpi4 kpi4b">${kpi}</div>${f.src==='all'?'<p class="sub" style="margin-top:6px">Total semua = pesanan di Accurate + pesanan sales yang belum diproses. Pesanan sales yang sudah diproses tidak dihitung lagi, karena sudah ada di Accurate. Semua nilai sudah termasuk PPN.</p>':''}
   ${f.src!=='acc'?`<section class="card" id="kjow" style="margin-top:14px"><div class="ch"><h3>Pesanan dari sales (web ini)</h3>${dlBtns()}</div>
   ${rows.length?`<table class="stack kjt"><thead><tr><th>Waktu</th><th>Sales</th><th>Toko</th><th class="r">Barang</th><th class="r">Total</th><th>Status</th><th></th></tr></thead>
@@ -1629,16 +1629,16 @@ async function kjPesanan(){
   <p class="sub" style="margin-top:8px">Harga dari data barang Accurate, sudah termasuk PPN. ${st.me.role==='admin'?'Setelah pesanan dibuat di Accurate, buka pesanannya lalu klik "Tandai sudah diproses".':''}</p></section>`:''}
   ${f.src!=='web'?`<section class="card" id="kjoa" style="margin-top:14px"><div class="ch"><h3>Pesanan Penjualan di Accurate</h3>${dlBtns()}</div>
   ${acc.length?`<table class="stack kjt"><thead><tr><th>Tanggal</th><th>No. pesanan</th><th>Salesman</th><th>Pelanggan</th><th class="r">Total</th><th>Status</th><th class="r">Terkirim</th></tr></thead>
-  <tbody>${acc.slice(0,500).map(o=>`<tr><td>${tglK(o.trans_date+'T12:00:00+07:00')}</td><td>${esc(o.number)}${o.po_number?`<small class="sub" style="display:block">PO ${esc(o.po_number)}</small>`:''}</td><td>${esc(o.salesman||'–')}</td><td><b>${esc(o.customer||'–')}</b>${o.description?`<small class="sub" style="display:block">${esc(o.description)}</small>`:''}</td><td class="r"><b>${rpF(o.total)}</b></td><td><span class="pill ${wait(o)?'kjop':'kjmy'}">${esc(o.status_name||'–')}</span></td><td class="r">${o.pct_shipped!=null?mtr(o.pct_shipped)+'%':'–'}</td></tr>`).join('')}</tbody></table>
+  <tbody>${acc.slice(0,500).map(o=>`<tr><td>${tglK(o.trans_date+'T12:00:00+07:00')}</td><td>${esc(o.number)}${smOf(o)?' <span class="pill kjsm">Salesmania</span>':''}${o.po_number?`<small class="sub" style="display:block">PO ${esc(o.po_number)}</small>`:''}</td><td>${esc(o.salesman||'–')}</td><td><b>${esc(o.customer||'–')}</b>${o.description?`<small class="sub" style="display:block">${esc(o.description)}</small>`:''}</td><td class="r"><b>${rpF(o.total)}</b></td><td><span class="pill ${wait(o)?'kjop':'kjmy'}">${esc(o.status_name||'–')}</span></td><td class="r">${o.pct_shipped!=null?mtr(o.pct_shipped)+'%':'–'}</td></tr>`).join('')}</tbody></table>
   ${acc.length>500?`<p class="sub">Menampilkan 500 dari ${acc.length.toLocaleString('id-ID')} pesanan. Unduh Excel untuk melihat semuanya.</p>`:''}`:'<p class="sub">Belum ada pesanan di Accurate di tanggal ini.</p>'}
-  <p class="sub" style="margin-top:8px">Diambil dari Accurate tiap 5 menit, hanya dibaca. Salesman = salesman default pelanggan, sama seperti dashboard.</p></section>`:''}`;
+  <p class="sub" style="margin-top:8px">Diambil dari Accurate tiap 5 menit, hanya dibaca. Salesman = salesman default pelanggan, sama seperti dashboard. Nomor berakhiran /SM = pesanan dari Salesmania.</p></section>`:''}`;
  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>kjOrderView(rows[+b.dataset.o]));
  const sw=document.getElementById('kjow');if(sw)bindDl(sw,()=>({title:'Pesanan sales',sub:f.from+' s/d '+f.to,file:'pesanan-'+f.from+'_'+f.to,sheet:'Pesanan',
   cols:[{h:'No. pesanan',t:'i'},{h:'Tanggal',t:'t'},{h:'Sales',t:'t'},{h:'No. pelanggan',t:'t'},{h:'Toko',t:'t'},{h:'Kode barang',t:'t'},{h:'Nama barang',t:'t'},{h:'Qty',t:'n'},{h:'Satuan',t:'t'},{h:'Harga',t:'rp'},{h:'Diskon %',t:'n'},{h:'Jumlah',t:'rp'},{h:'Status',t:'t'},{h:'No. Accurate',t:'t'},{h:'Catatan',t:'t'}],
   rows:rows.flatMap(o=>(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no).map(l=>[o.id,dkey(o.created_at),o.user_name||o.salesman,o.customer_no||'',o.cust_name,l.item_no,l.item_name,num(l.qty),l.unit,num(l.price),num(l.disc_pct),num(l.amount),ST_O[o.status][0],o.accurate_no||'',o.note||'']))}));
  const sx=document.getElementById('kjoa');if(sx)bindDl(sx,()=>({title:'Pesanan Penjualan Accurate',sub:f.from+' s/d '+f.to,file:'pesanan-accurate-'+f.from+'_'+f.to,sheet:'Pesanan Accurate',
-  cols:[{h:'Tanggal',t:'t'},{h:'No. pesanan',t:'t'},{h:'No. PO',t:'t'},{h:'Salesman',t:'t'},{h:'No. pelanggan',t:'t'},{h:'Pelanggan',t:'t'},{h:'Total',t:'rp'},{h:'Status',t:'t'},{h:'Terkirim %',t:'n'},{h:'Keterangan',t:'t'}],
-  rows:acc.map(o=>[o.trans_date,o.number,o.po_number||'',o.salesman||'',o.customer_no||'',o.customer||'',num(o.total),o.status_name||'',num(o.pct_shipped),o.description||''])}));
+  cols:[{h:'Tanggal',t:'t'},{h:'No. pesanan',t:'t'},{h:'Sumber',t:'t'},{h:'No. PO',t:'t'},{h:'Salesman',t:'t'},{h:'No. pelanggan',t:'t'},{h:'Pelanggan',t:'t'},{h:'Total',t:'rp'},{h:'Status',t:'t'},{h:'Terkirim %',t:'n'},{h:'Keterangan',t:'t'}],
+  rows:acc.map(o=>[o.trans_date,o.number,smOf(o)?'Salesmania':'Accurate',o.po_number||'',o.salesman||'',o.customer_no||'',o.customer||'',num(o.total),o.status_name||'',num(o.pct_shipped),o.description||''])}));
 }
 function kjOrderView(o){
  const ls=(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no),adm=st.me.role==='admin',mine=o.user_id===st.me.id;
