@@ -1545,6 +1545,8 @@ async function kjTypeEdit(){
 /* ----- Pesanan (barang, qty, diskon) ----- */
 const rpF=n=>'Rp '+Math.round(num(n)).toLocaleString('id-ID');
 const ST_O={baru:['Baru','kjop'],diproses:['Sudah diproses','kjmy'],batal:['Batal','kjno']};
+const SEND_O={antri:['Antri kirim ke Accurate','kjty'],mengirim:['Sedang dikirim…','kjty'],terkirim:['Terkirim ke Accurate','kjmy'],gagal:['Gagal kirim','kjno'],cek:['Perlu dicek','kjno'],tunggu_toko:['Menunggu toko di Accurate','kjop']};
+const sendPill=o=>o.send_status&&SEND_O[o.send_status]?`<span class="pill ${SEND_O[o.send_status][1]}" style="display:inline-block;margin-top:3px">${SEND_O[o.send_status][0]}</span>`:'';
 async function kjItems(){if(st.oi)return st.oi;const {data,error}=await sb.rpc('stock_list');if(error){toast('Gagal memuat barang: '+error.message);return []}st.oi=(data.items||[]).map(parseItem);return st.oi}
 // Form pesanan. o = {no, pid, n (nama toko), visit (id kunjungan)}; done(hasil) dipanggil setelah tersimpan
 async function kjOrder(o,done){
@@ -1609,7 +1611,7 @@ async function kjPesanan(){
  const nx=new Date(f.to+'T12:00:00+07:00');nx.setDate(nx.getDate()+1);
  const getWeb=()=>allRows(()=>{let q=sb.from('sales_orders').select('*,sales_order_lines(*)').gte('created_at',f.from+'T00:00:00+07:00').lt('created_at',dkey(nx)+'T00:00:00+07:00').order('created_at',{ascending:false});if(f.src==='web'&&f.st!=='all')q=q.eq('status',f.st);return q});
  const getAcc=()=>allRows(()=>sb.from('acc_orders').select('*').gte('trans_date',f.from).lte('trans_date',f.to).order('trans_date',{ascending:false}).order('id',{ascending:false}));
- let rows,acc;try{[rows,acc]=await Promise.all([f.src!=='acc'?getWeb():[],f.src!=='web'?getAcc():[]])}
+ let rows,acc;try{const so=sb.from('settings').select('value').eq('key','order_auto_send').maybeSingle().then(r=>{st.autoSend=!!(r.data&&r.data.value===true)});[rows,acc]=await Promise.all([f.src!=='acc'?getWeb():[],f.src!=='web'?getAcc():[],so])}
  catch(e){document.getElementById('kjo').innerHTML=`<div class="card warn">Gagal memuat pesanan: ${esc(e.message)}</div>`;return}
  if(tk!==st.tok)return;st.ol=rows;
  const el=document.getElementById('kjo');
@@ -1625,14 +1627,15 @@ async function kjPesanan(){
  el.innerHTML=old+`<div class="kpi4 kpi4b">${kpi}</div>${f.src==='all'?'<p class="sub" style="margin-top:6px">Total semua = pesanan di Accurate + pesanan sales yang belum diproses. Pesanan sales yang sudah diproses tidak dihitung lagi, karena sudah ada di Accurate. Semua nilai sudah termasuk PPN.</p>':''}
   ${f.src!=='acc'?`<section class="card" id="kjow" style="margin-top:14px"><div class="ch"><h3>Pesanan dari sales (web ini)</h3>${dlBtns()}</div>
   ${rows.length?`<table class="stack kjt"><thead><tr><th>Waktu</th><th>Sales</th><th>Toko</th><th class="r">Barang</th><th class="r">Total</th><th>Status</th><th></th></tr></thead>
-  <tbody>${rows.map((o,i)=>`<tr><td>${tglK(o.created_at)} ${jam(o.created_at)}</td><td>${esc(o.user_name||o.salesman)}</td><td><b>${esc(o.cust_name)}</b>${o.prospect_id&&!o.customer_no?' <span class="pill kjcl">Calon</span>':''}${o.visit_id?'':' <span class="pill kjrm">Tanpa kunjungan</span>'}</td><td class="r">${(o.sales_order_lines||[]).length}</td><td class="r"><b>${rpF(o.total)}</b></td><td><span class="pill ${ST_O[o.status][1]}">${ST_O[o.status][0]}</span>${o.accurate_no?`<small class="sub" style="display:block">${esc(o.accurate_no)}</small>`:''}</td><td><button class="sm-btn" data-o="${i}">Lihat</button></td></tr>`).join('')}</tbody></table>`:'<p class="sub">Belum ada pesanan dari sales di tanggal ini.</p>'}
-  <p class="sub" style="margin-top:8px">Harga dari data barang Accurate, sudah termasuk PPN. ${st.me.role==='admin'?'Setelah pesanan dibuat di Accurate, buka pesanannya lalu klik "Tandai sudah diproses".':''}</p></section>`:''}
+  <tbody>${rows.map((o,i)=>`<tr><td>${tglK(o.created_at)} ${jam(o.created_at)}</td><td>${esc(o.user_name||o.salesman)}</td><td><b>${esc(o.cust_name)}</b>${o.prospect_id&&!o.customer_no?' <span class="pill kjcl">Calon</span>':''}${o.visit_id?'':' <span class="pill kjrm">Tanpa kunjungan</span>'}</td><td class="r">${(o.sales_order_lines||[]).length}</td><td class="r"><b>${rpF(o.total)}</b></td><td><span class="pill ${ST_O[o.status][1]}">${ST_O[o.status][0]}</span>${o.status==='baru'||o.send_status!=='terkirim'?sendPill(o):''}${o.accurate_no?`<small class="sub" style="display:block">${esc(o.accurate_no)}</small>`:''}</td><td><button class="sm-btn" data-o="${i}">Lihat</button></td></tr>`).join('')}</tbody></table>`:'<p class="sub">Belum ada pesanan dari sales di tanggal ini.</p>'}
+  <p class="sub" style="margin-top:8px">Harga dari data barang Accurate, sudah termasuk PPN. ${st.autoSend?'Kirim otomatis <b>nyala</b>: pesanan baru langsung dibuat di Accurate dengan nomor /WEB.':'Kirim otomatis <b>mati</b>: admin membuat pesanan di Accurate, lalu klik "Tandai sudah diproses" (atau "Kirim ke Accurate").'}</p>${st.me.role==='admin'?`<div class="row-actions" style="margin-top:6px"><button class="sm-btn" id="oauto">${st.autoSend?'Matikan kirim otomatis':'Nyalakan kirim otomatis'}</button></div>`:''}</section>`:''}
   ${f.src!=='web'?`<section class="card" id="kjoa" style="margin-top:14px"><div class="ch"><h3>Pesanan Penjualan di Accurate</h3>${dlBtns()}</div>
   ${acc.length?`<table class="stack kjt"><thead><tr><th>Tanggal</th><th>No. pesanan</th><th>Salesman</th><th>Pelanggan</th><th class="r">Total</th><th>Status</th><th class="r">Terkirim</th></tr></thead>
   <tbody>${acc.slice(0,500).map(o=>`<tr><td>${tglK(o.trans_date+'T12:00:00+07:00')}</td><td>${esc(o.number)}${smOf(o)?' <span class="pill kjsm">Salesmania</span>':''}${o.po_number?`<small class="sub" style="display:block">PO ${esc(o.po_number)}</small>`:''}</td><td>${esc(o.salesman||'–')}</td><td><b>${esc(o.customer||'–')}</b>${o.description?`<small class="sub" style="display:block">${esc(o.description)}</small>`:''}</td><td class="r"><b>${rpF(o.total)}</b></td><td><span class="pill ${wait(o)?'kjop':'kjmy'}">${esc(o.status_name||'–')}</span></td><td class="r">${o.pct_shipped!=null?mtr(o.pct_shipped)+'%':'–'}</td></tr>`).join('')}</tbody></table>
   ${acc.length>500?`<p class="sub">Menampilkan 500 dari ${acc.length.toLocaleString('id-ID')} pesanan. Unduh Excel untuk melihat semuanya.</p>`:''}`:'<p class="sub">Belum ada pesanan di Accurate di tanggal ini.</p>'}
   <p class="sub" style="margin-top:8px">Diambil dari Accurate tiap 5 menit, hanya dibaca. Salesman = salesman default pelanggan, sama seperti dashboard. Nomor berakhiran /SM = pesanan dari Salesmania.</p></section>`:''}`;
  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>kjOrderView(rows[+b.dataset.o]));
+ const oa=document.getElementById('oauto');if(oa)oa.onclick=async()=>{const on=!st.autoSend;if(!confirm(on?'Nyalakan kirim otomatis? Mulai sekarang setiap pesanan baru dari sales langsung dibuat di Accurate dengan nomor /WEB.':'Matikan kirim otomatis? Pesanan baru tidak dikirim lagi ke Accurate; admin memprosesnya manual.'))return;oa.disabled=true;const {error}=await sb.rpc('order_auto_send_set',{p_on:on});if(error){toast(error.message);oa.disabled=false;return}toast(on?'Kirim otomatis dinyalakan':'Kirim otomatis dimatikan');kjPesanan()};
  const sw=document.getElementById('kjow');if(sw)bindDl(sw,()=>({title:'Pesanan sales',sub:f.from+' s/d '+f.to,file:'pesanan-'+f.from+'_'+f.to,sheet:'Pesanan',
   cols:[{h:'No. pesanan',t:'i'},{h:'Tanggal',t:'t'},{h:'Sales',t:'t'},{h:'No. pelanggan',t:'t'},{h:'Toko',t:'t'},{h:'Kode barang',t:'t'},{h:'Nama barang',t:'t'},{h:'Qty',t:'n'},{h:'Satuan',t:'t'},{h:'Harga',t:'rp'},{h:'Diskon %',t:'n'},{h:'Jumlah',t:'rp'},{h:'Status',t:'t'},{h:'No. Accurate',t:'t'},{h:'Catatan',t:'t'}],
   rows:rows.flatMap(o=>(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no).map(l=>[o.id,dkey(o.created_at),o.user_name||o.salesman,o.customer_no||'',o.cust_name,l.item_no,l.item_name,num(l.qty),l.unit,num(l.price),num(l.disc_pct),num(l.amount),ST_O[o.status][0],o.accurate_no||'',o.note||'']))}));
@@ -1641,25 +1644,28 @@ async function kjPesanan(){
   rows:acc.map(o=>[o.trans_date,o.number,smOf(o)?'Salesmania':'Accurate',o.po_number||'',o.salesman||'',o.customer_no||'',o.customer||'',num(o.total),o.status_name||'',num(o.pct_shipped),o.description||''])}));
 }
 function kjOrderView(o){
- const ls=(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no),adm=st.me.role==='admin',mine=o.user_id===st.me.id;
+ const ls=(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no),adm=st.me.role==='admin',mine=o.user_id===st.me.id,busy=['antri','mengirim','terkirim'].includes(o.send_status),canSend=adm&&o.status==='baru'&&!busy&&o.send_status!=='tunggu_toko'&&!!o.customer_no;
  const m=document.createElement('div');m.className='modal kjom';
  m.innerHTML=`<div class="card"><h3>Pesanan #${o.id} · ${esc(o.cust_name)}</h3><p class="sub">${tglK(o.created_at)} ${jam(o.created_at)} · ${esc(o.user_name||o.salesman)}${o.customer_no?' · No. pelanggan '+esc(o.customer_no):' · <b>calon pelanggan, belum ada di Accurate</b>'}</p>
   <div class="tw"><table class="kjsum"><thead><tr><th>Barang</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Diskon</th><th class="r">Jumlah</th></tr></thead><tbody>${ls.map(l=>`<tr><td><b>${esc(l.item_name)}</b><small class="sub" style="display:block">${esc(l.item_no)}</small></td><td class="r">${mtr(l.qty)} ${esc(l.unit)}</td><td class="r">${rpF(l.price)}</td><td class="r">${num(l.disc_pct)?mtr(l.disc_pct)+'%':'–'}</td><td class="r">${rpF(l.amount)}</td></tr>`).join('')}</tbody>
   <tfoot><tr><td colspan="4"><b>Total (termasuk PPN)</b></td><td class="r"><b>${rpF(o.total)}</b></td></tr></tfoot></table></div>
   ${o.note?`<p><b>Catatan:</b> ${esc(o.note)}</p>`:''}
-  <p>Status: <span class="pill ${ST_O[o.status][1]}">${ST_O[o.status][0]}</span>${o.processed_by?` <small class="sub">oleh ${esc(o.processed_by)}</small>`:''}${o.accurate_no?` · No. Accurate <b>${esc(o.accurate_no)}</b>`:''}</p>
-  ${adm&&o.status==='baru'?`<label class="lbl">No. Pesanan Penjualan di Accurate <small>(boleh kosong)</small><input id="oan" placeholder="Misalnya SO.2026.12.00123"></label>`:''}
+  ${o.send_error&&o.send_status!=='terkirim'?`<div class="card warn" style="margin:8px 0"><b>${esc(SEND_O[o.send_status]?SEND_O[o.send_status][0]:'Catatan kirim')}:</b> ${esc(o.send_error)}${o.send_status==='cek'?'<br><small>Buka Accurate dan cari pesanan dengan keterangan "Pesanan web #'+o.id+'". Kalau sudah ada, isi nomornya di bawah lalu klik "Tandai sudah diproses". Kalau belum ada, klik "Kirim ulang".</small>':''}</div>`:''}
+  <p>Status: <span class="pill ${ST_O[o.status][1]}">${ST_O[o.status][0]}</span> ${sendPill(o)}${o.processed_by?` <small class="sub">oleh ${esc(o.processed_by)}</small>`:''}${o.accurate_no?` · No. Accurate <b>${esc(o.accurate_no)}</b>`:''}</p>
+  ${adm&&o.status==='baru'&&!busy?`<label class="lbl">No. Pesanan Penjualan di Accurate <small>(boleh kosong)</small><input id="oan" placeholder="Misalnya 2612.0001/WEB"></label>`:''}
   <div class="err" id="ovr"></div><div class="row-actions" style="margin-top:12px">
    <button id="ocp">Salin teks</button>
-   ${adm&&o.status==='baru'?'<button class="pri" id="odone">Tandai sudah diproses</button>':''}
-   ${adm&&o.status!=='baru'?'<button id="oback">Kembalikan ke Baru</button>':''}
-   ${o.status==='baru'&&(adm||mine)?'<button id="obat" class="kjdel">Batalkan pesanan</button>':''}
+   ${canSend?`<button class="pri" id="osend">${o.send_status==='gagal'||o.send_status==='cek'?'Kirim ulang ke Accurate':'Kirim ke Accurate'}</button>`:''}
+   ${adm&&o.status==='baru'&&!busy?'<button id="odone">Tandai sudah diproses</button>':''}
+   ${adm&&o.status!=='baru'&&!busy?'<button id="oback">Kembalikan ke Baru</button>':''}
+   ${o.status==='baru'&&!busy&&(adm||mine)?'<button id="obat" class="kjdel">Batalkan pesanan</button>':''}
    <button id="cx">Tutup</button></div></div>`;
  document.body.appendChild(m);m.querySelector('#cx').onclick=()=>m.remove();
  m.querySelector('#ocp').onclick=()=>navigator.clipboard.writeText(orderText(o)).then(()=>toast('Teks pesanan disalin'),()=>toast('Salin manual, ya'));
  const set=async(s,no)=>{const {error}=await sb.rpc('order_set_status',{p_id:o.id,p_status:s,p_accurate_no:no||null});if(error){m.querySelector('#ovr').textContent=error.message;return}m.remove();toast('Status pesanan diperbarui');kjPesanan()};
  const d=m.querySelector('#odone');if(d)d.onclick=()=>set('diproses',m.querySelector('#oan').value);
  const bk=m.querySelector('#oback');if(bk)bk.onclick=()=>set('baru');
+ const os=m.querySelector('#osend');if(os)os.onclick=async()=>{if(o.send_status==='cek'&&!confirm('Sudah dicek di Accurate dan pesanan ini BELUM ada? Kalau sudah ada, jangan kirim ulang supaya tidak dobel.'))return;if(o.send_status!=='cek'&&!confirm('Kirim pesanan ini ke Accurate sekarang? Akan dibuat Pesanan Penjualan dengan nomor /WEB.'))return;os.disabled=true;const {error}=await sb.rpc('order_send',{p_id:o.id});if(error){m.querySelector('#ovr').textContent=error.message;os.disabled=false;return}m.remove();toast('Pesanan masuk antrian kirim, ±1 menit');kjPesanan()};
  const bt=m.querySelector('#obat');if(bt)bt.onclick=()=>{if(confirm('Batalkan pesanan ini?'))set('batal')};
 }
 /* ----- Calon pelanggan ----- */
