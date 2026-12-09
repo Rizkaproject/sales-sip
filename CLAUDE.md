@@ -12,6 +12,7 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 - `accurate-sync` — dipanggil pg_cron lewat `private.call_sync(job)` (header `x-cron-key`). Job: `list` (daftar faktur → `invoice_queue`), `detail` (rincian faktur → `sales_lines`, klaim aman via `claim_invoices`), `retur` (retur penjualan → baris minus `is_return`), `items`, `stock` (gudang HRC/KEN/SBY).
 - `accurate-probe` — uji baca Accurate dari SQL: `private.probe(tag, calls jsonb)`, hasil di tabel `accurate_probe`. Hanya endpoint list/detail/get-*.
 - `accurate-stock` — stok real-time per barang.
+- `accurate-write` — satu-satunya fungsi yang boleh MENULIS ke Accurate (Pesanan Penjualan dari web), hanya lewat x-cron-key, POST tidak diulang otomatis (cegah pesanan dobel). Job `check` = uji izin dengan permintaan tidak lengkap; 9 Des 2026 dijawab "Pelanggan harus diisi" → token yang dipakai web sudah punya izin `sales_order_save`, tidak perlu diganti.
 - `admin-users` — undang pengguna / kirim ulang link / ubah role / hapus. Link berformat `SITE?t=<hashed_token>&k=invite|recovery` (aman dari pratinjau WhatsApp; kode dipakai saat tombol ditekan).
 - **Saat deploy, kirim isi file persis dari repo** (pernah boot error karena `accurate.ts` terkirim tanpa `isoDate`).
 
@@ -31,6 +32,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 - Sales/supervisor hanya bisa memilih **toko dari nama salesman Accurate di akunnya** (dicek juga di fungsi database). Admin/manager semua toko.
 - **Pesanan** (`sales_orders`, `sales_order_lines`): harga = `items.unit_price` (harga jual Accurate per unit 1, **sudah termasuk PPN**), dihitung di server; sales hanya isi qty, satuan, diskon %. Admin menandai "sudah diproses" + no. Pesanan Penjualan Accurate.
 - **Pesanan di Accurate** (`acc_orders`, job `orders` tiap 5 menit, hanya baca, sejak awal bulan lalu): tab Pesanan punya filter Sumber (semua / dari sales / di Accurate). Salesman = salesman default pelanggan (trigger dari `customers`). "Total semua" = pesanan Accurate + pesanan web yang masih Baru (yang sudah diproses dianggap sudah ada di Accurate). Nomor berakhiran `/SM` = pesanan dari Salesmania (dikonfirmasi Riska 9 Des 2026), diberi tanda "Salesmania".
+- Nomor pesanan dari web (saat kirim otomatis nanti): format `2612.0001/WEB` (tanpa SIP, tanpa cabang), diputuskan Riska 9 Des 2026. Akhiran cabang /JKT /SBY khusus pesanan yang dibuat langsung di Accurate. Penomoran sudah dibuat Riska: **"Order WEB SIP" (auto-number id 2500**, tipe SO, 4 digit, per bulan). Penomoran SO lain: Sales Order - Jkt (54), - Sby (1800), - SM (1950). Faktur dari pesanan /WEB harus tetap bernomor /JKT atau /SBY, karena dashboard membaca cabang dari akhiran nomor faktur.
+- Kirim ke Accurate: dipilih **langsung otomatis** (tanpa cek admin), 9 Des 2026. Parameter save.do (dokumentasi Area Developer): customerNo (wajib), transDate dd/MM/yyyy, typeAutoNumber=2500, inclusiveTax=true, description, detailItem[n].itemNo/unitPrice (wajib), quantity, itemUnitName, itemDiscPercent. Belum dibuat; langkah berikut: 1 pesanan uji dengan persetujuan.
 - Rencana berikutnya: kirim otomatis ke Accurate setelah Riska menyiapkan izin API tulis (scope sales_order save) — **jangan menulis ke Accurate sebelum itu disetujui**.
 - Omset dashboard sebelum pajak; nilai pesanan termasuk PPN — jangan dibandingkan langsung.
 
