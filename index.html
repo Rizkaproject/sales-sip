@@ -1544,7 +1544,7 @@ async function kjTypeEdit(){
 
 /* ----- Pesanan (barang, qty, diskon) ----- */
 const rpF=n=>'Rp '+Math.round(num(n)).toLocaleString('id-ID');
-const ST_O={baru:['Baru','kjop'],diproses:['Sudah diproses','kjmy'],batal:['Batal','kjno']};
+const ST_O={baru:['Baru','kjop'],diproses:['Sudah diproses','kjmy'],batal:['Batal','kjno'],ditutup:['Ditutup di Accurate','kjno']};
 const SEND_O={antri:['Antri kirim ke Accurate','kjty'],mengirim:['Sedang dikirim…','kjty'],terkirim:['Terkirim ke Accurate','kjmy'],gagal:['Gagal kirim','kjno'],cek:['Perlu dicek','kjno'],tunggu_toko:['Menunggu toko di Accurate','kjop']};
 const sendPill=o=>o.send_status&&SEND_O[o.send_status]?`<span class="pill ${SEND_O[o.send_status][1]}" style="display:inline-block;margin-top:3px">${SEND_O[o.send_status][0]}</span>`:'';
 async function kjItems(){if(st.oi)return st.oi;const {data,error}=await sb.rpc('stock_list');if(error){toast('Gagal memuat barang: '+error.message);return []}st.oi=(data.items||[]).map(parseItem);return st.oi}
@@ -1603,7 +1603,7 @@ async function kjPesanan(){
  const f=st.of,accMin=(()=>{const d=new Date();return dkey(new Date(d.getFullYear(),d.getMonth()-1,1,12))})();
  kj().innerHTML=`<div class="filters kjf"><label class="lbl">Dari<input type="date" id="of1" value="${f.from}" max="${today}"></label><label class="lbl">Sampai<input type="date" id="of2" value="${f.to}" max="${today}"></label>
   <label class="lbl">Sumber<select id="ofr">${opt([['all','Semua pesanan'],['web','Dari sales (web ini)'],['acc','Di Accurate']],f.src)}</select></label>
-  ${f.src==='web'?`<label class="lbl">Status<select id="ofs">${opt([['baru','Baru (belum diproses)'],['diproses','Sudah diproses'],['batal','Batal'],['all','Semua status']],f.st)}</select></label>`:''}
+  ${f.src==='web'?`<label class="lbl">Status<select id="ofs">${opt([['baru','Baru (belum diproses)'],['diproses','Sudah diproses'],['ditutup','Ditutup di Accurate'],['batal','Batal'],['all','Semua status']],f.st)}</select></label>`:''}
   ${f.src==='acc'?`<label class="lbl">Status<select id="ofa"><option value="all">Semua status</option></select></label>`:''}<button class="pri" id="ofok">Tampilkan</button></div><div id="kjo"><div class="loading">Memuat…</div></div>`;
  const val=(id,d)=>{const e=document.getElementById(id);return e?e.value:d};
  document.getElementById('ofok').onclick=()=>{st.of={from:val('of1',today)||today,to:val('of2',today)||today,src:val('ofr','all'),st:val('ofs',f.st),as:val('ofa',f.as)};if(st.of.to<st.of.from)[st.of.from,st.of.to]=[st.of.to,st.of.from];kjPesanan()};
@@ -1621,7 +1621,7 @@ async function kjPesanan(){
  if(!rows.length&&!acc.length){el.innerHTML=old+'<div class="card"><div class="empty-m"><img src="maskot.webp" alt="">Belum ada pesanan di filter ini.</div></div>';return}
  const sum=a=>a.reduce((s,o)=>s+num(o.total),0),wait=o=>/menunggu/i.test(o.status_name||''),smOf=o=>/\/SM$/i.test(o.number||''),nSm=acc.filter(smOf).length;
  const webNew=rows.filter(o=>o.status==='baru');
- const kpi=f.src==='web'?`${kcard('c1',IC.users,'Pesanan',rows.length)}${kcard('c2',IC.coin,'Total nilai',rpF(sum(rows.filter(o=>o.status!=='batal'))))}${kcard('c3',IC.tag,'Belum diproses',webNew.length)}${kcard('c4',IC.users,'Dari calon pelanggan',rows.filter(o=>o.prospect_id&&!o.customer_no).length)}`
+ const kpi=f.src==='web'?`${kcard('c1',IC.users,'Pesanan',rows.length)}${kcard('c2',IC.coin,'Total nilai',rpF(sum(rows.filter(o=>o.status!=='batal'&&o.status!=='ditutup'))))}${kcard('c3',IC.tag,'Belum diproses',webNew.length)}${kcard('c4',IC.users,'Dari calon pelanggan',rows.filter(o=>o.prospect_id&&!o.customer_no).length)}`
   :f.src==='acc'?`${kcard('c1',IC.box,'Pesanan di Accurate',acc.length.toLocaleString('id-ID'),'',nSm?nSm.toLocaleString('id-ID')+' dari Salesmania':'')}${kcard('c2',IC.coin,'Total nilai',rpF(sum(acc)))}${kcard('c3',IC.tag,'Menunggu diproses',acc.filter(wait).length)}${kcard('c4',IC.reel,'Sudah terkirim penuh',acc.filter(o=>num(o.pct_shipped)>=100).length)}`
   :`${kcard('c1',IC.coin,'Total semua pesanan',rpF(sum(acc)+sum(webNew)))}${kcard('c2',IC.box,'Di Accurate',rpF(sum(acc)),'',acc.length.toLocaleString('id-ID')+' pesanan'+(nSm?' · '+nSm.toLocaleString('id-ID')+' Salesmania':''))}${kcard('c3',IC.users,'Dari sales, belum masuk Accurate',rpF(sum(webNew)),'',webNew.length+' pesanan')}${kcard('c4',IC.tag,'Menunggu diproses di Accurate',acc.filter(wait).length)}`;
  el.innerHTML=old+`<div class="kpi4 kpi4b">${kpi}</div>${f.src==='all'?'<p class="sub" style="margin-top:6px">Total semua = pesanan di Accurate + pesanan sales yang belum diproses. Pesanan sales yang sudah diproses tidak dihitung lagi, karena sudah ada di Accurate. Semua nilai sudah termasuk PPN.</p>':''}
