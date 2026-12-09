@@ -1269,7 +1269,7 @@ function parseItem(x){
  const uk=nm.match(/(\d+\s*[xX]\s*\d+(?:[.,]\d+)?)\s*mm/);
  const last=nm.trim().split(/\s+/).pop();const warna=pj&&/^[A-Z]{2,3}$/.test(last)?last:'';
  const w=wh||{},q=GUDANG.reduce((a,g)=>a+num(w[g]),0);
- return {no,name:nm,cat:cat||'Tanpa kategori',qty:q,avail:avail==null?null:num(avail),unit:unit||'',unit2:unit2||'',ratio2:num(ratio2),price:price==null?null:num(price),wh:w,
+ return {no,name:nm,cat:cat||'Tanpa kategori',qty:q,avail:avail==null?null:num(avail),unit:unit||'',unit2:unit2||'',ratio2:num(ratio2),price:num(price)>0?num(price):null,wh:w,
   panjang:pj?`${pj[1]} ${isM?'M':lu}`:'',roll:isM&&len?q/len:null,ukuran:uk?uk[1].replace(/\s/g,'').toLowerCase()+'mm':'',warna,
   status:q>0?'Ready':q<0?'Negatif':'Kosong'};
 }

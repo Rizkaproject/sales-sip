@@ -105,7 +105,7 @@ begin
   for l in select * from jsonb_array_elements(p_lines) loop
     select * into it from public.items where no = l->>'item_no';
     if it.no is null then raise exception 'Barang % tidak ditemukan', l->>'item_no'; end if;
-    if it.unit_price is null then raise exception 'Harga % belum ada di Accurate', it.name; end if;
+    if coalesce(it.unit_price, 0) <= 0 then raise exception 'Harga % belum ada di Accurate', it.name; end if;
     v_qty := (l->>'qty')::numeric;
     if v_qty is null or v_qty <= 0 then raise exception 'Qty % harus lebih dari 0', it.name; end if;
     v_disc := coalesce((l->>'disc')::numeric, 0);
