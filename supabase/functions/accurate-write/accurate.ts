@@ -78,7 +78,7 @@ export async function accPost(endpoint: string, form: Record<string, string | nu
   }
   const body = new URLSearchParams();
   for (const [k, v] of Object.entries(form)) body.set(k, String(v));
-  const h: Record<string, string> = { ...(await headers()), "Content-Type": "application/x-www-form-urlencoded" };
+  const h: Record<string, string> = { ...(await headers()), "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" };
   const res = await fetch(HOST.replace(/\/$/, "") + "/accurate/api/" + endpoint, { method: "POST", headers: h, body: body.toString() });
   const text = await res.text();
   // deno-lint-ignore no-explicit-any

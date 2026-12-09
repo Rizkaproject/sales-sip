@@ -39,7 +39,7 @@ async function jobSend(t0: number) {
     if (!claimed?.length) continue;
     // deno-lint-ignore no-explicit-any
     const lines = (o.sales_order_lines ?? []).sort((a: any, b: any) => a.line_no - b.line_no);
-    const desc = [`Pesanan web #${o.id}`, o.user_name || o.salesman, o.note].filter(Boolean).join(" · ").slice(0, 250);
+    const desc = [`Pesanan web #${o.id}`, o.user_name || o.salesman, o.note].filter(Boolean).join(" - ").slice(0, 250);
     const form: Record<string, string | number | boolean> = {
       customerNo: o.customer_no, transDate: accDate(o.created_at), typeAutoNumber: AUTO_NUMBER_WEB,
       inclusiveTax: true, description: desc,
