@@ -5,6 +5,7 @@
 // job=stock  : stok per gudang + siap jual -> item_stock, items
 // job=retur  : retur penjualan -> sales_lines (nilai minus, is_return)
 // job=orders : Pesanan Penjualan Accurate sejak awal bulan lalu -> acc_orders (hanya baca)
+// job=credit : faktur belum lunas -> ar_open, batas piutang pelanggan -> customer_limits (hanya baca)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { acc, isoDate } from "./accurate.ts";
@@ -292,6 +293,59 @@ async function jobOrders(t0: number) {
   return { pages, rows: rowsN, next: st, lastFull: st.page === 1 ? st.lastFull : undefined };
 }
 
+// Batas piutang: faktur belum lunas (ar_open) lalu batas per pelanggan (customer_limits), bertahap.
+// Satu putaran membaca semua halaman; yang tidak muncul lagi di putaran itu = sudah lunas / dihapus.
+async function jobCredit(t0: number) {
+  // deno-lint-ignore no-explicit-any
+  let st: any = (await getState("credit")) ?? { phase: "ar", page: 1, round: 1 };
+  let pages = 0, rowsN = 0;
+  while (Date.now() - t0 < BUDGET_MS) {
+    const now = new Date().toISOString();
+    if (st.phase === "ar") {
+      const r = await acc("sales-invoice/list.do", {
+        fields: "id,number,transDate,dueDate,primeOwing,customer", "filter.outstanding": "true",
+        "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
+      });
+      // deno-lint-ignore no-explicit-any
+      const rows = (r.d ?? []).map((x: any) => ({
+        id: x.id, customer_id: x.customer?.id ?? null, number: x.number, trans_date: isoDate(x.transDate),
+        due_date: isoDate(x.dueDate), owing: Number(x.primeOwing ?? 0), seen_round: st.round, synced_at: now,
+      }));
+      if (rows.length) { const { error } = await db.from("ar_open").upsert(rows); if (error) throw new Error(error.message); rowsN += rows.length; }
+      pages++;
+      if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) {
+        if (r.sp?.rowCount != null) await db.from("ar_open").delete().lt("seen_round", st.round);
+        st = { ...st, phase: "cust", page: 1, arTotal: r.sp?.rowCount };
+      } else st.page++;
+      continue;
+    }
+    const r = await acc("customer/list.do", {
+      fields: "id,customerNo,customerLimitAge,customerLimitAgeValue,customerLimitAmount,customerLimitAmountValue,groupCustomerLimit,balanceList",
+      "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
+    });
+    // deno-lint-ignore no-explicit-any
+    const rows = (r.d ?? []).map((x: any) => ({
+      customer_id: x.id, customer_no: x.customerNo ?? null,
+      age_on: !!x.customerLimitAge, age_days: x.customerLimitAgeValue != null ? Number(x.customerLimitAgeValue) : null,
+      amt_on: !!x.customerLimitAmount, amt: x.customerLimitAmountValue != null ? Number(x.customerLimitAmountValue) : null,
+      group_limit: !!x.groupCustomerLimit,
+      // deno-lint-ignore no-explicit-any
+      balance: Array.isArray(x.balanceList) ? x.balanceList.reduce((a: number, b: any) => a + Number(b.balance ?? 0), 0) : null,
+      seen_round: st.round, synced_at: now,
+    }));
+    if (rows.length) { const { error } = await db.from("customer_limits").upsert(rows); if (error) throw new Error(error.message); rowsN += rows.length; }
+    pages++;
+    if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) {
+      if (r.sp?.rowCount != null) await db.from("customer_limits").delete().lt("seen_round", st.round);
+      st = { phase: "ar", page: 1, round: st.round + 1, lastFull: now, arTotal: st.arTotal, custTotal: r.sp?.rowCount };
+      break;
+    }
+    st.page++;
+  }
+  await setState("credit", st);
+  return { pages, rows: rowsN, next: st, lastFull: st.phase === "ar" && st.page === 1 ? st.lastFull : undefined };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const t0 = Date.now();
@@ -313,8 +367,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_) { /* */ }
   const job = body.job ?? "detail";
   try {
-    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : job === "stock" ? await jobStock(t0) : job === "retur" ? await jobRetur(t0) : job === "orders" ? await jobOrders(t0) : await jobDetail(t0);
-    if ((job !== "detail" && job !== "stock" && job !== "orders") || res.done || res.failed || res.lastFull) await log(job, true, JSON.stringify(res));
+    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : job === "stock" ? await jobStock(t0) : job === "retur" ? await jobRetur(t0) : job === "orders" ? await jobOrders(t0) : job === "credit" ? await jobCredit(t0) : await jobDetail(t0);
+    if ((job !== "detail" && job !== "stock" && job !== "orders" && job !== "credit") || res.done || res.failed || res.lastFull) await log(job, true, JSON.stringify(res));
     return out({ ok: true, job, ...res });
   } catch (e) {
     await log(job, false, String((e as Error).message));
