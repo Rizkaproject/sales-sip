@@ -30,7 +30,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 - Menu **Kunjungan**: check-in/check-out (jam dari server, lokasi GPS hanya dicatat), jenis kunjungan (`visit_types`, diatur admin), catatan + pengingat kunjungan berikutnya, "Catat tanpa kunjungan" (order WA, `remote=true`), calon pelanggan (`prospects`) yang bisa dihubungkan ke pelanggan Accurate.
 - Sales/supervisor hanya bisa memilih **toko dari nama salesman Accurate di akunnya** (dicek juga di fungsi database). Admin/manager semua toko.
 - **Pesanan** (`sales_orders`, `sales_order_lines`): harga = `items.unit_price` (harga jual Accurate per unit 1, **sudah termasuk PPN**), dihitung di server; sales hanya isi qty, satuan, diskon %. Admin menandai "sudah diproses" + no. Pesanan Penjualan Accurate.
-- Rencana: (1) tampilkan juga Pesanan Penjualan yang diinput langsung di Accurate (`sales-order/list.do`, hanya baca, ±106 ribu data); (2) kirim otomatis ke Accurate setelah Riska menyiapkan izin API tulis (scope sales_order save) — **jangan menulis ke Accurate sebelum itu disetujui**.
+- **Pesanan di Accurate** (`acc_orders`, job `orders` tiap 5 menit, hanya baca, sejak awal bulan lalu): tab Pesanan punya filter Sumber (semua / dari sales / di Accurate). Salesman = salesman default pelanggan (trigger dari `customers`). "Total semua" = pesanan Accurate + pesanan web yang masih Baru (yang sudah diproses dianggap sudah ada di Accurate).
+- Rencana berikutnya: kirim otomatis ke Accurate setelah Riska menyiapkan izin API tulis (scope sales_order save) — **jangan menulis ke Accurate sebelum itu disetujui**.
 - Omset dashboard sebelum pajak; nilai pesanan termasuk PPN — jangan dibandingkan langsung.
 
 ## Hal yang masih terbuka

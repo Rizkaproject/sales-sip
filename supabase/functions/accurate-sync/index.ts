@@ -4,6 +4,7 @@
 // job=items  : master barang + stok -> items (bertahap)
 // job=stock  : stok per gudang + siap jual -> item_stock, items
 // job=retur  : retur penjualan -> sales_lines (nilai minus, is_return)
+// job=orders : Pesanan Penjualan Accurate sejak awal bulan lalu -> acc_orders (hanya baca)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { acc, isoDate } from "./accurate.ts";
@@ -247,6 +248,50 @@ async function jobStock(t0: number) {
   return { pages, phase: st.phase, wi: st.wi, lastFull: st.lastFull };
 }
 
+// Pesanan Penjualan Accurate (hanya baca) sejak awal bulan lalu -> acc_orders.
+// Satu putaran membaca ulang semua halaman, jadi perubahan status ikut terbarui.
+// Pesanan yang 2 putaran tidak muncul = dihapus di Accurate; yang lebih lama dari jendela dibuang.
+async function jobOrders(t0: number) {
+  const d = new Date(Date.UTC(YEAR, NOW.getMonth() - 1, 1));
+  const fromIso = d.toISOString().slice(0, 10);
+  const fromAcc = `${fromIso.slice(8, 10)}/${fromIso.slice(5, 7)}/${fromIso.slice(0, 4)}`;
+  // deno-lint-ignore no-explicit-any
+  let st: any = (await getState("orders")) ?? { page: 1, round: 0 };
+  let pages = 0, rowsN = 0;
+  while (Date.now() - t0 < BUDGET_MS) {
+    const r = await acc("sales-order/list.do", {
+      fields: "id,number,transDate,customer,totalAmount,status,statusName,poNumber,description,percentShipped",
+      "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|desc",
+      "filter.transDate.op": "BETWEEN", "filter.transDate.val[0]": fromAcc, "filter.transDate.val[1]": `31/12/${YEAR + 1}`,
+    });
+    const now = new Date().toISOString();
+    // deno-lint-ignore no-explicit-any
+    const rows = (r.d ?? []).map((x: any) => ({
+      id: x.id, number: x.number, trans_date: isoDate(x.transDate),
+      customer_id: x.customer?.id ?? null, customer_no: x.customer?.customerNo ?? null, customer: x.customer?.name ?? null,
+      total: Number(x.totalAmount ?? 0), status: x.status ?? null, status_name: x.statusName ?? null,
+      po_number: x.poNumber ?? null, description: x.description ?? null,
+      pct_shipped: x.percentShipped != null ? Number(x.percentShipped) : null, seen_round: st.round ?? 0, synced_at: now,
+    }));
+    if (rows.length) {
+      const { error } = await db.from("acc_orders").upsert(rows);
+      if (error) throw new Error(error.message);
+      rowsN += rows.length;
+    }
+    pages++;
+    if (st.page >= (r.sp?.pageCount ?? st.page) || !rows.length) {
+      const R = st.round ?? 0;
+      const { count: gone } = await db.from("acc_orders").delete({ count: "exact" }).lt("seen_round", R - 1);
+      const { count: old } = await db.from("acc_orders").delete({ count: "exact" }).lt("trans_date", fromIso);
+      st = { page: 1, round: R + 1, lastFull: now, total: r.sp?.rowCount, removed: (gone ?? 0) + (old ?? 0) };
+      break;
+    }
+    st.page++;
+  }
+  await setState("orders", st);
+  return { pages, rows: rowsN, next: st, lastFull: st.page === 1 ? st.lastFull : undefined };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const t0 = Date.now();
@@ -268,8 +313,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_) { /* */ }
   const job = body.job ?? "detail";
   try {
-    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : job === "stock" ? await jobStock(t0) : job === "retur" ? await jobRetur(t0) : await jobDetail(t0);
-    if ((job !== "detail" && job !== "stock") || res.done || res.failed || res.lastFull) await log(job, true, JSON.stringify(res));
+    const res = job === "list" ? await jobList(t0) : job === "items" ? await jobItems(t0) : job === "stock" ? await jobStock(t0) : job === "retur" ? await jobRetur(t0) : job === "orders" ? await jobOrders(t0) : await jobDetail(t0);
+    if ((job !== "detail" && job !== "stock" && job !== "orders") || res.done || res.failed || res.lastFull) await log(job, true, JSON.stringify(res));
     return out({ ok: true, job, ...res });
   } catch (e) {
     await log(job, false, String((e as Error).message));

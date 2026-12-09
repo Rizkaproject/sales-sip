@@ -1597,26 +1597,48 @@ const orderText=o=>[`Pesanan #${o.id} · ${o.cust_name}${o.customer_no?' ('+o.cu
  `Total ${rpF(o.total)} (termasuk PPN)`,o.note?'Catatan: '+o.note:''].filter(Boolean).join('\n');
 async function kjPesanan(){
  const tk=st.tok,today=dkey(new Date()),wk=new Date();wk.setDate(wk.getDate()-6);
- st.of=st.of||{from:dkey(wk),to:today,st:'baru'};
- kj().innerHTML=`<div class="filters kjf"><label class="lbl">Dari<input type="date" id="of1" value="${st.of.from}" max="${today}"></label><label class="lbl">Sampai<input type="date" id="of2" value="${st.of.to}" max="${today}"></label>
-  <label class="lbl">Status<select id="ofs">${opt([['baru','Baru (belum diproses)'],['diproses','Sudah diproses'],['batal','Batal'],['all','Semua status']],st.of.st)}</select></label><button class="pri" id="ofok">Tampilkan</button></div><div id="kjo"><div class="loading">Memuat…</div></div>`;
- document.getElementById('ofok').onclick=()=>{st.of={from:document.getElementById('of1').value||today,to:document.getElementById('of2').value||today,st:document.getElementById('ofs').value};if(st.of.to<st.of.from)[st.of.from,st.of.to]=[st.of.to,st.of.from];kjPesanan()};
- const nx=new Date(st.of.to+'T12:00:00+07:00');nx.setDate(nx.getDate()+1);
- let rows;try{rows=await allRows(()=>{let q=sb.from('sales_orders').select('*,sales_order_lines(*)').gte('created_at',st.of.from+'T00:00:00+07:00').lt('created_at',dkey(nx)+'T00:00:00+07:00').order('created_at',{ascending:false});if(st.of.st!=='all')q=q.eq('status',st.of.st);return q})}
+ st.of=st.of||{from:dkey(wk),to:today,st:'baru',src:'all',as:'all'};
+ const f=st.of,accMin=(()=>{const d=new Date();return dkey(new Date(d.getFullYear(),d.getMonth()-1,1,12))})();
+ kj().innerHTML=`<div class="filters kjf"><label class="lbl">Dari<input type="date" id="of1" value="${f.from}" max="${today}"></label><label class="lbl">Sampai<input type="date" id="of2" value="${f.to}" max="${today}"></label>
+  <label class="lbl">Sumber<select id="ofr">${opt([['all','Semua pesanan'],['web','Dari sales (web ini)'],['acc','Di Accurate']],f.src)}</select></label>
+  ${f.src==='web'?`<label class="lbl">Status<select id="ofs">${opt([['baru','Baru (belum diproses)'],['diproses','Sudah diproses'],['batal','Batal'],['all','Semua status']],f.st)}</select></label>`:''}
+  ${f.src==='acc'?`<label class="lbl">Status<select id="ofa"><option value="all">Semua status</option></select></label>`:''}<button class="pri" id="ofok">Tampilkan</button></div><div id="kjo"><div class="loading">Memuat…</div></div>`;
+ const val=(id,d)=>{const e=document.getElementById(id);return e?e.value:d};
+ document.getElementById('ofok').onclick=()=>{st.of={from:val('of1',today)||today,to:val('of2',today)||today,src:val('ofr','all'),st:val('ofs',f.st),as:val('ofa',f.as)};if(st.of.to<st.of.from)[st.of.from,st.of.to]=[st.of.to,st.of.from];kjPesanan()};
+ document.getElementById('ofr').onchange=()=>document.getElementById('ofok').click();
+ const nx=new Date(f.to+'T12:00:00+07:00');nx.setDate(nx.getDate()+1);
+ const getWeb=()=>allRows(()=>{let q=sb.from('sales_orders').select('*,sales_order_lines(*)').gte('created_at',f.from+'T00:00:00+07:00').lt('created_at',dkey(nx)+'T00:00:00+07:00').order('created_at',{ascending:false});if(f.src==='web'&&f.st!=='all')q=q.eq('status',f.st);return q});
+ const getAcc=()=>allRows(()=>sb.from('acc_orders').select('*').gte('trans_date',f.from).lte('trans_date',f.to).order('trans_date',{ascending:false}).order('id',{ascending:false}));
+ let rows,acc;try{[rows,acc]=await Promise.all([f.src!=='acc'?getWeb():[],f.src!=='web'?getAcc():[]])}
  catch(e){document.getElementById('kjo').innerHTML=`<div class="card warn">Gagal memuat pesanan: ${esc(e.message)}</div>`;return}
  if(tk!==st.tok)return;st.ol=rows;
  const el=document.getElementById('kjo');
- if(!rows.length){el.innerHTML='<div class="card"><div class="empty-m"><img src="maskot.webp" alt="">Belum ada pesanan di filter ini.</div></div>';return}
- const tot=rows.filter(o=>o.status!=='batal').reduce((a,o)=>a+num(o.total),0);
- el.innerHTML=`<div class="kpi4 kpi4b">${kcard('c1',IC.users,'Pesanan',rows.length)}${kcard('c2',IC.coin,'Total nilai',rpF(tot))}${kcard('c3',IC.tag,'Belum diproses',rows.filter(o=>o.status==='baru').length)}${kcard('c4',IC.users,'Dari calon pelanggan',rows.filter(o=>o.prospect_id&&!o.customer_no).length)}</div>
-  <section class="card" style="margin-top:14px"><div class="ch"><h3>Daftar pesanan</h3>${dlBtns()}</div>
-  <table class="stack kjt"><thead><tr><th>Waktu</th><th>Sales</th><th>Toko</th><th class="r">Barang</th><th class="r">Total</th><th>Status</th><th></th></tr></thead>
-  <tbody>${rows.map((o,i)=>`<tr><td>${tglK(o.created_at)} ${jam(o.created_at)}</td><td>${esc(o.user_name||o.salesman)}</td><td><b>${esc(o.cust_name)}</b>${o.prospect_id&&!o.customer_no?' <span class="pill kjcl">Calon</span>':''}${o.visit_id?'':' <span class="pill kjrm">Tanpa kunjungan</span>'}</td><td class="r">${(o.sales_order_lines||[]).length}</td><td class="r"><b>${rpF(o.total)}</b></td><td><span class="pill ${ST_O[o.status][1]}">${ST_O[o.status][0]}</span>${o.accurate_no?`<small class="sub" style="display:block">${esc(o.accurate_no)}</small>`:''}</td><td><button class="sm-btn" data-o="${i}">Lihat</button></td></tr>`).join('')}</tbody></table>
-  <p class="sub" style="margin-top:8px">Harga dari data barang Accurate, sudah termasuk PPN. ${st.me.role==='admin'?'Setelah pesanan dibuat di Accurate, buka pesanannya lalu klik "Tandai sudah diproses".':''}</p></section>`;
+ const sa=document.getElementById('ofa');
+ if(sa){const names=[...new Set(acc.map(o=>o.status_name||'-'))].sort();sa.innerHTML=opt([['all','Semua status'],...names.map(n=>[n,n])],names.includes(f.as)?f.as:'all');acc=acc.filter(o=>f.as==='all'||!names.includes(f.as)||(o.status_name||'-')===f.as)}
+ const old=f.src!=='web'&&f.from<accMin?`<div class="card warn" style="margin-bottom:12px">Pesanan dari Accurate hanya tersedia mulai ${tglK(accMin+'T12:00:00+07:00')}. Tanggal sebelum itu belum ikut.</div>`:'';
+ if(!rows.length&&!acc.length){el.innerHTML=old+'<div class="card"><div class="empty-m"><img src="maskot.webp" alt="">Belum ada pesanan di filter ini.</div></div>';return}
+ const sum=a=>a.reduce((s,o)=>s+num(o.total),0),wait=o=>/menunggu/i.test(o.status_name||'');
+ const webNew=rows.filter(o=>o.status==='baru');
+ const kpi=f.src==='web'?`${kcard('c1',IC.users,'Pesanan',rows.length)}${kcard('c2',IC.coin,'Total nilai',rpF(sum(rows.filter(o=>o.status!=='batal'))))}${kcard('c3',IC.tag,'Belum diproses',webNew.length)}${kcard('c4',IC.users,'Dari calon pelanggan',rows.filter(o=>o.prospect_id&&!o.customer_no).length)}`
+  :f.src==='acc'?`${kcard('c1',IC.box,'Pesanan di Accurate',acc.length.toLocaleString('id-ID'))}${kcard('c2',IC.coin,'Total nilai',rpF(sum(acc)))}${kcard('c3',IC.tag,'Menunggu diproses',acc.filter(wait).length)}${kcard('c4',IC.reel,'Sudah terkirim penuh',acc.filter(o=>num(o.pct_shipped)>=100).length)}`
+  :`${kcard('c1',IC.coin,'Total semua pesanan',rpF(sum(acc)+sum(webNew)))}${kcard('c2',IC.box,'Di Accurate',rpF(sum(acc)),'',acc.length.toLocaleString('id-ID')+' pesanan')}${kcard('c3',IC.users,'Dari sales, belum masuk Accurate',rpF(sum(webNew)),'',webNew.length+' pesanan')}${kcard('c4',IC.tag,'Menunggu diproses di Accurate',acc.filter(wait).length)}`;
+ el.innerHTML=old+`<div class="kpi4 kpi4b">${kpi}</div>${f.src==='all'?'<p class="sub" style="margin-top:6px">Total semua = pesanan di Accurate + pesanan sales yang belum diproses. Pesanan sales yang sudah diproses tidak dihitung lagi, karena sudah ada di Accurate. Semua nilai sudah termasuk PPN.</p>':''}
+  ${f.src!=='acc'?`<section class="card" id="kjow" style="margin-top:14px"><div class="ch"><h3>Pesanan dari sales (web ini)</h3>${dlBtns()}</div>
+  ${rows.length?`<table class="stack kjt"><thead><tr><th>Waktu</th><th>Sales</th><th>Toko</th><th class="r">Barang</th><th class="r">Total</th><th>Status</th><th></th></tr></thead>
+  <tbody>${rows.map((o,i)=>`<tr><td>${tglK(o.created_at)} ${jam(o.created_at)}</td><td>${esc(o.user_name||o.salesman)}</td><td><b>${esc(o.cust_name)}</b>${o.prospect_id&&!o.customer_no?' <span class="pill kjcl">Calon</span>':''}${o.visit_id?'':' <span class="pill kjrm">Tanpa kunjungan</span>'}</td><td class="r">${(o.sales_order_lines||[]).length}</td><td class="r"><b>${rpF(o.total)}</b></td><td><span class="pill ${ST_O[o.status][1]}">${ST_O[o.status][0]}</span>${o.accurate_no?`<small class="sub" style="display:block">${esc(o.accurate_no)}</small>`:''}</td><td><button class="sm-btn" data-o="${i}">Lihat</button></td></tr>`).join('')}</tbody></table>`:'<p class="sub">Belum ada pesanan dari sales di tanggal ini.</p>'}
+  <p class="sub" style="margin-top:8px">Harga dari data barang Accurate, sudah termasuk PPN. ${st.me.role==='admin'?'Setelah pesanan dibuat di Accurate, buka pesanannya lalu klik "Tandai sudah diproses".':''}</p></section>`:''}
+  ${f.src!=='web'?`<section class="card" id="kjoa" style="margin-top:14px"><div class="ch"><h3>Pesanan Penjualan di Accurate</h3>${dlBtns()}</div>
+  ${acc.length?`<table class="stack kjt"><thead><tr><th>Tanggal</th><th>No. pesanan</th><th>Salesman</th><th>Pelanggan</th><th class="r">Total</th><th>Status</th><th class="r">Terkirim</th></tr></thead>
+  <tbody>${acc.slice(0,500).map(o=>`<tr><td>${tglK(o.trans_date+'T12:00:00+07:00')}</td><td>${esc(o.number)}${o.po_number?`<small class="sub" style="display:block">PO ${esc(o.po_number)}</small>`:''}</td><td>${esc(o.salesman||'–')}</td><td><b>${esc(o.customer||'–')}</b>${o.description?`<small class="sub" style="display:block">${esc(o.description)}</small>`:''}</td><td class="r"><b>${rpF(o.total)}</b></td><td><span class="pill ${wait(o)?'kjop':'kjmy'}">${esc(o.status_name||'–')}</span></td><td class="r">${o.pct_shipped!=null?mtr(o.pct_shipped)+'%':'–'}</td></tr>`).join('')}</tbody></table>
+  ${acc.length>500?`<p class="sub">Menampilkan 500 dari ${acc.length.toLocaleString('id-ID')} pesanan. Unduh Excel untuk melihat semuanya.</p>`:''}`:'<p class="sub">Belum ada pesanan di Accurate di tanggal ini.</p>'}
+  <p class="sub" style="margin-top:8px">Diambil dari Accurate tiap 5 menit, hanya dibaca. Salesman = salesman default pelanggan, sama seperti dashboard.</p></section>`:''}`;
  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>kjOrderView(rows[+b.dataset.o]));
- bindDl(el,()=>({title:'Pesanan sales',sub:st.of.from+' s/d '+st.of.to,file:'pesanan-'+st.of.from+'_'+st.of.to,sheet:'Pesanan',
+ const sw=document.getElementById('kjow');if(sw)bindDl(sw,()=>({title:'Pesanan sales',sub:f.from+' s/d '+f.to,file:'pesanan-'+f.from+'_'+f.to,sheet:'Pesanan',
   cols:[{h:'No. pesanan',t:'i'},{h:'Tanggal',t:'t'},{h:'Sales',t:'t'},{h:'No. pelanggan',t:'t'},{h:'Toko',t:'t'},{h:'Kode barang',t:'t'},{h:'Nama barang',t:'t'},{h:'Qty',t:'n'},{h:'Satuan',t:'t'},{h:'Harga',t:'rp'},{h:'Diskon %',t:'n'},{h:'Jumlah',t:'rp'},{h:'Status',t:'t'},{h:'No. Accurate',t:'t'},{h:'Catatan',t:'t'}],
   rows:rows.flatMap(o=>(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no).map(l=>[o.id,dkey(o.created_at),o.user_name||o.salesman,o.customer_no||'',o.cust_name,l.item_no,l.item_name,num(l.qty),l.unit,num(l.price),num(l.disc_pct),num(l.amount),ST_O[o.status][0],o.accurate_no||'',o.note||'']))}));
+ const sx=document.getElementById('kjoa');if(sx)bindDl(sx,()=>({title:'Pesanan Penjualan Accurate',sub:f.from+' s/d '+f.to,file:'pesanan-accurate-'+f.from+'_'+f.to,sheet:'Pesanan Accurate',
+  cols:[{h:'Tanggal',t:'t'},{h:'No. pesanan',t:'t'},{h:'No. PO',t:'t'},{h:'Salesman',t:'t'},{h:'No. pelanggan',t:'t'},{h:'Pelanggan',t:'t'},{h:'Total',t:'rp'},{h:'Status',t:'t'},{h:'Terkirim %',t:'n'},{h:'Keterangan',t:'t'}],
+  rows:acc.map(o=>[o.trans_date,o.number,o.po_number||'',o.salesman||'',o.customer_no||'',o.customer||'',num(o.total),o.status_name||'',num(o.pct_shipped),o.description||''])}));
 }
 function kjOrderView(o){
  const ls=(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no),adm=st.me.role==='admin',mine=o.user_id===st.me.id;
