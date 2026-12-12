@@ -893,11 +893,13 @@ function tokoTable(d,limit){
 }
 async function toko(){
  const tk=st.tok;
- const [d,tp]=await Promise.all([load(),sb.rpc('toko_pivot',prm())]);
+ st.tcat=st.tcat||[];
+ const [d,tp,tc]=await Promise.all([load(),sb.rpc('toko_pivot',{...prm(),p_cat:st.tcat.length?st.tcat:null}),sb.rpc('toko_cats',{p_year:st.year})]);
  if(!d||tk!==st.tok)return;
+ const cats=srt(tc.data||[]);
  if(tp.error){main().innerHTML=`<div class="card warn">Gagal memuat pelanggan: ${esc(tp.error.message)}</div>`;return}
  st.tp=tp.data||[];st.tlim=100;
- main().innerHTML=title('Penjualan per pelanggan',period(),d)+filters(d,{sales:true})+`<div id="tsum"></div><section class="card"><div class="head" style="margin:0 0 6px"><div class="ct">${IC.users}<div><h3>Omset per pelanggan</h3><div class="sub">Klik nama pelanggan untuk melihat barang yang dipesan</div></div></div><div class="bact">${searchBox('fq','Cari pelanggan',st.q,'Ketik nama pelanggan…')}${dlBtns()}</div></div><div id="tt"></div></section>`;
+ main().innerHTML=title('Penjualan per pelanggan',period(),d)+filters(d,{sales:true}).replace(/<\/div>$/,mpick('tcat','Kategori barang',cats,st.tcat,'Semua kategori')+'</div>')+`${st.tcat.length?`<p class="sub" style="margin:-4px 0 10px">Omset & profit hanya dari kategori: <b>${esc(st.tcat.join(', '))}</b></p>`:''}<div id="tsum"></div><section class="card"><div class="head" style="margin:0 0 6px"><div class="ct">${IC.users}<div><h3>Omset per pelanggan</h3><div class="sub">Klik nama pelanggan untuk melihat barang yang dipesan</div></div></div><div class="bact">${searchBox('fq','Cari pelanggan',st.q,'Ketik nama pelanggan…')}${dlBtns()}</div></div><div id="tt"></div></section>`;
  bindF();
  document.getElementById('tsum').innerHTML=tokoSum();
  const re=()=>{document.getElementById('tt').innerHTML=tokoPivot();bindToko(re)};re();
@@ -944,7 +946,7 @@ function tokoExport(){
  const ms=selMonths(),{list,mt,gom,q,mode}=tokoList();
  const t=mode==='ps'?'pct':'jt',v=(x,m)=>{if(!x)return null;if(mode==='ps'){const T=m?mt[m]:gom;return T?x.om/T:null}const y=mode==='pr'?x.pr:x.om;return y?y/1e6:null};
  const lbl=mode==='ps'?'porsi omset per bulan':(mode==='pr'?'profit':'omset')+' (juta Rp)';
- return {title:'Penjualan per pelanggan – '+lbl,sub:filterDesc({extra:q?'Cari: "'+st.q+'"':''}),file:`pelanggan-${st.year}-${mode==='pr'?'profit':mode==='ps'?'porsi':'omset'}`,sheet:'Pelanggan',
+ return {title:'Penjualan per pelanggan – '+lbl,sub:filterDesc({extra:[(st.tcat||[]).length?'Kategori: '+st.tcat.join(', '):'',q?'Cari: "'+st.q+'"':''].filter(Boolean).join(' · ')}),file:`pelanggan-${st.year}-${mode==='pr'?'profit':mode==='ps'?'porsi':'omset'}`,sheet:'Pelanggan',
   cols:[{h:'#',t:'i'},{h:'Pelanggan',t:'t'},{h:'Kota',t:'t'},...ms.map(m=>({h:BLN[m-1],t})),{h:'Total',t},{h:'Porsi omset',t:'pct'}],
   rows:list.map((r,i)=>[i+1,r.t,r.c||'',...ms.map(m=>v(r.m[m],m)),v(r,0),gom?r.om/gom:null])};
 }
