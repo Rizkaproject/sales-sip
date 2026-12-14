@@ -151,6 +151,10 @@ nav.side .s{display:none}
 .sm-btn{min-height:36px;padding:4px 12px;font-size:14px}
 .danger{background:var(--rd);color:#fff}
 .row-actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.fab{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;align-items:center;gap:8px;width:auto;padding:12px 16px;border-radius:999px;background:var(--blue);color:#fff;border:0;font-weight:700;box-shadow:0 8px 24px rgba(31,95,209,.35);cursor:pointer}.fab:hover{filter:brightness(1.08)}.fab .fbn{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font-style:normal;font-size:12px;display:grid;place-items:center;border:2px solid #fff}
+@media(max-width:760px){.fab{bottom:88px;right:14px;padding:12px}.fab .fl{display:none}}
+@media print{.fab{display:none}}
+.fbl{display:grid;gap:10px}.fbi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.fbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fbi p{margin:6px 0;white-space:pre-wrap}.fbi .fbn2{background:var(--bg);border-radius:8px;padding:6px 8px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:50;box-shadow:var(--sh)}
 @media(max-width:760px){.toast{bottom:90px}}
 .modal{position:fixed;inset:0;background:rgba(10,18,35,.45);display:grid;place-items:center;z-index:40;padding:16px}
@@ -683,6 +687,76 @@ function shell(){
  document.getElementById('out').onclick=out;document.getElementById('out2').onclick=out;
  document.getElementById('tg').onclick=()=>{st.mini=!st.mini;try{localStorage.setItem('sip.mini',st.mini?'1':'')}catch(e){}const sh=app.querySelector('.shell');sh.classList.toggle('mini',st.mini);const t=document.getElementById('tg');t.title=st.mini?'Tampilkan menu':'Sembunyikan menu';t.querySelector('path').setAttribute('d',st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6');setTimeout(draw,250)};window.scrollTo(0,0);
  ({dash,kunj,toko,brg:barang,stok,rank,admin:adminView})[st.view]();
+ fbFab();
+}
+
+/* ================= masukan (permintaan perubahan dashboard) ================= */
+const FB_KIND={ide:'Ide / fitur baru',salah:'Ada yang error / salah',angka:'Angka tidak cocok',lain:'Lainnya'};
+const FB_ST={baru:['Menunggu persetujuan','kjop'],disetujui:['Disetujui, antri dikerjakan','kjty'],ditolak:['Ditolak','kjno'],dikerjakan:['Sedang dikerjakan','kjty'],selesai:['Selesai','kjmy']};
+const VIEWN={dash:'Dashboard',kunj:'Kunjungan',toko:'Pelanggan',brg:'Analisa barang',stok:'Cek stok',rank:'Ranking sales',admin:'Administrator',lain:'Lainnya / umum'};
+const fbPill=s=>`<span class="pill ${(FB_ST[s]||['',''])[1]}">${esc((FB_ST[s]||[s])[0])}</span>`;
+// tombol bulat di pojok kanan bawah; admin melihat jumlah masukan yang menunggu
+async function fbFab(){
+ const old=document.getElementById('fbk');if(old)old.remove();
+ const b=document.createElement('button');b.id='fbk';b.className='fab';b.title='Kirim masukan untuk dashboard';b.setAttribute('aria-label','Kirim masukan untuk dashboard');
+ b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg><span class="fl">Masukan</span>';
+ b.onclick=()=>fbOpen();document.body.appendChild(b);
+ if(st.me.role==='admin'){const {count}=await sb.from('feedback').select('id',{count:'exact',head:true}).eq('status','baru');if(count)b.insertAdjacentHTML('beforeend',`<i class="fbn">${count}</i>`)}
+}
+async function fbOpen(tab){
+ const adm=st.me.role==='admin';tab=tab||'kirim';
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card${adm&&tab==='semua'?' wide':''}"><h3 style="margin-top:0">Masukan untuk dashboard</h3>
+  ${adm?`<div class="seg" style="margin-bottom:12px"><button data-ft="kirim" class="${tab==='kirim'?'on':''}">Kirim / punya saya</button><button data-ft="semua" class="${tab==='semua'?'on':''}">Semua masukan</button></div>`:''}
+  <div id="fbb"><div class="loading">Memuat…</div></div>
+  <div class="row-actions" style="margin-top:12px"><button id="fbx">Tutup</button></div></div>`;
+ document.body.appendChild(m);
+ m.querySelector('#fbx').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
+ m.querySelectorAll('[data-ft]').forEach(x=>x.onclick=()=>{m.remove();fbOpen(x.dataset.ft)});
+ const el=m.querySelector('#fbb');
+ if(tab==='semua')return fbAdmin(el,m);
+ const {data:mine}=await sb.from('feedback').select('*').eq('user_id',st.me.id).order('created_at',{ascending:false}).limit(30);
+ const opt2=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
+ el.innerHTML=`<p class="sub" style="margin-top:0">Tulis ide, error, atau angka yang terasa tidak cocok. Admin akan membaca dan memutuskan; yang disetujui akan dikerjakan.</p>
+  <label class="lbl">Jenis<select id="fbkd">${opt2(FB_KIND,'ide')}</select></label>
+  <label class="lbl" style="margin-top:8px">Halaman<select id="fbpg">${opt2(VIEWN,VIEWN[st.view]?st.view:'lain')}</select></label>
+  <label class="lbl" style="margin-top:8px">Masukan Anda<textarea id="fbtx" rows="4" maxlength="2000" placeholder="Contoh: di menu Pelanggan, tolong tambahkan kolom nomor HP toko"></textarea></label>
+  <div class="err" id="fber"></div><div class="row-actions"><button class="pri" id="fbsend">Kirim masukan</button></div>
+  <h4 style="margin:16px 0 6px">Masukan saya</h4>${fbList(mine||[],false)}`;
+ m.querySelector('#fbsend').onclick=async()=>{const b=m.querySelector('#fbsend'),tx=m.querySelector('#fbtx').value.trim(),er=m.querySelector('#fber');
+  if(tx.length<5){er.textContent='Tulis masukan minimal 5 huruf.';return}
+  b.disabled=true;b.textContent='Mengirim…';
+  const pg=m.querySelector('#fbpg').value;
+  const {error}=await sb.rpc('feedback_send',{p_kind:m.querySelector('#fbkd').value,p_page:VIEWN[pg]||pg,p_body:tx});
+  if(error){er.textContent=error.message;b.disabled=false;b.textContent='Kirim masukan';return}
+  m.remove();toast('Terima kasih! Masukan terkirim ke admin.');fbFab();
+ };
+}
+function fbList(rows,adm){
+ if(!rows.length)return '<p class="sub">Belum ada masukan.</p>';
+ return `<div class="fbl">${rows.map(r=>`<div class="fbi"><div class="fbh">${fbPill(r.status)}<small class="sub">#${r.id} · ${tglK(r.created_at)} ${jam(r.created_at)} · ${esc(FB_KIND[r.kind]||r.kind)}${r.page?' · '+esc(r.page):''}${adm?' · <b>'+esc(r.user_name||'?')+'</b>':''}</small></div>
+  <p>${esc(r.body)}</p>${r.admin_note?`<p class="fbn2"><b>Catatan admin:</b> ${esc(r.admin_note)}</p>`:''}
+  ${adm?`<div class="row-actions">${r.status==='baru'||r.status==='ditolak'?`<button class="pri" data-fd="disetujui" data-id="${r.id}">Setujui</button>`:''}${r.status==='baru'||r.status==='disetujui'?`<button data-fd="ditolak" data-id="${r.id}">Tolak</button>`:''}${r.status==='disetujui'||r.status==='dikerjakan'?`<button data-fd="selesai" data-id="${r.id}">Tandai selesai</button>`:''}<button data-fd="note" data-id="${r.id}">Catatan</button></div>`:''}</div>`).join('')}</div>`;
+}
+async function fbAdmin(el,m){
+ st.fbs=st.fbs||'baru';
+ let q=sb.from('feedback').select('*').order('created_at',{ascending:false}).limit(200);
+ if(st.fbs!=='all')q=q.eq('status',st.fbs);
+ const {data,error}=await q;
+ if(error){el.innerHTML=`<div class="card warn">${esc(error.message)}</div>`;return}
+ el.innerHTML=`<div class="filters" style="margin:0 0 10px"><label class="lbl">Status<select id="fbst">${[['baru','Menunggu persetujuan'],['disetujui','Disetujui'],['dikerjakan','Sedang dikerjakan'],['selesai','Selesai'],['ditolak','Ditolak'],['all','Semua']].map(([k,l])=>`<option value="${k}"${k===st.fbs?' selected':''}>${l}</option>`).join('')}</select></label></div>
+  <p class="sub" style="margin-top:0">Yang <b>disetujui</b> akan dikerjakan Claude saat Anda memintanya (misalnya: "kerjakan masukan dashboard yang sudah disetujui").</p>${fbList(data||[],true)}`;
+ el.querySelector('#fbst').onchange=e=>{st.fbs=e.target.value;fbAdmin(el,m)};
+ el.querySelectorAll('[data-fd]').forEach(b=>b.onclick=async()=>{
+  const id=+b.dataset.id,act=b.dataset.fd,r=(data||[]).find(x=>x.id===id);
+  let note=null;
+  if(act==='ditolak'||act==='note'){note=prompt(act==='ditolak'?'Alasan ditolak (akan dibaca pengirim):':'Catatan untuk pengirim:',r&&r.admin_note||'');if(note===null)return}
+  else if(act==='disetujui'){note=prompt('Catatan tambahan untuk pengerjaan (boleh kosong):','');if(note===null)return}
+  b.disabled=true;
+  const {error}=await sb.rpc('feedback_decide',{p_id:id,p_status:act==='note'?r.status:act,p_note:note});
+  if(error){toast(error.message);b.disabled=false;return}
+  toast(act==='disetujui'?'Disetujui':act==='ditolak'?'Ditolak':act==='selesai'?'Ditandai selesai':'Catatan disimpan');fbAdmin(el,m);fbFab();
+ });
 }
 
 /* ================= data dashboard ================= */
