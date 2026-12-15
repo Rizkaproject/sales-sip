@@ -553,6 +553,25 @@ main .filters:not([style]).stuck{box-shadow:0 8px 16px -10px rgba(15,40,100,.35)
 .kjtypes button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .modal textarea,#kte{width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line)}
 .kjwait{display:grid;justify-items:center;gap:8px;text-align:center;width:min(320px,100%)!important}
+/* piutang jatuh tempo (atas menu Kunjungan) */
+.kjar{margin-bottom:14px;display:grid;gap:10px}
+.kjarh{display:flex;justify-content:space-between;align-items:start;gap:10px}.kjarh h3{margin:0}.kjarh button{min-height:36px;padding:6px 12px;font-size:14px}
+.kjarn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.kjarn b{font-size:26px;color:#c4321b}
+.kjarbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--soft)}.kjarbar i{display:block;height:100%}
+.kjarg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px 28px;align-items:start}
+.kjart{width:100%;border-collapse:collapse;font-size:14px}.kjart th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:4px 6px}.kjart td{padding:6px;border-top:1px solid var(--line)}
+.kjart th:not(:first-child),.kjart td:not(:first-child){text-align:right;white-space:nowrap}
+.kjsw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.kjar h4{margin:0 0 6px;font-size:15px}
+.kjtop{display:grid;gap:6px}.kjtop button{display:flex;justify-content:space-between;gap:10px;text-align:left;background:#f5f8fe;border:1px solid #e3eaf7;color:var(--ink);padding:8px 12px;border-radius:12px;font-weight:500;min-height:0}
+.kjarq input{font-size:15px;min-height:40px}.kjarq .kjlist{max-height:40vh}
+.kjarbx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.kjarbx div{background:#f5f8fe;border-radius:14px;padding:10px 12px;display:grid;gap:2px}
+.kjarbx span{font-size:13px;color:var(--mut)}.kjarbx b{font-size:18px}.kjarbx small{font-size:12px;color:var(--mut)}.kjarbx .late{background:#ffe9e4}.kjarbx .late b,.kjlate{color:#c4321b}
+.kjarh4{margin:14px 0 4px;font-size:15px}
+.kjarl{display:grid}.kjarl>div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.kjarl span{display:grid}.kjarl small{font-size:12px;color:var(--mut)}.kjarl .r{text-align:right;flex:none}.kjarl .r small b{font-weight:700}
+.kjarc{width:100%}.kjarv{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#f5f8fe;border:1px solid #e3eaf7;color:var(--ink);padding:10px 14px;border-radius:14px;font-weight:500;min-height:0}
+.kjarv span{display:grid;flex:1}.kjarv small{font-size:12px;color:var(--mut)}.kjarv u{color:var(--blue);font-size:14px;flex:none}.kjarv.late{background:#ffe9e4;border-color:#f6c3b8}.kjarv.late b{color:#c4321b}
+.kjtop button span{display:grid}.kjtop small{font-size:12px;color:var(--mut)}.kjtop .r{text-align:right;flex:none}.kjtop .r b{color:#c4321b}.kjtop button:hover{border-color:var(--blue)}
 .spin{width:36px;height:36px;border-radius:50%;border:4px solid #e3eaf7;border-top-color:var(--blue);animation:kjs 1s linear infinite}@keyframes kjs{to{transform:rotate(360deg)}}
 .kjf{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:end}.kjf button{min-height:42px}
 .kjt td small.sub,.kjt td .sub{font-size:12px}
@@ -1446,11 +1465,66 @@ async function kunj(){
  const r=st.me.role,canIn=true,canLap=r!=='sales';
  const tabs=[['in','Check-in'],['ord','Pesanan'],...(canLap?[['lap','Laporan kunjungan']]:[]),['calon','Calon pelanggan']];
  if(!st.kv||!tabs.some(t=>t[0]===st.kv))st.kv=r==='admin'||r==='manager'?'lap':'in';
- main().innerHTML=title('Kunjungan','Check-in saat tiba di toko, check-out saat selesai')+`<div class="tabs">${tabs.map(([k,l])=>`<button data-k="${k}" class="${st.kv===k?'on':''}">${l}</button>`).join('')}</div><div id="kj"><div class="loading">Memuat…</div></div>`;
+ main().innerHTML=title('Kunjungan','Check-in saat tiba di toko, check-out saat selesai')+`<div id="kjar"></div><div class="tabs">${tabs.map(([k,l])=>`<button data-k="${k}" class="${st.kv===k?'on':''}">${l}</button>`).join('')}</div><div id="kj"><div class="loading">Memuat…</div></div>`;
  main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st.kv=b.dataset.k;kunj()});
  ({in:kjIn,ord:kjPesanan,lap:kjLap,calon:kjCalon})[st.kv]();
+ kjAR();
 }
 const kj=()=>document.getElementById('kj')||document.createElement('div');
+
+/* ----- Piutang jatuh tempo: ringkasan di atas menu Kunjungan (ar_overdue, data sync tiap 10 menit) ----- */
+const AR_K=['1–30 hari','31–60 hari','61–90 hari','91–120 hari','Lebih dari 120 hari'],AR_C=['#f6c768','#ef9f27','#f09595','#e24b4a','#a32d2d'];
+async function kjAR(){
+ if(!st.ar||Date.now()-st.ar.t>5*60e3){const {data,error}=await sb.rpc('ar_overdue');if(error){const e=document.getElementById('kjar');if(e)e.innerHTML='';return}st.ar={t:Date.now(),d:data}}
+ const el=document.getElementById('kjar'),d=st.ar.d;if(!el)return;
+ const late=num(d&&d.late);if(!late){el.innerHTML='';return}
+ const hide=localStorage.getItem('kjar_hide')==='1',pc=x=>100*num(x)/late,pf=x=>pc(x).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
+ const asof=d.as_of?new Date(d.as_of).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ}):'';
+ const all=st.me.role==='admin'||st.me.role==='manager';
+ el.innerHTML=`<section class="card kjar">
+  <div class="kjarh"><div><h3>Piutang jatuh tempo</h3><p class="sub">${all?'Semua toko':'Toko Anda'}${asof?' · data '+esc(asof)+' WIB':''}</p></div><button id="kjart">${hide?'Tampilkan rincian':'Sembunyikan'}</button></div>
+  <div class="kjarn"><b>${rp(late)}</b><span class="sub">dari total piutang ${rp(d.total)} · ${fmtN(d.inv)} faktur · ${fmtN(d.toko)} toko</span></div>
+  <div class="kjarbar" role="img" aria-label="${esc(d.buckets.map((b,i)=>AR_K[i]+' '+pf(b.amt)).join(', '))}">${d.buckets.map((b,i)=>num(b.amt)?`<i style="width:${pc(b.amt)}%;background:${AR_C[i]}"></i>`:'').join('')}</div>
+  <div class="kjarq"><input id="kjarq" placeholder="Cek piutang satu toko: ketik nama toko…" autocomplete="off"><div id="kjarr"></div></div>
+  ${hide?'':`<div class="kjarg"><table class="kjart"><thead><tr><th>Lewat jatuh tempo</th><th>%</th><th>Nilai</th><th>Toko</th></tr></thead><tbody>${d.buckets.map((b,i)=>`<tr><td><span class="kjsw" style="background:${AR_C[i]}"></span>${AR_K[i]}</td><td><b>${pf(b.amt)}</b></td><td>${M(num(b.amt))}</td><td>${fmtN(b.toko)}</td></tr>`).join('')}</tbody></table>
+  <div><h4>5 toko paling lama lewat jatuh tempo</h4><div class="kjtop">${(d.top||[]).map((t,i)=>`<button data-i="${i}"><span><b>${esc(t.name)}</b><small>${esc(t.sales||'')} · ${fmtN(t.inv)} faktur</small></span><span class="r"><b>${fmtN(t.days)} hari</b><small>${rp(t.owing)}</small></span></button>`).join('')}</div></div></div>
+  <p class="sub">Persen dari nilai rupiah yang lewat jatuh tempo. Satu toko bisa masuk beberapa kelompok kalau umur fakturnya berbeda. Toko dengan salesman "Blacklist" tidak dihitung. Klik toko untuk melihat fakturnya.</p>`}
+ </section>`;
+ el.querySelector('#kjart').onclick=()=>{localStorage.setItem('kjar_hide',hide?'0':'1');kjAR()};
+ el.querySelectorAll('.kjtop button').forEach(b=>b.onclick=()=>kjARcust(d.top[+b.dataset.i].no));
+ // cari satu toko: daftar hanya muncul saat mengetik
+ const q=el.querySelector('#kjarq'),r=el.querySelector('#kjarr');let tm;
+ q.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const ws=q.value.toLowerCase().split(/\s+/).filter(Boolean);if(!ws.length){r.innerHTML='';return}
+  const pool=await kjCust();if(!r.isConnected)return;
+  const res=pool.filter(x=>ws.every(w=>(x.n+' '+(x.c||'')+' '+(x.no||'')).toLowerCase().includes(w))).sort((a,b)=>(b.m-a.m)||a.n.localeCompare(b.n,'id')).slice(0,8);
+  r.innerHTML=res.length?`<div class="kjlist">${res.map((x,i)=>`<button data-i="${i}"><b>${esc(x.n)}</b><small>${esc([x.c,x.no?'No. '+x.no:''].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`:'<p class="sub" style="margin:8px 0">Toko tidak ditemukan di daftar toko Anda.</p>';
+  r.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>kjARcust(res[+b.dataset.i].no))},150)};
+}
+// Piutang satu toko: semua faktur belum lunas, dipisah lewat jatuh tempo / belum jatuh tempo
+const arTgl=x=>x?new Date(x+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'–';
+const arSt=od=>od>0?`<b class="kjlate">Lewat ${fmtN(od)} hari</b>`:od===0?'<b>Jatuh tempo hari ini</b>':`${fmtN(-od)} hari lagi`;
+async function kjARcust(no){const m=document.createElement('div');m.className='modal';document.body.appendChild(m);
+ m.innerHTML=`<div class="card kjwait"><div class="spin"></div><b>Memuat piutang…</b></div>`;
+ const close=()=>m.remove();m.onclick=e=>{if(e.target===m)close()};
+ const {data:d,error}=await sb.rpc('ar_customer',{p_customer_no:no});
+ if(error){m.innerHTML=`<div class="card"><h3>Gagal</h3><p class="err">${esc(error.message)}</p><button id="cx">Tutup</button></div>`;m.querySelector('#cx').onclick=close;return}
+ const f=d.f||[],late=f.filter(x=>x[3]>0),due=f.filter(x=>x[3]<=0);
+ const tb=rows=>`<div class="kjarl">${rows.map(([n,td,dd,od,ow])=>`<div><span><b>${esc(n)}</b><small>Faktur ${esc(arTgl(td))} · jatuh tempo ${esc(arTgl(dd))}</small></span><span class="r"><b>${rpF(ow)}</b><small>${arSt(od)}</small></span></div>`).join('')}</div>`;
+ m.innerHTML=`<div class="card"><h3>${esc(d.name)}</h3><p class="sub">${esc(d.sales||'')} · No. ${esc(d.no)}</p>
+  ${f.length?`<div class="kjarbx"><div class="late"><span>Lewat jatuh tempo</span><b>${rpF(d.late)}</b><small>${fmtN(d.late_n)} faktur${d.max_days?' · paling lama '+fmtN(d.max_days)+' hari':''}</small></div>
+   <div><span>Belum jatuh tempo</span><b>${rpF(d.due)}</b><small>${fmtN(d.due_n)} faktur</small></div></div>
+   ${late.length?`<h4 class="kjarh4">Lewat jatuh tempo</h4>${tb(late)}`:'<p class="sub" style="margin-top:12px">Tidak ada faktur yang lewat jatuh tempo.</p>'}
+   ${due.length?`<h4 class="kjarh4">Belum jatuh tempo</h4>${tb(due)}`:''}`:'<p style="margin-top:12px">Tidak ada piutang. Semua faktur toko ini sudah lunas.</p>'}
+  <p class="sub" style="margin-top:10px">Data dari Accurate, diperbarui tiap 10 menit.</p>
+  <button id="cx" style="margin-top:8px">Tutup</button></div>`;
+ m.querySelector('#cx').onclick=close}
+// Ringkasan piutang di kartu kunjungan yang sedang berjalan
+async function kjARvisit(el,no){if(!el||!no)return;const {data:d,error}=await sb.rpc('ar_customer',{p_customer_no:no});if(error||!el.isConnected)return;
+ const late=num(d.late),due=num(d.due);
+ el.innerHTML=late?`<button class="kjarv late">⚠️ <span><b>Piutang lewat jatuh tempo ${rpF(late)}</b><small>${fmtN(d.late_n)} faktur · paling lama ${fmtN(d.max_days)} hari${due?' · belum jatuh tempo '+rpF(due):''}</small></span><u>Lihat</u></button>`
+  :due?`<button class="kjarv"><span><b>Piutang belum jatuh tempo ${rpF(due)}</b><small>${fmtN(d.due_n)} faktur, belum ada yang lewat jatuh tempo</small></span><u>Lihat</u></button>`
+  :'<p class="sub">Tidak ada piutang di toko ini.</p>';
+ const b=el.querySelector('button');if(b)b.onclick=()=>kjARcust(no)}
 
 /* ----- Check-in / check-out (untuk sales di HP) ----- */
 async function kjIn(){
@@ -1464,10 +1538,11 @@ async function kjIn(){
  if(open){
   kj().innerHTML=`<section class="card kjopen"><span class="kjdot"></span><span class="sub">Sedang berkunjung</span><h2>${esc(open.cust_name)}</h2>${open.prospect_id&&!open.customer_no?'<span class="pill kjcl">Calon pelanggan</span>':''}
    <div class="kjinfo"><div><span>Check-in</span><b>${jam(open.in_at)}</b></div><div><span>Sudah</span><b id="kjel">${durS(Date.now()-new Date(open.in_at))}</b></div><div><span>Lokasi</span><b>${locL(open.in_lat,open.in_lng,open.in_acc)}</b></div></div>
-   <div id="kjhist" class="kjhist"></div><div id="kjord" class="kjord"></div><button class="pri kjbig" id="kjout">Check-out</button><button class="sm-btn kjcan" id="kjcan">Salah toko? Batalkan check-in</button></section>`+list;
+   <div id="kjarc" class="kjarc"></div><div id="kjhist" class="kjhist"></div><div id="kjord" class="kjord"></div><button class="pri kjbig" id="kjout">Check-out</button><button class="sm-btn kjcan" id="kjcan">Salah toko? Batalkan check-in</button></section>`+list;
   const t=setInterval(()=>{const e=document.getElementById('kjel');if(!e){clearInterval(t);return}e.textContent=durS(Date.now()-new Date(open.in_at))},30000);
   document.getElementById('kjout').onclick=()=>kjOut(open);
   kjHist(document.getElementById('kjhist'),open.customer_no,open.prospect_id,open.id);
+  kjARvisit(document.getElementById('kjarc'),open.customer_no);
   kjOrdBox(open);
   document.getElementById('kjcan').onclick=async()=>{if(!confirm(`Batalkan check-in di ${open.cust_name}? Kunjungan ini dihapus.`))return;
    const {error}=await sb.rpc('visit_cancel',{p_id:open.id});if(error){toast(error.message);return}toast('Check-in dibatalkan');kjIn()};
