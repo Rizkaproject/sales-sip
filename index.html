@@ -152,6 +152,7 @@ nav.side .s{display:none}
 }
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}td input{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.track i,.ring circle{transition:none!important}}
+.pushc{display:flex;align-items:center;gap:12px;margin-bottom:14px}.pushi{font-size:22px}.pusht{flex:1;font-size:14px;line-height:1.45}.capt tr.st td{background:#f4f7fc}.capt small.bp{display:block;font-size:11px;font-weight:600}.capt tr.tt td{background:#eaf2ff}
 </style><style>
 .sm-btn{min-height:36px;padding:4px 12px;font-size:14px}
 .danger{background:var(--rd);color:#fff}
@@ -613,7 +614,7 @@ const AUTH_ERR=H.get('error_code')||H.get('error');
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
 
 /* ================= state & helper ================= */
-const st={me:null,view:'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:[],kota:[],s:[],cab:[],q:'',sort:'om',d:null,margin:11.7,adm:'user'};
+const st={me:null,view:Q.get('v')==='capai'?'capai':'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:[],kota:[],s:[],cab:[],q:'',sort:'om',d:null,margin:11.7,adm:'user'};
 const nm=()=>st.year<CUR_Y?12:st.year>CUR_Y?0:CUR_M; // jumlah bulan yang sudah berjalan
 try{st.mini=localStorage.getItem('sip.mini')==='1'}catch(e){}
 const app=document.getElementById('app');
@@ -636,7 +637,7 @@ addEventListener('scroll',()=>{const f=document.querySelector('main .filters:not
 const all=()=>st.me&&st.me.role!=='sales';
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3000)}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Link disalin')}catch(e){toast('Salin manual, ya')}}
-const ICON={dash:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',kunj:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',brg:'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',toko:'M4 10h16l-1-6H5zm1 0v10h14V10M9 20v-5h6v5',stok:'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',rank:'M7 21V10m5 11V4m5 17v-7',admin:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'};
+const ICON={dash:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',kunj:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',brg:'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',toko:'M4 10h16l-1-6H5zm1 0v10h14V10M9 20v-5h6v5',stok:'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',rank:'M7 21V10m5 11V4m5 17v-7',capai:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',admin:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>`;
 const mark='<img class="logo" src="logo.webp" alt="SIP" width="60" height="62">';
 
@@ -701,7 +702,7 @@ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')passwordView(false)})
 
 function shell(){
  st.tok=(st.tok||0)+1;
- const r=st.me.role,menu=[['dash','Dashboard','Beranda'],['kunj','Kunjungan','Kunjungan'],['toko','Pelanggan','Pelanggan'],['brg','Analisa barang','Barang'],['stok','Cek stok','Stok']];
+ const r=st.me.role,menu=[['dash','Dashboard','Beranda'],['capai','Pencapaian','Capai'],['kunj','Kunjungan','Kunjungan'],['toko','Pelanggan','Pelanggan'],['brg','Analisa barang','Barang'],['stok','Cek stok','Stok']];
  if(r!=='sales')menu.push(['rank','Ranking sales','Ranking']);
  if(r==='admin')menu.push(['admin','Administrator','Admin']);
  const b=([k,l,s])=>`<button data-v="${k}" class="${st.view===k?'on':''}" title="${l}">${ic(k)}<span class="l">${l}</span><span class="s">${s}</span></button>`;
@@ -711,10 +712,74 @@ function shell(){
  const out=async()=>{await sb.auth.signOut();st.me=null;loginView()};
  document.getElementById('out').onclick=out;document.getElementById('out2').onclick=out;
  document.getElementById('tg').onclick=()=>{st.mini=!st.mini;try{localStorage.setItem('sip.mini',st.mini?'1':'')}catch(e){}const sh=app.querySelector('.shell');sh.classList.toggle('mini',st.mini);const t=document.getElementById('tg');t.title=st.mini?'Tampilkan menu':'Sembunyikan menu';t.querySelector('path').setAttribute('d',st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6');setTimeout(draw,250)};window.scrollTo(0,0);
- ({dash,kunj,toko,brg:barang,stok,rank,admin:adminView})[st.view]();
+ ({dash,capai,kunj,toko,brg:barang,stok,rank,admin:adminView})[st.view]();
  fbFab();
  pwaBar();
 }
+
+/* ================= pencapaian harian + notifikasi sore ================= */
+// Tabel seperti laporan Excel sore: omset bulan ini per merek (dari kategori barang Accurate), % target bulan & tahun.
+// Notifikasi HP jam 17.00 WIB dikirim edge function daily-push ke HP yang menyalakan tombol di halaman ini.
+const VAPID_PUB='BPrqu6syLLg7gD8JCtaBABRYMbXxhEA8Qd0CJkjTkR_PGiL6i2uakke09UunrWIaHuRCSk-cmqOwPgaL3KrhNtY'; // kunci publik notifikasi (VAPID) — boleh terlihat; kunci rahasianya hanya di Supabase Secrets
+const BRANDS=['FED','DV','PRG','SPR','IM','UT','Legrand','Schneider','Simon','Broco','Lain'];
+async function capai(){
+ const tk=st.tok;st.cm=st.cm||CUR_M;st.cy=st.cy||CUR_Y;
+ const ys=[];for(let y=FIRST_Y;y<=CUR_Y;y++)ys.push([y,y]);
+ const mm=BLN.map((b,i)=>[i+1,b]).filter(([m])=>st.cy<CUR_Y||m<=CUR_M);
+ main().innerHTML=`<div class="head"><div><h1>Pencapaian</h1><p>Omset per merek dan % target, seperti laporan sore</p></div></div>
+ <div class="filters"><select id="cy" aria-label="Tahun">${opt(ys,st.cy)}</select><select id="cm" aria-label="Bulan">${opt(mm,st.cm)}</select></div>
+ <div id="pushc"></div><div id="capb"><div class="loading">Memuat…</div></div>`;
+ document.getElementById('cy').onchange=e=>{st.cy=+e.target.value;if(st.cy===CUR_Y&&st.cm>CUR_M)st.cm=CUR_M;capai()};
+ document.getElementById('cm').onchange=e=>{st.cm=+e.target.value;capai()};
+ pushCard();
+ const {data,error}=await sb.rpc('achievement',{p_year:st.cy,p_month:st.cm});
+ if(tk!==st.tok||st.view!=='capai')return;
+ const el=document.getElementById('capb');
+ if(error){el.innerHTML=`<div class="card warn">Gagal memuat: ${esc(error.message)}</div>`;return}
+ const rows=(data||[]).map(r=>({...r,mon:num(r.mon),ytd:num(r.ytd),today:num(r.today),t_mon:num(r.t_mon),t_year:num(r.t_year)}));
+ if(!rows.length){el.innerHTML='<div class="card">Belum ada data untuk bulan ini.</div>';return}
+ const B=BRANDS.filter(b=>rows.some(r=>num(r.brand?.[b])||num(r.bt?.[b])));
+ const jt=v=>v?Math.round(v/1e6).toLocaleString('id-ID'):'–',jt1=v=>v?f2(v/1e6):'–';
+ const pcx=(a,t)=>t?a/t:NaN,cell=x=>isFinite(x)?`<td class="n" style="color:${col(x)};font-weight:600">${pc(x)}</td>`:'<td class="n">–</td>';
+ const sum=a=>{const o={brand:{},bt:{},mon:0,ytd:0,today:0,t_mon:0,t_year:0};for(const r of a){for(const b of B){o.brand[b]=(o.brand[b]||0)+num(r.brand?.[b]);o.bt[b]=(o.bt[b]||0)+num(r.bt?.[b])}for(const k of ['mon','ytd','today','t_mon','t_year'])o[k]+=r[k]}return o};
+ const tr=(name,r,cls='')=>`<tr class="${cls}"><td>${cls?`<b>${esc(name)}</b>`:esc(name)}</td>${B.map(b=>{const x=pcx(num(r.brand?.[b]),num(r.bt?.[b]));return `<td class="n">${jt(num(r.brand?.[b]))}${isFinite(x)?`<small class="bp" style="color:${col(x)}">${pc(x)}</small>`:''}</td>`}).join('')}<td class="n tb">${jt(r.mon)}</td>${cell(pcx(r.mon,r.t_mon))}<td class="n">${jt(r.ytd)}</td>${cell(pcx(r.ytd,r.t_year))}<td class="n">${jt1(r.today)}</td></tr>`;
+ const cabs=[...new Set(rows.map(r=>r.cabang||'-'))];
+ const body=cabs.map(c=>{const a=rows.filter(r=>(r.cabang||'-')===c);return a.map(r=>tr(r.salesman,r)).join('')+(cabs.length>1?tr('Total '+c,sum(a),'st'):'')}).join('')+(rows.length>1?tr(all()?'CV SIP':'Total',sum(rows),'tt'):'');
+ const today=st.cy===CUR_Y&&st.cm===CUR_M,bl=BLN[st.cm-1];
+ const desc=`Dalam juta rupiah · ${bl} ${st.cy} · omset sebelum pajak, sudah dikurangi retur · merek dari kategori barang Accurate`;
+ el.innerHTML=`<section class="card"><div class="head" style="margin:0 0 10px"><div><h3>Pencapaian ${bl} ${st.cy}</h3><div class="sub">${desc}${today?' · kolom <b>Hari ini</b> = faktur yang sudah masuk sampai sekarang':''}</div></div>${dlBtns()}</div>
+ <div class="scroll"><table class="stack capt"><thead><tr><th>Nama</th>${B.map(b=>`<th class="n">${b}</th>`).join('')}<th class="n">Total ${bl}</th><th class="n">${bl}%</th><th class="n">Omset 1 thn</th><th class="n">TM%</th><th class="n">Hari ini</th></tr></thead><tbody>${body}</tbody></table></div>
+ <p class="sub" style="margin-top:8px">Angka kecil di bawah omset merek = % dari target merek (target bulan × porsi merek). ${bl}% = total ${bl} ÷ target bulan (target tahun × porsi bulan). TM% = omset Jan–${bl} ÷ target tahun. “–” = belum ada target.</p></section>`;
+ const T=sum(rows);
+ bindDl(el,()=>({title:`Pencapaian ${bl} ${st.cy}`,sub:desc,file:`pencapaian-${st.cy}-${String(st.cm).padStart(2,'0')}`,sheet:'Pencapaian',
+  cols:[{h:'Nama',t:'t'},...B.map(h=>({h,t:'jt'})),...B.map(h=>({h:h+'%',t:'pct'})),{h:'Total '+bl,t:'jt'},{h:bl+'%',t:'pct'},{h:'Omset 1 thn',t:'jt'},{h:'TM%',t:'pct'}],
+  rows:rows.map(r=>[r.salesman,...B.map(b=>num(r.brand?.[b])/1e6||null),...B.map(b=>pcx(num(r.brand?.[b]),num(r.bt?.[b]))),r.mon/1e6,pcx(r.mon,r.t_mon),r.ytd/1e6,pcx(r.ytd,r.t_year)]),
+  foot:['CV SIP',...B.map(b=>T.brand[b]/1e6),...B.map(b=>pcx(T.brand[b],T.bt[b])),T.mon/1e6,pcx(T.mon,T.t_mon),T.ytd/1e6,pcx(T.ytd,T.t_year)]}));
+}
+// Kartu tombol notifikasi (per HP). Butuh izin notifikasi + service worker; iPhone hanya dari aplikasi yang sudah dipasang (iOS 16.4+).
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function pushSub(){try{const r=await navigator.serviceWorker?.getRegistration();return r?await r.pushManager.getSubscription():null}catch(e){return null}}
+async function pushCard(){
+ const el=document.getElementById('pushc');if(!el)return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+ let msg,btn='';
+ if(!can)msg=ios&&!standalone?'Di iPhone, notifikasi hanya bisa dari aplikasi <b>Sales SIP</b> yang sudah dipasang (Safari → Bagikan → Tambahkan ke Layar Utama). Buka dari aplikasinya, lalu nyalakan di sini.':'Browser ini belum mendukung notifikasi. Coba dari aplikasi Sales SIP di HP atau Chrome.';
+ else if(Notification.permission==='denied')msg='Notifikasi diblokir di HP ini. Buka pengaturan aplikasi/browser → Notifikasi → izinkan, lalu muat ulang halaman.';
+ else{const sub=await pushSub();msg=sub?'<b>Notifikasi sore menyala</b> di HP ini. Setiap hari jam 17.00 WIB Anda menerima ringkasan pencapaian.':'Terima ringkasan pencapaian <b>setiap hari jam 17.00 WIB</b> di HP ini.';
+  btn=sub?'<button class="sm-btn" id="pushoff">Matikan</button>':'<button class="pri" id="pushon">Nyalakan notifikasi</button>'}
+ el.innerHTML=`<section class="card pushc"><div class="pushi">🔔</div><div class="pusht">${msg}</div>${btn}</section>`;
+ const on=document.getElementById('pushon'),off=document.getElementById('pushoff');
+ if(on)on.onclick=async()=>{on.disabled=true;try{
+   if(!VAPID_PUB)throw new Error('kunci notifikasi belum dipasang admin');
+   if(await Notification.requestPermission()!=='granted'){toast('Izin notifikasi tidak diberikan');return pushCard()}
+   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+   const j=sub.toJSON(),{error}=await sb.from('push_subs').upsert({user_id:st.me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'});
+   if(error)throw error;toast('Notifikasi sore menyala')}catch(e){toast('Gagal menyalakan: '+(e.message||e))}pushCard()};
+ if(off)off.onclick=async()=>{off.disabled=true;const sub=await pushSub();if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe().catch(()=>{})}toast('Notifikasi sore dimatikan');pushCard()};
+}
+// Aplikasi sudah terbuka lalu notifikasi diketuk → pindah ke Pencapaian
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data&&e.data.go==='capai'&&st.me){st.view='capai';shell()}});
 
 /* ================= pasang sebagai aplikasi (PWA) ================= */
 let pwaEvt=null;
