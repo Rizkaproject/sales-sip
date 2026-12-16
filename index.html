@@ -1393,11 +1393,16 @@ async function rekapBulan(){
  if(error){el.querySelector('.loading').outerHTML=`<div class="warn">Gagal memuat: ${esc(error.message)}</div>`;return}
  const M={},tot=Array(13).fill(0);for(const r of data||[]){const v=num(st.rval==='dpp'?r.dpp:r.om)/1e6;(M[r.salesman]=M[r.salesman]||Array(13).fill(0))[r.month-1]+=v;M[r.salesman][12]+=v;tot[r.month-1]+=v;tot[12]+=v}
  const rows=Object.entries(M).sort((a,b)=>b[1][12]-a[1][12]),f=v=>Math.round(v).toLocaleString('id-ID');
+ // Warna = % omset dari target bulan itu (sama seperti tabel Pencapaian per bulan). Hanya kalau Semua cabang + Omset, karena target dihitung per sales untuk semua cabang.
+ const colorOn=!st.rcab&&st.rval==='om',TG={};for(const x of (st.rd&&st.rd.matrix)||[]){(TG[x.s]=TG[x.s]||Array(13).fill(0))[x.m-1]+=num(x.t)}
+ const TGall=Array(13).fill(0);Object.values(TG).forEach(a=>a.forEach((t,i)=>{if(i<12)TGall[i]+=t}));
+ const lastM=nm(),tsum=a=>a?a.slice(0,lastM).reduce((x,y)=>x+y,0):0;
+ const cel=(x,i,t)=>{const tg=i===12?tsum(t):(i<lastM?(t||[])[i]:0),r=tg?x*1e6/tg:NaN,ok=colorOn&&x&&isFinite(r);return `<td class="n${i===12?' tb':''}"${ok?` style="${heat(r)}" title="Omset ${rp(x*1e6)} · Target ${rp(tg)} · ${pc(r)}"`:''}>${x?f(x):'–'}</td>`};
  const desc=`Dalam juta rupiah · tahun ${st.year} · ${st.rcab?CABN[st.rcab]:'semua cabang'} · ${st.rval==='dpp'?'DPP (sebelum PPN)':'omset seperti di dashboard'} · ${st.rbas==='pelanggan'?'salesman default pelanggan':'salesman di faktur'} · sudah dikurangi retur`;
  el.querySelector('.loading').outerHTML=`<section class="card"><div class="head" style="margin:0 0 10px"><div><h3>Rekap omset per bulan</h3><div class="sub">Dalam <b>juta rupiah</b> · tahun ${st.year} · ${st.rcab||'semua cabang'} · ${st.rval==='dpp'?'DPP (sebelum PPN)':'omset seperti di dashboard'} · ${st.rbas==='pelanggan'?'salesman default pelanggan (sama seperti laporan Accurate “Penjualan Pelanggan per Barang”)':'salesman yang tercatat di faktur'} · sudah dikurangi retur</div></div>${dlBtns()}</div>
  <div class="scroll"><table class="stack rkb"><thead><tr><th>Salesman</th>${BLN.map(b=>`<th class="n">${b}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>
- ${rows.map(([n,v])=>`<tr><td>${esc(n)}</td>${v.map((x,i)=>`<td class="n${i===12?' tb':''}">${x?f(x):'–'}</td>`).join('')}</tr>`).join('')}
- <tr class="tt"><td><b>CV SIP</b></td>${tot.map(x=>`<td class="n"><b>${f(x)}</b></td>`).join('')}</tr></tbody></table></div></section>`;
+ ${rows.map(([n,v])=>`<tr><td>${esc(n)}</td>${v.map((x,i)=>cel(x,i,TG[n])).join('')}</tr>`).join('')}
+ <tr class="tt"><td><b>CV SIP</b></td>${tot.map(x=>`<td class="n"><b>${f(x)}</b></td>`).join('')}</tr></tbody></table></div>${colorOn?'<p class="sub" style="margin-top:10px">Warna = % omset dari target bulan itu (merah jauh dari target, hijau tercapai). Arahkan kursor ke angka untuk melihat target.</p>':'<p class="sub" style="margin-top:10px">Warna target hanya tampil untuk <b>Semua cabang</b> + <b>Omset</b>, karena target dihitung per sales untuk semua cabang.</p>'}</section>`;
  bindDl(el,()=>({title:'Rekap omset sales per bulan',sub:desc,file:`rekap-sales-${st.year}`,sheet:'Rekap per bulan',
   cols:[{h:'Salesman',t:'t'},...BLN.map(h=>({h,t:'jt'})),{h:'Total',t:'jt'}],rows:rows.map(([n,v])=>[n,...v.map(x=>x||null)]),foot:['CV SIP',...tot]}));
 }
