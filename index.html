@@ -631,7 +631,7 @@ const AUTH_ERR=H.get('error_code')||H.get('error');
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
 
 /* ================= state & helper ================= */
-const st={me:null,view:Q.get('v')==='capai'?'capai':'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:[],kota:[],s:[],cab:[],q:'',sort:'om',d:null,margin:11.7,adm:'user'};
+const st={me:null,view:Q.get('v')==='capai'?'rank':'dash',year:CUR_Y,ry:CUR_Y,ms:[...Array(CUR_M).keys()],g:[],kota:[],s:[],cab:[],q:'',sort:'om',d:null,margin:11.7,adm:'user'};
 const nm=()=>st.year<CUR_Y?12:st.year>CUR_Y?0:CUR_M; // jumlah bulan yang sudah berjalan
 try{st.mini=localStorage.getItem('sip.mini')==='1'}catch(e){}
 const app=document.getElementById('app');
@@ -719,8 +719,8 @@ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')passwordView(false)})
 
 function shell(){
  st.tok=(st.tok||0)+1;
- const r=st.me.role,menu=[['dash','Dashboard','Beranda'],['capai','Pencapaian','Capai'],['kunj','Kunjungan','Kunjungan'],['toko','Pelanggan','Pelanggan'],['brg','Analisa barang','Barang'],['stok','Cek stok','Stok']];
- if(r!=='sales')menu.push(['rank','Ranking sales','Ranking']);
+ const r=st.me.role;if(st.view==='rank'&&r==='sales')st.view='dash';const menu=[['dash','Dashboard','Beranda'],['kunj','Kunjungan','Kunjungan'],['toko','Pelanggan','Pelanggan'],['brg','Analisa barang','Barang'],['stok','Cek stok','Stok']];
+ if(r!=='sales')menu.push(['rank','Pencapaian sales','Capai']);
  if(r==='admin')menu.push(['admin','Administrator','Admin']);
  const b=([k,l,s])=>`<button data-v="${k}" class="${st.view===k?'on':''}" title="${l}">${ic(k)}<span class="l">${l}</span><span class="s">${s}</span></button>`;
  app.innerHTML=`<div class="shell${st.mini?' mini':''}"><header class="mtop">${mark}<span class="av">${esc(ini(st.me.nama))}</span><button id="out2">Keluar</button></header><nav class="side"><div class="sidetop">${mark}<button id="tg" class="tg" title="${st.mini?'Tampilkan menu':'Sembunyikan menu'}" aria-label="Sembunyikan atau tampilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6'}"/></svg></button></div>${menu.map(b).join('')}
@@ -729,7 +729,7 @@ function shell(){
  const out=async()=>{await sb.auth.signOut();st.me=null;loginView()};
  document.getElementById('out').onclick=out;document.getElementById('out2').onclick=out;
  document.getElementById('tg').onclick=()=>{st.mini=!st.mini;try{localStorage.setItem('sip.mini',st.mini?'1':'')}catch(e){}const sh=app.querySelector('.shell');sh.classList.toggle('mini',st.mini);const t=document.getElementById('tg');t.title=st.mini?'Tampilkan menu':'Sembunyikan menu';t.querySelector('path').setAttribute('d',st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6');setTimeout(draw,250)};window.scrollTo(0,0);
- ({dash,capai,kunj,toko,brg:barang,stok,rank,admin:adminView})[st.view]();
+ ({dash,kunj,toko,brg:barang,stok,rank,admin:adminView})[st.view]();
  fbFab();
  pwaBar();
 }
@@ -739,61 +739,6 @@ function shell(){
 // Notifikasi HP jam 17.00 WIB dikirim edge function daily-push ke HP yang menyalakan tombol di halaman ini.
 const VAPID_PUB='BPrqu6syLLg7gD8JCtaBABRYMbXxhEA8Qd0CJkjTkR_PGiL6i2uakke09UunrWIaHuRCSk-cmqOwPgaL3KrhNtY'; // kunci publik notifikasi (VAPID) — boleh terlihat; kunci rahasianya hanya di Supabase Secrets
 const BRANDS=['FED','DV','PRG','SPR','IM','UT','Legrand','Schneider','Simon','Broco','Lain'];
-async function capai(){
- const tk=st.tok;st.cm=st.cm||CUR_M;st.cy=st.cy||CUR_Y;st.cv=st.cv||'cab';
- const ys=[];for(let y=FIRST_Y;y<=CUR_Y;y++)ys.push([y,y]);
- const mm=BLN.map((b,i)=>[i+1,b]).filter(([m])=>st.cy<CUR_Y||m<=CUR_M);
- main().innerHTML=`<div class="head"><div><h1>Pencapaian</h1><p>Posisi omset terhadap target bulanan dan tahunan</p></div><span class="demo" id="capu"></span></div>
- <div class="filters"><select id="cy" aria-label="Tahun">${opt(ys,st.cy)}</select><select id="cm" aria-label="Bulan">${opt(mm,st.cm)}</select></div>
- <div id="pushc"></div><div id="capk"></div><div id="capb"><div class="loading">Memuat…</div></div>`;
- document.getElementById('cy').onchange=e=>{st.cy=+e.target.value;if(st.cy===CUR_Y&&st.cm>CUR_M)st.cm=CUR_M;capai()};
- document.getElementById('cm').onchange=e=>{st.cm=+e.target.value;capai()};
- pushCard();
- const [r1,r2,r3]=await Promise.all([sb.rpc('achievement',{p_year:st.cy,p_month:st.cm}),sb.rpc('achievement_pace',{p_year:st.cy,p_month:st.cm}),sb.rpc('data_updated')]);
- if(tk!==st.tok||st.view!=='capai')return;
- const el=document.getElementById('capb'),data=r1.data,error=r1.error;
- if(r3.data)document.getElementById('capu').textContent=upd({updated:r3.data});else document.getElementById('capu').remove();
- if(error){el.innerHTML=`<div class="card warn">Gagal memuat: ${esc(error.message)}</div>`;return}
- // target berjalan: bulan berjalan = tgl ÷ jumlah hari; bulan lalu = 1. Kalau fungsinya belum ada, dianggap 1 (warna seperti biasa).
- const pace=r2.data?{m:num(r2.data.m),y:num(r2.data.y),day:r2.data.day,days:r2.data.days,cur:!!r2.data.cur,ok:true}:{m:1,y:1,cur:false,ok:false};
- const rows=(data||[]).map(r=>({...r,mon:num(r.mon),ytd:num(r.ytd),today:num(r.today),t_mon:num(r.t_mon),t_year:num(r.t_year)}));
- if(!rows.length){document.getElementById('capk').innerHTML='';el.innerHTML='<div class="card">Belum ada data untuk bulan ini.</div>';return}
- const B=BRANDS.filter(b=>rows.some(r=>num(r.brand?.[b])||num(r.bt?.[b])));
- const jt=v=>v?Math.round(v/1e6).toLocaleString('id-ID'):'–',jt1=v=>v?f2(v/1e6):'–';
- const pcx=(a,t)=>t?a/t:NaN;
- // hijau: target tercapai atau sesuai/di atas target berjalan · oranye: ≥85% dari target berjalan · merah: di bawah itu
- const pcol=(x,p)=>!isFinite(x)?'var(--mut)':x>=1||(p>0&&x>=p)?'var(--gr)':p>0&&x>=p*.85?'var(--am)':p>0?'var(--rd)':'var(--mut)';
- const cell=(x,p,bold)=>isFinite(x)?`<td class="n" style="color:${pcol(x,p)};font-weight:${bold?800:600}">${pc(x)}</td>`:'<td class="n">–</td>';
- const sum=a=>{const o={brand:{},bt:{},mon:0,ytd:0,today:0,t_mon:0,t_year:0};for(const r of a){for(const b of B){o.brand[b]=(o.brand[b]||0)+num(r.brand?.[b]);o.bt[b]=(o.bt[b]||0)+num(r.bt?.[b])}for(const k of ['mon','ytd','today','t_mon','t_year'])o[k]+=r[k]}return o};
- const T=sum(rows),bl=BLN[st.cm-1],showToday=pace.cur;
- // kartu ringkasan + progress bar (garis tegak = target berjalan hari ini)
- const xm=pcx(T.mon,T.t_mon),xy=pcx(T.ytd,T.t_year);
- const bar=(x,p)=>isFinite(x)?`<div class="pb" role="img" aria-label="${pc(x)} dari target${p>0&&p<1?', target berjalan '+pc(p):''}"><i style="width:${Math.min(100,Math.max(0,x*100))}%;background:${pcol(x,p)}"></i>${p>0&&p<1?`<b class="pm" style="left:${p*100}%"></b>`:''}</div>`:'';
- const card=(cls,ic,l,v,x,b,c)=>`<div class="kc ${cls}"><div class="kh">${ic}<div><span>${l}</span><b class="kb"${c?` style="color:${c}"`:''}>${v}</b><em class="kx">${x}</em></div></div>${b||''}</div>`;
- const under=rows.filter(r=>isFinite(pcx(r.mon,r.t_mon))&&pcx(r.mon,r.t_mon)<1).length,done=rows.filter(r=>isFinite(pcx(r.mon,r.t_mon))&&pcx(r.mon,r.t_mon)>=1).length;
- const pn=pace.ok&&pace.cur?`target berjalan ${pc(pace.m)} (tgl ${pace.day} dari ${pace.days} hari)`:'';
- document.getElementById('capk').innerHTML=`<section class="kpi4b">
-  ${card('k1',IC.coin,'Omset '+bl,rp(T.mon),T.t_mon?'Target bulan '+rp(T.t_mon):'Belum ada target')}
-  ${card('k3',IC.dart,'Target bulan',pc(xm),pn||'omset ÷ target bulan',bar(xm,pace.m),pcol(xm,pace.m))}
-  ${card('k4',IC.up,'Target tahun '+st.cy,pc(xy),pace.ok?`target berjalan ${pc(pace.y)}`:'omset Jan–'+bl+' ÷ target tahun',bar(xy,pace.y),pcol(xy,pace.y))}
-  ${card('k5',IC.users,'Omset hari ini',showToday?rp(T.today):'–',showToday?'faktur yang sudah masuk':'hanya untuk bulan berjalan')}
- </section><p class="capinfo"><b>${done}</b> sales sudah mencapai target ${bl}${isFinite(xm)?` · <b>${under}</b> belum`:''}.</p>`;
- // tabel
- const tr=(name,r,cls='',rk)=>`<tr class="${cls}"><td class="sk">${rk?`<span class="rk">${rk}</span>`:''}${cls?`<b>${esc(name)}</b>`:esc(name)}</td>${B.map(b=>{const x=pcx(num(r.brand?.[b]),num(r.bt?.[b]));return `<td class="n">${jt(num(r.brand?.[b]))}${isFinite(x)?`<small class="bp" style="color:${pcol(x,pace.m)}">${pc(x)}</small>`:''}</td>`}).join('')}<td class="n tb">${jt(r.mon)}</td>${cell(pcx(r.mon,r.t_mon),pace.m,true)}<td class="n">${jt(r.ytd)}</td>${cell(pcx(r.ytd,r.t_year),pace.y,true)}${showToday?`<td class="n">${jt1(r.today)}</td>`:''}</tr>`;
- let body;
- if(st.cv==='rank'){const o=[...rows].sort((a,b)=>b.mon-a.mon);body=o.map((r,i)=>tr(r.salesman,r,'',i+1)).join('')+(rows.length>1?tr(all()?'CV SIP':'Total',T,'tt'):'')}
- else{const cabs=[...new Set(rows.map(r=>r.cabang||'-'))];body=cabs.map(c=>{const a=rows.filter(r=>(r.cabang||'-')===c);return a.map(r=>tr(r.salesman,r)).join('')+(cabs.length>1?tr('Total '+c,sum(a),'st'):'')}).join('')+(rows.length>1?tr(all()?'CV SIP':'Total',T,'tt'):'')}
- const desc=`Dalam juta rupiah · ${bl} ${st.cy} · omset sebelum pajak, sudah dikurangi retur · merek dari kategori barang Accurate`;
- el.innerHTML=`<section class="card"><div class="head" style="margin:0 0 12px"><div><h3>Pencapaian ${bl} ${st.cy}</h3><div class="sub">${desc}</div></div><div class="capact"><div class="seg">${[['cab','Per cabang'],['rank','Peringkat']].map(([k,l])=>`<button data-cv="${k}" class="${st.cv===k?'on':''}">${l}</button>`).join('')}</div>${dlBtns()}</div></div>
- <div class="capw"><table class="capt"><thead><tr class="h1"><th rowspan="2" class="sk">Nama</th><th colspan="${B.length}" class="gh">Per merek · omset dan % target merek</th><th colspan="2" class="gh">Bulan ${bl}</th><th colspan="2" class="gh">Tahun ${st.cy}</th>${showToday?'<th rowspan="2" class="n">Hari ini</th>':''}</tr>
- <tr class="h2">${B.map(b=>`<th class="n">${b}</th>`).join('')}<th class="n">Omset</th><th class="n">% target</th><th class="n">Omset</th><th class="n">% target</th></tr></thead><tbody>${body}</tbody></table></div>
- <p class="sub capleg"><span style="color:var(--gr)">●</span> hijau: target tercapai atau sesuai target berjalan · <span style="color:var(--am)">●</span> oranye: sedikit di bawah (≥85% dari target berjalan) · <span style="color:var(--rd)">●</span> merah: tertinggal.${pace.ok&&pace.cur?` Target berjalan hari ini: bulan <b>${pc(pace.m)}</b>, tahun <b>${pc(pace.y)}</b> (menghitung tanggal ${pace.day} dari ${pace.days} hari).`:''} Angka kecil di bawah omset merek = % dari target merek. “–” = belum ada target.</p></section>`;
- el.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{st.cv=b.dataset.cv;capai()});
- bindDl(el,()=>({title:`Pencapaian ${bl} ${st.cy}`,sub:desc,file:`pencapaian-${st.cy}-${String(st.cm).padStart(2,'0')}`,sheet:'Pencapaian',
-  cols:[{h:'Nama',t:'t'},...B.map(h=>({h,t:'jt'})),...B.map(h=>({h:h+'%',t:'pct'})),{h:'Total '+bl,t:'jt'},{h:bl+'%',t:'pct'},{h:'Omset 1 thn',t:'jt'},{h:'TM%',t:'pct'}],
-  rows:rows.map(r=>[r.salesman,...B.map(b=>num(r.brand?.[b])/1e6||null),...B.map(b=>pcx(num(r.brand?.[b]),num(r.bt?.[b]))),r.mon/1e6,pcx(r.mon,r.t_mon),r.ytd/1e6,pcx(r.ytd,r.t_year)]),
-  foot:['CV SIP',...B.map(b=>T.brand[b]/1e6),...B.map(b=>pcx(T.brand[b],T.bt[b])),T.mon/1e6,pcx(T.mon,T.t_mon),T.ytd/1e6,pcx(T.ytd,T.t_year)]}));
-}
 // Kartu tombol notifikasi (per HP). Butuh izin notifikasi + service worker; iPhone hanya dari aplikasi yang sudah dipasang (iOS 16.4+).
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 async function pushSub(){try{const r=await navigator.serviceWorker?.getRegistration();return r?await r.pushManager.getSubscription():null}catch(e){return null}}
@@ -835,7 +780,7 @@ async function pushCard(){
  if(off)off.onclick=async()=>{off.disabled=true;const sub=await pushSub();if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe().catch(()=>{})}toast('Notifikasi sore dimatikan');pushCard()};
 }
 // Aplikasi sudah terbuka lalu notifikasi diketuk → pindah ke Pencapaian
-navigator.serviceWorker?.addEventListener('message',e=>{if(e.data&&e.data.go==='capai'&&st.me){st.view='capai';shell()}});
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data&&e.data.go==='capai'&&st.me&&st.me.role!=='sales'){st.view='rank';shell()}});
 
 /* ================= pasang sebagai aplikasi (PWA) ================= */
 let pwaEvt=null;
@@ -861,7 +806,7 @@ function pwaBar(){
 /* ================= masukan (permintaan perubahan dashboard) ================= */
 const FB_KIND={ide:'Ide / fitur baru',salah:'Ada yang error / salah',angka:'Angka tidak cocok',lain:'Lainnya'};
 const FB_ST={baru:['Menunggu persetujuan','kjop'],disetujui:['Disetujui, antri dikerjakan','kjty'],ditolak:['Ditolak','kjno'],dikerjakan:['Sedang dikerjakan','kjty'],selesai:['Selesai','kjmy']};
-const VIEWN={dash:'Dashboard',kunj:'Kunjungan',toko:'Pelanggan',brg:'Analisa barang',stok:'Cek stok',rank:'Ranking sales',admin:'Administrator',lain:'Lainnya / umum'};
+const VIEWN={dash:'Dashboard',kunj:'Kunjungan',toko:'Pelanggan',brg:'Analisa barang',stok:'Cek stok',rank:'Pencapaian sales',admin:'Administrator',lain:'Lainnya / umum'};
 const fbPill=s=>`<span class="pill ${(FB_ST[s]||['',''])[1]}">${esc((FB_ST[s]||[s])[0])}</span>`;
 // tombol bulat di pojok kanan bawah; admin melihat jumlah masukan yang menunggu
 async function fbFab(){
@@ -1426,10 +1371,10 @@ async function rank(){
  const keep=st.s;st.s=[];const d=await load();st.s=keep;if(!d)return;
  st.rd=d;st.rk=st.rk||'om';
  const tabs=[['om','By omset',IC.tOm],['ach','By pencapaian',IC.tAch],['kabel','By kategori kabel',IC.tKab],['hpp','By Nama HPP',IC.tHpp],['bln','Rekap per bulan',IC.tBln]];
- main().innerHTML=title('Ranking sales',period(),d)+`<div class="filters">${yearSel()}${monthPicker()}${mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua')}${mpick('kota','Kota',cityOpts(d.city_opts),st.kota,'Semua kota')}</div>
+ main().innerHTML=title('Pencapaian sales',period(),d)+`<div id="pushc"></div><div class="filters">${yearSel()}${monthPicker()}${mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua')}${mpick('kota','Kota',cityOpts(d.city_opts),st.kota,'Semua kota')}</div>
  <div class="rktabs" role="tablist">${tabs.map(([k,l,ic])=>`<button data-rk="${k}" role="tab" class="${st.rk===k?'on':''}">${ic}<span>${l}</span></button>`).join('')}</div>${rankSum(d)}<div id="rkb"></div>`;
  bindF();main().querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{st.rk=b.dataset.rk;st.rkc='Total';main().querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));rankBody()});
- rankBody();
+ rankBody();pushCard();
 }
 // Kartu ringkasan tim (semua sales, sesuai filter tahun/bulan/Nama HPP/kota)
 function rankSum(d){
@@ -1499,9 +1444,9 @@ function rankBody(){
   root.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{st.s=[b.dataset.sn];st.kota=[];st.view='dash';shell()})};
  table();bindRk(el.querySelector('.rkrow'));
  document.getElementById('rq').oninput=e=>{st.rq=e.target.value;table()};
- const tl={om:'Ranking sales – omset',ach:'Ranking sales – pencapaian target',kabel:'Ranking sales – meter kabel',hpp:'Ranking sales – omset per Nama HPP (juta Rp)'}[k];
+ const tl={om:'Pencapaian sales – omset',ach:'Pencapaian sales – pencapaian target',kabel:'Pencapaian sales – meter kabel',hpp:'Pencapaian sales – omset per Nama HPP (juta Rp)'}[k];
  bindDl(el,()=>{const q=(st.rq||'').trim().toLowerCase(),list=rows.filter(r=>!q||r.s.toLowerCase().includes(q));
-  return {title:tl,sub:filterDesc({sales:false,extra:[sortable?'Urut dari kolom '+st.rkc:'',q?'Cari: "'+st.rq+'"':''].filter(Boolean).join(' · ')}),file:`ranking-sales-${st.year}-${k}`,sheet:'Ranking',
+  return {title:tl,sub:filterDesc({sales:false,extra:[sortable?'Urut dari kolom '+st.rkc:'',q?'Cari: "'+st.rq+'"':''].filter(Boolean).join(' · ')}),file:`pencapaian-sales-${st.year}-${k}`,sheet:'Ranking',
    cols:[{h:'#',t:'i'},{h:'Sales',t:'t'},...cols.map((h,j)=>({h,t:xt[j]}))],rows:list.map(r=>[r.i+1,r.s,...r.x])}});
 }
 /* ================= stok ================= */
