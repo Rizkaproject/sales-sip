@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#1f5fd1">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sales SIP">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Laporan Sales SIP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
@@ -583,6 +588,7 @@ section .ch{display:flex;justify-content:space-between;align-items:center;gap:10
 .kjleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:14px;font-size:13px}.kjleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 @media(max-width:520px){#kj .kpi4b{grid-template-columns:repeat(2,minmax(0,1fr))}#kj .kpi4b .kc{padding:12px}}
 @media(max-width:760px){.kjinfo{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.kjinfo b{font-size:15px}.kjmp{height:320px}}
+.pwab{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:0 0 14px;box-shadow:var(--sh)}.pwab img{border-radius:10px;flex:none}.pwab>div{flex:1;display:flex;flex-direction:column;font-size:14px;line-height:1.35}.pwab>div span{color:var(--mut)}.pwab svg{vertical-align:-3px}.pwago{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:700;min-height:44px;flex:none;cursor:pointer}.pwax{background:none;border:0;color:var(--mut);font-size:24px;line-height:1;min-width:44px;min-height:44px;cursor:pointer;flex:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -707,6 +713,28 @@ function shell(){
  document.getElementById('tg').onclick=()=>{st.mini=!st.mini;try{localStorage.setItem('sip.mini',st.mini?'1':'')}catch(e){}const sh=app.querySelector('.shell');sh.classList.toggle('mini',st.mini);const t=document.getElementById('tg');t.title=st.mini?'Tampilkan menu':'Sembunyikan menu';t.querySelector('path').setAttribute('d',st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6');setTimeout(draw,250)};window.scrollTo(0,0);
  ({dash,kunj,toko,brg:barang,stok,rank,admin:adminView})[st.view]();
  fbFab();
+ pwaBar();
+}
+
+/* ================= pasang sebagai aplikasi (PWA) ================= */
+let pwaEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaEvt=e;if(st.me)pwaBar()});
+window.addEventListener('appinstalled',()=>{pwaEvt=null;try{localStorage.setItem('sip.pwa','1')}catch(e){}document.getElementById('pwab')?.remove()});
+if('serviceWorker' in navigator){const reg=()=>navigator.serviceWorker.register('sw.js').catch(()=>{});document.readyState==='complete'?reg():window.addEventListener('load',reg)}
+function pwaBar(){
+ document.getElementById('pwab')?.remove();
+ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+ if(!matchMedia('(pointer:coarse)').matches)return;
+ try{if(localStorage.getItem('sip.pwa'))return}catch(e){}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(!pwaEvt&&!ios)return;
+ const m=app.querySelector('main');if(!m)return;
+ const share='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Bagikan"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+ const d=document.createElement('div');d.id='pwab';d.className='pwab';
+ d.innerHTML=`<img src="icon-192.png" alt="" width="40" height="40"><div><b>Pasang aplikasi Sales SIP</b><span>${ios?`Tekan ${share} Bagikan di Safari, lalu pilih <b>Tambahkan ke Layar Utama</b>.`:'Buka langsung dari layar HP, tanpa browser.'}</span></div>${ios?'':'<button class="pwago">Pasang</button>'}<button class="pwax" aria-label="Tutup" title="Jangan tampilkan lagi">×</button>`;
+ m.prepend(d);
+ const go=d.querySelector('.pwago');if(go)go.onclick=async()=>{const ev=pwaEvt;if(!ev)return;ev.prompt();await ev.userChoice;pwaEvt=null;d.remove()};
+ d.querySelector('.pwax').onclick=()=>{try{localStorage.setItem('sip.pwa','1')}catch(e){}d.remove()};
 }
 
 /* ================= masukan (permintaan perubahan dashboard) ================= */
