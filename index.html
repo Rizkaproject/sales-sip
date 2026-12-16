@@ -815,9 +815,13 @@ async function pushCard(){
   on.disabled=true;on.textContent='Memproses…';let step='izin';
   try{
    if(!VAPID_PUB)throw new Error('kunci notifikasi belum dipasang admin');
-   say('Langkah 1/3: meminta izin notifikasi…');
-   const perm=await Notification.requestPermission();
-   if(perm!=='granted'){say('Izin notifikasi tidak diberikan. Tekan tombol lagi lalu pilih <b>Izinkan</b>, atau buka pengaturan HP → Aplikasi → Sales SIP/Chrome → Notifikasi.');on.disabled=false;on.textContent='Nyalakan notifikasi';return}
+   say('Langkah 1/3: meminta izin notifikasi… <small>(kalau muncul kotak “Izinkan notifikasi”, pilih <b>Izinkan</b>)</small>');
+   // Di sebagian HP kotak izin tidak muncul / tidak menjawab. Kita pantau status izin sendiri dan beri batas waktu 15 detik.
+   const perm=await new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;clearInterval(iv);clearTimeout(to);res(v)}};
+    const iv=setInterval(()=>{if(Notification.permission!=='default')fin(Notification.permission)},400),to=setTimeout(()=>fin('timeout'),15000);
+    try{const r=Notification.requestPermission(fin);if(r&&r.then)r.then(fin,()=>fin(Notification.permission))}catch(e){fin(Notification.permission)}});
+   if(perm==='timeout'){say('<b>HP tidak menampilkan kotak izin.</b> Nyalakan manual: <b>Pengaturan HP → Aplikasi → Chrome (atau Sales SIP) → Notifikasi → nyalakan</b>. Lalu di Chrome ketuk ikon di kiri alamat web (atau ⋮ → Info) → <b>Setelan situs → Notifikasi → Izinkan</b>. Setelah itu tutup aplikasi, buka lagi, dan tekan tombol ini lagi.');on.disabled=false;on.textContent='Coba lagi';return}
+   if(perm!=='granted'){say('Izin notifikasi tidak diberikan. Buka pengaturan HP → Aplikasi → Chrome (atau Sales SIP) → Notifikasi → izinkan, lalu tekan tombol ini lagi.');on.disabled=false;on.textContent='Nyalakan notifikasi';return}
    step='service worker';say('Langkah 2/3: menyiapkan aplikasi…');
    if(!await navigator.serviceWorker.getRegistration())await navigator.serviceWorker.register('sw.js');
    const reg=await wait(navigator.serviceWorker.ready,15000,'aplikasi belum siap. Tutup aplikasi sepenuhnya, buka lagi, lalu coba sekali lagi');
