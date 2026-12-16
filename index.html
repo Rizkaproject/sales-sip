@@ -1023,14 +1023,13 @@ async function dash(){
   <div class="fig"><svg id="sv"></svg></div></section>
  <section class="grid2 g2c"><div class="card"><div class="ct">${IC.reel}<div><h3>Meter Kabel per Cabang</h3><div class="sub">${period()} · dalam meter</div></div></div>${cableTable(d)}</div>
  <div class="card"><div class="ct">${IC.tag}<div><h3>Per Nama HPP</h3><div class="sub">Omset dan margin profit</div></div></div>${hppList(d)}</div></section>
- <section class="card pvcard" style="margin-top:18px"><div class="pvh"><div class="ct">${IC.dart}<div><h3>Pencapaian Omset per Bulan${all()?' per Sales':''}</h3><div class="sub">Lihat detail pencapaian ${all()?'tiap sales ':''}dan bandingkan dengan target bulanan.</div></div></div><button class="pri" id="pvt">${st.pvOpen?'Tutup detail':'Lihat detail'} ${IC.next}</button></div>
- <div id="pvb"${st.pvOpen?'':' hidden'}>${matrixTable(d)}</div></section>
+ ${st.me.role==='sales'?`<section class="card pvcard" style="margin-top:18px"><div class="pvh"><div class="ct">${IC.dart}<div><h3>Pencapaian Omset per Bulan${all()?' per Sales':''}</h3><div class="sub">Lihat detail pencapaian ${all()?'tiap sales ':''}dan bandingkan dengan target bulanan.</div></div></div><button class="pri" id="pvt">${st.pvOpen?'Tutup detail':'Lihat detail'} ${IC.next}</button></div>
+ <div id="pvb"${st.pvOpen?'':' hidden'}>${matrixTable(d)}</div></section>`:''}
  <div class="note">HPP memakai rata-rata bulanan, jadi bisa berbeda dengan HPP Accurate per transaksi.</div>`;
  bindF();
  st.chart=(d.by_month||[]).slice(0,st.year===CUR_Y?12:nm()).map(x=>({b:BLN[x.m-1],m:x.m-1,om:num(x.om),pr:num(x.pr),t:full?num(x.t):0,fut:x.m>nm()}));
  ro.observe(document.getElementById('sv'));draw();bindTip();
- document.getElementById('pvt').onclick=()=>{st.pvOpen=!st.pvOpen;document.getElementById('pvb').hidden=!st.pvOpen;document.getElementById('pvt').innerHTML=(st.pvOpen?'Tutup detail ':'Lihat detail ')+IC.next;dashPvBind()};
- dashPvBind();
+ if(st.me.role==='sales'){document.getElementById('pvt').onclick=()=>{st.pvOpen=!st.pvOpen;document.getElementById('pvb').hidden=!st.pvOpen;document.getElementById('pvt').innerHTML=(st.pvOpen?'Tutup detail ':'Lihat detail ')+IC.next;dashPvBind()};dashPvBind()}
 }
 
 function heat(r){if(!isFinite(r))return 'background:var(--bg);color:var(--mut)';const h=Math.max(0,Math.min(1,(r-.5)/.5))*120;return `background:hsl(${h} 75% ${r>=1.1?80:88}%);color:hsl(${h} 70% 24%)`}
@@ -1053,7 +1052,7 @@ function matrixTable(d){
  <div class="pvwrap"><table class="pv"><thead><tr><th class="nm" rowspan="${full?2:1}">Nama sales</th>${ms.map(m=>`<th colspan="${span}" class="pvm">${BLN[m-1]}</th>`).join('')}<th colspan="${span}" class="pvm gtc">Total</th></tr>${full?`<tr>${ms.map(()=>sub).join('')}${sub}</tr>`:''}</thead>
  <tbody>${list.map(r=>row(r)).join('')}</tbody><tfoot>${row(gt,'gt')}</tfoot></table></div>`;
 }
-function dashPvBind(){main().querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{st.pv=b.dataset.pv;const c=document.getElementById('pvb')||b.closest('.card');c.querySelectorAll('.pvbar,.pvwrap,.empty-m').forEach(e=>e.remove());c.insertAdjacentHTML('beforeend',matrixTable(st.d));dashPvBind()})}
+function dashPvBind(){main().querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{st.pv=b.dataset.pv;const c=document.getElementById('pvb')||b.closest('.card');c.querySelectorAll('.pvbar,.pvwrap,.empty-m').forEach(e=>e.remove());c.insertAdjacentHTML('beforeend',matrixTable(st.rd||st.d));dashPvBind()})}
 const CAB={JKT:'Jakarta',SBY:'Surabaya'};
 const mtr=n=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:2});
 function cableTable(d){
@@ -1372,7 +1371,7 @@ async function rank(){
  st.rd=d;st.rk=st.rk||'om';
  const tabs=[['om','By omset',IC.tOm],['ach','By pencapaian',IC.tAch],['kabel','By kategori kabel',IC.tKab],['hpp','By Nama HPP',IC.tHpp],['bln','Rekap per bulan',IC.tBln]];
  main().innerHTML=title('Pencapaian sales',period(),d)+`<div id="pushc"></div><div class="filters">${yearSel()}${monthPicker()}${mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua')}${mpick('kota','Kota',cityOpts(d.city_opts),st.kota,'Semua kota')}</div>
- <div class="rktabs" role="tablist">${tabs.map(([k,l,ic])=>`<button data-rk="${k}" role="tab" class="${st.rk===k?'on':''}">${ic}<span>${l}</span></button>`).join('')}</div>${rankSum(d)}<div id="rkb"></div>`;
+ <div class="rktabs" role="tablist">${tabs.map(([k,l,ic])=>`<button data-rk="${k}" role="tab" class="${st.rk===k?'on':''}">${ic}<span>${l}</span></button>`).join('')}</div>${rankSum(d)}<div id="rkb"></div><div id="rkm"></div>`;
  bindF();main().querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{st.rk=b.dataset.rk;st.rkc='Total';main().querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));rankBody()});
  rankBody();pushCard();
 }
@@ -1403,6 +1402,7 @@ async function rekapBulan(){
   cols:[{h:'Salesman',t:'t'},...BLN.map(h=>({h,t:'jt'})),{h:'Total',t:'jt'}],rows:rows.map(([n,v])=>[n,...v.map(x=>x||null)]),foot:['CV SIP',...tot]}));
 }
 function rankBody(){
+ {const m=document.getElementById('rkm');if(m){m.innerHTML=st.rk==='ach'?`<section class="card pvcard" style="margin-top:18px"><div class="pvh"><div class="ct">${IC.dart}<div><h3>Pencapaian omset per bulan per sales</h3><div class="sub">Bandingkan omset tiap sales dengan target bulanannya.</div></div></div></div>${matrixTable(st.rd)}</section>`:'';if(st.rk==='ach')dashPvBind()}}
  if(st.rk==='bln')return rekapBulan();
  const d=st.rd,k=st.rk,el=document.getElementById('rkb');let cols,rows,fmt,note,basis,sortable=false,xt;
  if(k==='om'||k==='ach'){
