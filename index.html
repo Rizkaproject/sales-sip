@@ -766,16 +766,30 @@ async function pushCard(){
  let msg,btn='';
  if(!can)msg=ios&&!standalone?'Di iPhone, notifikasi hanya bisa dari aplikasi <b>Sales SIP</b> yang sudah dipasang (Safari → Bagikan → Tambahkan ke Layar Utama). Buka dari aplikasinya, lalu nyalakan di sini.':'Browser ini belum mendukung notifikasi. Coba dari aplikasi Sales SIP di HP atau Chrome.';
  else if(Notification.permission==='denied')msg='Notifikasi diblokir di HP ini. Buka pengaturan aplikasi/browser → Notifikasi → izinkan, lalu muat ulang halaman.';
- else{const sub=await pushSub();msg=sub?'<b>Notifikasi sore menyala</b> di HP ini. Setiap hari jam 17.00 WIB Anda menerima ringkasan pencapaian.':'Terima ringkasan pencapaian <b>setiap hari jam 17.00 WIB</b> di HP ini.';
+ else{const sub=await pushSub();if(sub&&st.me){const j=sub.toJSON();sb.from('push_subs').upsert({user_id:st.me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'}).then(()=>{})}msg=sub?'<b>Notifikasi sore menyala</b> di HP ini. Setiap hari jam 17.00 WIB Anda menerima ringkasan pencapaian.':'Terima ringkasan pencapaian <b>setiap hari jam 17.00 WIB</b> di HP ini.';
   btn=sub?'<button class="sm-btn" id="pushoff">Matikan</button>':'<button class="pri" id="pushon">Nyalakan notifikasi</button>'}
  el.innerHTML=`<section class="card pushc"><div class="pushi">🔔</div><div class="pusht">${msg}</div>${btn}</section>`;
  const on=document.getElementById('pushon'),off=document.getElementById('pushoff');
- if(on)on.onclick=async()=>{on.disabled=true;try{
+ if(on)on.onclick=async()=>{
+  // Setiap langkah ditulis di kartu, supaya kalau macet kelihatan di langkah mana
+  const say=t=>{const x=el.querySelector('.pusht');if(x)x.innerHTML=t};
+  const wait=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
+  on.disabled=true;on.textContent='Memproses…';let step='izin';
+  try{
    if(!VAPID_PUB)throw new Error('kunci notifikasi belum dipasang admin');
-   if(await Notification.requestPermission()!=='granted'){toast('Izin notifikasi tidak diberikan');return pushCard()}
-   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
-   const j=sub.toJSON(),{error}=await sb.from('push_subs').upsert({user_id:st.me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'});
-   if(error)throw error;toast('Notifikasi sore menyala')}catch(e){toast('Gagal menyalakan: '+(e.message||e))}pushCard()};
+   say('Langkah 1/3: meminta izin notifikasi…');
+   const perm=await Notification.requestPermission();
+   if(perm!=='granted'){say('Izin notifikasi tidak diberikan. Tekan tombol lagi lalu pilih <b>Izinkan</b>, atau buka pengaturan HP → Aplikasi → Sales SIP/Chrome → Notifikasi.');on.disabled=false;on.textContent='Nyalakan notifikasi';return}
+   step='service worker';say('Langkah 2/3: menyiapkan aplikasi…');
+   if(!await navigator.serviceWorker.getRegistration())await navigator.serviceWorker.register('sw.js');
+   const reg=await wait(navigator.serviceWorker.ready,15000,'aplikasi belum siap. Tutup aplikasi sepenuhnya, buka lagi, lalu coba sekali lagi');
+   step='daftar HP';say('Langkah 3/3: mendaftarkan HP ini…');
+   const key=b64u(VAPID_PUB);let sub=await reg.pushManager.getSubscription();
+   if(sub&&sub.options&&sub.options.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey)))!==btoa(String.fromCharCode(...key))){await sub.unsubscribe();sub=null}
+   sub=sub||await wait(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}),20000,'HP tidak menjawab saat mendaftar notifikasi. Cek internet, lalu coba lagi');
+   step='simpan';const j=sub.toJSON(),{error}=await sb.from('push_subs').upsert({user_id:st.me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'});
+   if(error)throw error;toast('Notifikasi sore menyala');pushCard()
+  }catch(e){say(`<b>Gagal di langkah "${step}":</b> ${esc(e.message||e)}<br>Kirim screenshot pesan ini ke admin kalau tetap gagal.`);on.disabled=false;on.textContent='Coba lagi'}};
  if(off)off.onclick=async()=>{off.disabled=true;const sub=await pushSub();if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe().catch(()=>{})}toast('Notifikasi sore dimatikan');pushCard()};
 }
 // Aplikasi sudah terbuka lalu notifikasi diketuk → pindah ke Pencapaian
