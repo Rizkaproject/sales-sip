@@ -1,0 +1,29 @@
+KUCING DESKTOP
+==============
+Kucing oranye kecil yang jalan-jalan di atas taskbar Windows.
+Tidak perlu install apa pun (memakai PowerShell bawaan Windows 10/11).
+
+CARA PAKAI
+1. Klik kanan file zip > "Extract All" (jangan dijalankan dari dalam zip).
+2. Buka foldernya, klik dua kali "Jalankan Kucing.bat".
+3. Tunggu 2-5 detik. Kucing jatuh dari atas lalu mendarat di atas taskbar.
+
+YANG BISA DILAKUKAN
+- Klik kucing      : yang jalan jadi duduk, yang duduk jalan lagi, yang tidur bangun.
+- Tarik (drag)     : angkat kucing, lepas, dia jatuh ke bawah lagi.
+- Klik kanan       : menu Jalan / Duduk / Tidur / Keluar.
+- Ikon di tray     : (pojok kanan bawah, dekat jam) klik kanan > Keluar.
+Kucing tidak mengganggu ketikan: klik di bagian kosong sekitar kucing tembus ke jendela di belakangnya.
+
+KALAU TIDAK MUNCUL
+- Windows menampilkan "Windows protected your PC": klik "More info" > "Run anyway".
+- Laptop kantor kadang memblokir PowerShell. Kalau begitu, tanya tim IT.
+
+SUPAYA MUNCUL OTOMATIS SAAT LAPTOP NYALA (opsional)
+1. Tekan tombol Windows + R, ketik  shell:startup  lalu Enter.
+2. Klik kanan "Jalankan Kucing.bat" > Create shortcut, pindahkan shortcut-nya ke folder itu.
+
+ISI FOLDER
+- Jalankan Kucing.bat : tombol untuk menjalankan.
+- kucing.ps1, kucing.cs : program (boleh dibuka dengan Notepad untuk dilihat).
+- frames\ : gambar kucing (pixel art 44x30). Bisa diganti gambar sendiri dengan nama dan ukuran yang sama.
