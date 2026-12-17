@@ -598,7 +598,7 @@ main .filters:not([style]).stuck{box-shadow:0 8px 16px -10px rgba(15,40,100,.35)
 .spin{width:36px;height:36px;border-radius:50%;border:4px solid #e3eaf7;border-top-color:var(--blue);animation:kjs 1s linear infinite}@keyframes kjs{to{transform:rotate(360deg)}}
 .kjf{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:end}.kjf button{min-height:42px}
 .kjt td small.sub,.kjt td .sub{font-size:12px}
-.kjsum td,.kjsum th{white-space:nowrap}
+.kjsum td,.kjsum th{white-space:nowrap}.kjsm{font-size:11px;color:var(--mut);font-weight:600}.kjrum{margin-top:10px}.kjrum summary{cursor:pointer;color:var(--blue);font-weight:700;font-size:13px}.kjrum ul{margin:6px 0 0 18px;padding:0;line-height:1.6}.kjck{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 8px}.kjck label{font-size:14px}
 .kjact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 section .ch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}section .ch h3{margin:0}
 .tw{overflow-x:auto}
@@ -1770,16 +1770,63 @@ async function kjLap(){
   return {n,c:a.length-a.filter(v=>v.remote).length,rm:a.filter(v=>v.remote).length,open:a.filter(v=>!v.out_at).length,t:f.filter(v=>!v.remote).reduce((s,v)=>s+(new Date(v.out_at)-new Date(v.in_at)),0),f:f.filter(v=>!v.remote).length,ty:Object.fromEntries(types.map(t=>[t,a.filter(v=>v.visit_type===t).length])),cal:a.filter(v=>v.prospect_id&&!v.customer_no).length,noloc:a.filter(v=>v.in_lat==null&&!v.remote).length}}).sort((a,b)=>(b.c+b.rm)-(a.c+a.rm));
  const multi=st.kf.from!==st.kf.to;
  el.innerHTML=`<div class="kpi4 kpi4b">${kcard('c1',IC.users,'Kunjungan ke toko',(list.length-nrm).toLocaleString('id-ID'))}${kcard('c2',IC.t||IC.users,'Tanpa kunjungan',nrm.toLocaleString('id-ID'))}${kcard('c3',IC.cal,'Rata-rata lama',fin.length?durS(tot/fin.length):'–')}${kcard('c4',IC.tag,'Ke calon pelanggan',cal)}</div>
+  <div id="kjkpi"></div>
   <section class="card" style="margin-top:14px"><div class="ch"><h3>Ringkasan per sales</h3></div><div class="tw"><table class="kjsum"><thead><tr><th>Sales</th><th class="r">Kunjungan</th><th class="r">Tanpa kunjungan</th><th class="r">Total waktu</th><th class="r">Rata-rata</th>${types.map(t=>`<th class="r">${esc(t)}</th>`).join('')}<th class="r">Calon</th><th class="r">Tanpa lokasi</th></tr></thead>
   <tbody>${per.map(p=>`<tr><td><b>${esc(p.n)}</b>${p.open?` <span class="pill kjop">${p.open} belum check-out</span>`:''}</td><td class="r"><b>${p.c}</b></td><td class="r">${p.rm||''}</td><td class="r">${p.c?durS(p.t):'–'}</td><td class="r">${p.f?durS(p.t/p.f):'–'}</td>${types.map(t=>`<td class="r">${p.ty[t]||''}</td>`).join('')}<td class="r">${p.cal||''}</td><td class="r">${p.noloc?`<span style="color:var(--rd)">${p.noloc}</span>`:''}</td></tr>`).join('')}</tbody></table></div></section>
   <section class="card" style="margin-top:14px"><div class="ch"><h3>Rincian kunjungan</h3><div class="kjact"><button class="sm-btn" id="kjmap">Lihat di peta</button>${dlBtns()}</div></div><div id="kjmapbox"></div>
   <table class="stack kjt"><thead><tr>${multi?'<th>Tanggal</th>':''}<th>Sales</th><th>Toko</th><th>Masuk</th><th>Keluar</th><th>Lama</th><th>Jenis</th><th>Catatan</th><th>Lokasi</th></tr></thead>
   <tbody>${list.map(v=>`<tr>${multi?`<td>${tglK(v.in_at)}</td>`:''}<td>${esc(who(v))}</td><td><b>${esc(v.cust_name)}</b>${v.prospect_id&&!v.customer_no?' <span class="pill kjcl">Calon</span>':''}${rmP(v)}</td><td>${jam(v.in_at)}</td><td>${v.remote?'–':v.out_at?jam(v.out_at):'<span class="pill kjop">Belum</span>'}</td><td>${v.out_at?dur(v):'–'}</td><td>${v.visit_type?`<span class="pill kjty">${esc(v.visit_type)}</span>`:''}</td><td>${noteH(v)}</td><td>${v.remote?'–':locL(v.in_lat,v.in_lng,v.in_acc)}</td></tr>`).join('')}</tbody></table>
   <p class="sub" style="margin-top:8px">Jam masuk dan keluar dicatat dari server (WIB), bukan dari jam HP. Lokasi diambil dari GPS HP saat check-in. "Tanpa lokasi" artinya GPS tidak terbaca atau izin lokasi ditolak. "Tanpa kunjungan" = dicatat sales tanpa datang ke toko (misalnya order lewat WA), tidak dihitung ke waktu kunjungan.</p></section>`;
+ kjKpi();
  bindDl(el,()=>({title:'Laporan kunjungan',sub:(st.kf.from===st.kf.to?st.kf.from:st.kf.from+' s/d '+st.kf.to)+(st.kf.s!=='all'?' · Sales: '+st.kf.s:''),file:'kunjungan-'+st.kf.from+(multi?'_'+st.kf.to:''),sheet:'Kunjungan',
   cols:[{h:'Tanggal',t:'t'},{h:'Sales',t:'t'},{h:'Toko',t:'t'},{h:'No. pelanggan',t:'t'},{h:'Calon pelanggan',t:'t'},{h:'Masuk',t:'t'},{h:'Keluar',t:'t'},{h:'Lama (menit)',t:'i'},{h:'Cara',t:'t'},{h:'Jenis',t:'t'},{h:'Catatan',t:'t'},{h:'Pengingat',t:'t'},{h:'Lat',t:'t'},{h:'Lon',t:'t'},{h:'Akurasi (m)',t:'i'}],
   rows:list.map(v=>[dkey(v.in_at),who(v),v.cust_name,v.customer_no||'',v.prospect_id&&!v.customer_no?'Ya':'',jam(v.in_at),v.out_at&&!v.remote?jam(v.out_at):'',v.out_at&&!v.remote?Math.round((new Date(v.out_at)-new Date(v.in_at))/60000):null,v.remote?'Tanpa kunjungan':'Datang ke toko',v.visit_type||'',v.note||'',v.next_note||'',v.in_lat??'',v.in_lng??'',v.in_acc??null])}));
  document.getElementById('kjmap').onclick=()=>kjMap(list.filter(v=>v.in_lat!=null),who);
+}
+
+// ===== KPI kunjungan (draf) =====
+// Rumus dihitung di database (kpi_kunjungan). Target angka diatur admin lewat tombol "Atur target KPI" (settings.kpi_kunjungan); kosong = tanpa warna.
+async function kjKpi(){
+ const box=document.getElementById('kjkpi');if(!box)return;
+ const {data,error}=await sb.rpc('kpi_kunjungan',{p_from:st.kf.from,p_to:st.kf.to});
+ if(!document.getElementById('kjkpi'))return;
+ if(error||!data){box.innerHTML='';return} // fungsi belum dipasang / tidak ada izin → bagian ini tidak tampil
+ const T=data.targets||{},rows=(data.rows||[]).filter(r=>st.kf.s==='all'||r.nama===st.kf.s);
+ if(!rows.length){box.innerHTML='';return}
+ const nv=x=>x==null||x===''?null:Number(x),tv=nv(T.visit_per_day),tc=nv(T.cakupan_pct),te=nv(T.efektif_pct);
+ const clr=(v,t)=>t&&isFinite(v)?` style="${heat(v/t)}"`:'';
+ const pctv=(a,b)=>b?a/b*100:NaN,f1=v=>isFinite(v)?v.toLocaleString('id-ID',{maximumFractionDigits:1}):'–',fp=v=>isFinite(v)?f1(v)+'%':'–';
+ const row=r=>{const kh=r.hari_aktif?r.kunjungan/r.hari_aktif:NaN,cv=pctv(r.toko_tersentuh,r.toko_aktif),ef=pctv(r.efektif,r.kunjungan),tl=pctv(r.tanpa_lokasi,r.kunjungan);
+  return `<td class="r">${r.hari_aktif||'–'}</td><td class="r"${clr(kh,tv)}>${f1(kh)}</td><td class="r"${clr(cv,tc)} title="${r.toko_aktif==null?'Nama salesman Accurate belum dicentang di akun ini':r.toko_tersentuh+' dari '+r.toko_aktif+' toko aktif'}">${r.toko_aktif==null?'–':fp(cv)}${r.toko_aktif==null?'':`<small class="kjsm"> ${r.toko_tersentuh}/${r.toko_aktif}</small>`}</td><td class="r"${clr(ef,te)}>${fp(ef)}</td><td class="r">${r.rata_menit==null?'–':f1(Number(r.rata_menit))+' mnt'}</td><td class="r">${fp(tl)}</td><td class="r">${r.calon_baru||''}${r.calon_jadi?` <small class="kjsm">(${r.calon_jadi} jadi pelanggan)</small>`:''}</td>`};
+ const sum=k=>rows.reduce((a,r)=>a+(Number(r[k])||0),0),all={hari_aktif:null,kunjungan:sum('kunjungan'),toko_aktif:rows.some(r=>r.toko_aktif!=null)?rows.reduce((a,r)=>a+(Number(r.toko_aktif)||0),0):null,toko_tersentuh:sum('toko_tersentuh'),efektif:sum('efektif'),tanpa_lokasi:sum('tanpa_lokasi'),rata_menit:null,calon_baru:sum('calon_baru'),calon_jadi:sum('calon_jadi')};
+ const noT=tv==null&&tc==null&&te==null;
+ box.innerHTML=`<section class="card" style="margin-top:14px"><div class="ch"><h3>KPI kunjungan</h3><div class="kjact">${st.me.role==='admin'?'<button class="sm-btn" id="kpiset">Atur target KPI</button>':''}</div></div>
+  ${noT?'<p class="sub">Target KPI belum diatur, jadi angka tampil tanpa warna. Warna muncul setelah admin mengisi target lewat <b>Atur target KPI</b>.</p>':''}
+  <div class="tw"><table class="kjsum"><thead><tr><th>Sales</th><th class="r">Hari turun<br>lapangan</th><th class="r">Kunjungan<br>per hari${tv!=null?`<br><small class="kjsm">target ${f1(tv)}</small>`:''}</th><th class="r">Cakupan toko aktif${tc!=null?`<br><small class="kjsm">target ${f1(tc)}%</small>`:''}</th><th class="r">Kunjungan<br>efektif${te!=null?`<br><small class="kjsm">target ${f1(te)}%</small>`:''}</th><th class="r">Rata-rata<br>lama</th><th class="r">Tanpa<br>lokasi</th><th class="r">Calon<br>baru</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr><td><b>${esc(r.nama)}</b></td>${row(r)}</tr>`).join('')}${rows.length>1?`<tr class="tt"><td><b>Semua</b></td>${row(all)}</tr>`:''}</tbody></table></div>
+  <details class="kjrum"><summary>Rumus KPI</summary><ul class="sub">
+   <li><b>Kunjungan per hari</b> = jumlah kunjungan ÷ jumlah hari yang ada kunjungannya.</li>
+   <li><b>Cakupan toko aktif</b> = toko aktif yang dikunjungi ÷ semua toko aktif sales itu. Toko aktif = pelanggan salesman itu yang membeli dalam ${Number(T.toko_aktif_hari)||90} hari terakhir.</li>
+   <li><b>Kunjungan efektif</b> = kunjungan berjenis ${esc((T.jenis_efektif||['Order','Order by Sales']).join(' / '))} atau yang punya pesanan dari sales ÷ jumlah kunjungan.</li>
+   <li><b>Tanpa lokasi</b> = kunjungan tanpa GPS ÷ jumlah kunjungan. <b>Calon baru</b> = calon pelanggan yang dicatat di rentang tanggal ini.</li>
+   <li>"Tanpa kunjungan" (order lewat WA, dll.) tidak dihitung sebagai kunjungan. Warna: hijau tercapai, kuning mendekati, merah jauh dari target.</li></ul></details></section>`;
+ const b=document.getElementById('kpiset');if(b)b.onclick=()=>kjKpiSet(T);
+}
+async function kjKpiSet(T){
+ const types=await kjTypes(),ef=new Set(T.jenis_efektif||['Order','Order by Sales']),m=document.createElement('div');m.className='modal';
+ const nf=(id,l,v,h)=>`<label class="lbl">${l}<input type="number" step="any" min="0" id="${id}" value="${v==null?'':v}" placeholder="kosong = belum diatur"></label>${h?`<p class="sub" style="margin:-2px 0 10px">${h}</p>`:''}`;
+ m.innerHTML=`<div class="card"><h3>Target KPI kunjungan</h3><p class="sub">Isi sesuai keputusan atasan. Kosongkan kalau belum ada target (angka tetap tampil, tanpa warna).</p>
+  ${nf('kp1','Kunjungan per hari (minimal)',T.visit_per_day)}${nf('kp2','Cakupan toko aktif (%)',T.cakupan_pct,'Persen toko aktif yang dikunjungi pada rentang tanggal yang dilihat.')}${nf('kp3','Kunjungan efektif (%)',T.efektif_pct)}
+  ${nf('kp4','Toko aktif = membeli dalam … hari terakhir',T.toko_aktif_hari==null?90:T.toko_aktif_hari)}
+  <div class="lbl">Jenis kunjungan yang dihitung efektif</div><div class="kjck">${types.map(t=>`<label><input type="checkbox" data-jt="${esc(t)}"${ef.has(t)?' checked':''}> ${esc(t)}</label>`).join('')}</div>
+  <p class="sub">Kunjungan yang punya pesanan dari sales selalu dihitung efektif.</p><div class="err" id="kper"></div>
+  <div class="row-actions" style="margin-top:12px"><button class="pri" id="kpok">Simpan</button><button id="kpcx">Batal</button></div></div>`;
+ document.body.appendChild(m);m.querySelector('#kpcx').onclick=()=>m.remove();
+ m.querySelector('#kpok').onclick=async()=>{const g=id=>{const v=m.querySelector('#'+id).value.trim();return v===''?null:Number(v)};
+  const val={visit_per_day:g('kp1'),cakupan_pct:g('kp2'),efektif_pct:g('kp3'),toko_aktif_hari:g('kp4')||90,jenis_efektif:[...m.querySelectorAll('[data-jt]:checked')].map(x=>x.dataset.jt)};
+  if([val.visit_per_day,val.cakupan_pct,val.efektif_pct].some(x=>x!=null&&!(x>=0))){m.querySelector('#kper').textContent='Isi dengan angka.';return}
+  const {error}=await sb.from('settings').upsert({key:'kpi_kunjungan',value:val});if(error){m.querySelector('#kper').textContent=error.message;return}
+  m.remove();toast('Target KPI disimpan');kjKpi()};
 }
 async function kjMap(pts,who){
  const box=document.getElementById('kjmapbox');if(!box)return;
