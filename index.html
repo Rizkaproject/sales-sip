@@ -1113,6 +1113,9 @@ function tokoSum(){
  return kpi+`<section class="bgrid"><div class="card"><div class="ct">${IC.bars}<div><h3>Tren omset pelanggan</h3><div class="sub">${period()} · total omset semua pelanggan per bulan</div></div></div>${areaChart(mt)}</div>
  <div class="card"><div class="ct">${IC.tag}<div><h3>Komposisi omset per pelanggan</h3><div class="sub">Seberapa besar omset bergantung pada pelanggan terbesar</div></div></div>${donutHTML(seg,rp,'Total omset')}</div></section>`;
 }
+// Warna per baris: membandingkan bulan-bulan baris itu sendiri (terendah merah, tertinggi hijau). Angka kosong/0 tidak ikut dan tidak diberi warna.
+function heatRow(vals){const ok=vals.filter(x=>x>0),mn=Math.min(...ok),mx=Math.max(...ok);
+ return vals.map(x=>{if(!(x>0)||ok.length<2||mx<=mn)return '';const r=(x-mn)/(mx-mn),h=Math.round(r*120);return ` style="background:hsl(${h} 75% ${r>=.85?80:86}%);color:hsl(${h} 70% 22%)"`})}
 const rkBadge=i=>`<span class="rb${i<3?' r'+(i+1):''}">${i+1}</span>`;
 function tokoPivot(){
  const ms=selMonths(),{list,mt,gom,q,mode}=tokoList();
@@ -1124,8 +1127,11 @@ function tokoPivot(){
  const bar=ps=>`<div class="pbar"><i style="width:${Math.max(0,Math.min(100,ps*100)).toFixed(1)}%"></i><span>${pc(ps)}</span></div>`;
  return `<div class="pvbar"><div class="seg">${[['om','Omset'],['pr','Profit'],['ps','Porsi']].map(([k,l])=>`<button data-tm="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div><span class="sub">${mode==='ps'?'Persen omset pelanggan dari total omset bulan itu':'Angka dalam juta rupiah'} · ${n.toLocaleString('id-ID')} pelanggan</span></div>
  <div class="pvwrap"><table class="pv tkp"><thead><tr><th class="rn">#</th><th class="nm">Nama pelanggan</th>${ms.map(m=>`<th>${BLN[m-1]}</th>`).join('')}<th>Total</th><th class="psh">Porsi omset</th></tr></thead>
- <tbody>${shown.map((r,i)=>`<tr><td class="rn">${rkBadge(i)}</td><th class="nm"><button class="tk" data-ti="${i}">${esc(r.t)}</button><small>${esc(r.c||'')}</small></th>${ms.map(m=>`<td>${fm(r.m[m],m)}</td>`).join('')}<td><b>${fm(r,0)}</b></td><td class="ps">${bar(gom?r.om/gom:0)}</td></tr>`).join('')}</tbody>
+ <tbody>${shown.map((r,i)=>{const pm=st.year===CUR_Y?new Date().getDate()/new Date(CUR_Y,CUR_M,0).getDate():1,
+   hs=heatRow(ms.map(m=>{const v=r.m[m];if(!v)return 0;if(mode==='ps')return mt[m]?v.om/mt[m]:0;const x=mode==='pr'?v.pr:v.om;return st.year===CUR_Y&&m===CUR_M&&pm>0?x/pm:x}));
+   return `<tr><td class="rn">${rkBadge(i)}</td><th class="nm"><button class="tk" data-ti="${i}">${esc(r.t)}</button><small>${esc(r.c||'')}</small></th>${ms.map((m,j)=>`<td${hs[j]}>${fm(r.m[m],m)}</td>`).join('')}<td><b>${fm(r,0)}</b></td><td class="ps">${bar(gom?r.om/gom:0)}</td></tr>`}).join('')}</tbody>
  <tfoot><tr><td></td><th class="nm">Total${q?' (hasil cari)':''}</th>${ms.map(m=>`<td>${mode==='ps'?(mt[m]?f2(totM(m).om/mt[m]*100)+'%':'–'):f2((mode==='pr'?totM(m).pr:totM(m).om)/1e6)}</td>`).join('')}<td>${mode==='ps'?pc(gom?tot.om/gom:NaN):f2((mode==='pr'?tot.pr:tot.om)/1e6)}</td><td class="ps">${pc(gom?tot.om/gom:NaN)}</td></tr></tfoot></table></div>
+ <p class="sub" style="margin-top:10px">Warna dibandingkan per pelanggan, antar bulannya sendiri: terendah merah, tertinggi hijau (bulan berjalan dihitung dari lajunya). Kolom Total dan Porsi tanpa warna.</p>
  ${n>shown.length?`<button id="more" style="margin-top:12px">Tampilkan semua (${n.toLocaleString('id-ID')} pelanggan)</button>`:''}`;
 }
 function tokoExport(){
