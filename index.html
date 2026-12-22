@@ -2039,12 +2039,16 @@ async function fotoKecil(file){
 async function kjFoto(p){
  const m=document.createElement('div');m.className='modal';
  m.innerHTML=`<div class="card"><h3>Foto · ${esc(p.name)}</h3><p class="sub">Maksimal ${FOTO_MAX} foto (misalnya papan toko dan depan toko). Foto dihapus otomatis ${FOTO_HARI} hari setelah diambil, atau saat toko ini dihubungkan ke Accurate.</p><div id="ftl" class="ftl"><div class="loading">Memuat…</div></div><div class="err" id="fter"></div>
-  <div class="row-actions" style="margin-top:12px"><label class="sm-btn pri ftadd" id="ftb">Ambil foto<input type="file" id="ftf" accept="image/*" capture="environment" hidden></label><button id="cx">Tutup</button></div></div>`;
- document.body.appendChild(m);m.querySelector('#cx').onclick=()=>m.remove();
+  <div id="ftcam" style="display:none;margin-top:12px"><video id="ftv" playsinline muted autoplay style="width:100%;max-height:60vh;background:#000;border-radius:10px;display:block"></video><div class="row-actions" style="margin-top:10px"><button class="pri" id="ftsnap">Jepret</button><button id="ftcc">Batal</button></div></div>
+  <div class="row-actions" id="ftrow" style="margin-top:12px"><span id="ftadd" style="display:contents"><button class="sm-btn pri ftadd" id="ftb">Ambil foto</button><label class="sm-btn ftadd" id="ftg">Dari galeri<input type="file" id="ftf" accept="image/*" hidden></label></span><button id="cx">Tutup</button></div></div>`;
+ document.body.appendChild(m);
+ // kamera dibuka di dalam halaman (bukan aplikasi kamera HP): di HP bermemori kecil, membuka aplikasi kamera bisa membuat halaman dibuang dan dimuat ulang
+ const stopCam=()=>{if(m._s){m._s.getTracks().forEach(t=>t.stop());m._s=null}m.querySelector('#ftcam').style.display='none';m.querySelector('#ftrow').style.display=''};
+ m.querySelector('#cx').onclick=()=>{stopCam();m.remove()};
  const er=t=>m.querySelector('#fter').textContent=t||'';
  const draw=async()=>{const {data,error}=await sb.rpc('prospect_photos',{p_id:p.id});if(!m.isConnected)return;
   const el=m.querySelector('#ftl');if(error){el.innerHTML='';er(error.message);return}
-  const fs=data||[];m.querySelector('#ftb').style.display=fs.length>=FOTO_MAX?'none':'';
+  const fs=data||[];m.querySelector('#ftadd').style.display=fs.length>=FOTO_MAX?'none':'contents';
   if(!fs.length){el.innerHTML='<p class="sub">Belum ada foto.</p>';return}
   const {data:su}=await sb.storage.from('prospect-photos').createSignedUrls(fs.map(f=>f.path),600);if(!m.isConnected)return;
   const url=Object.fromEntries((su||[]).map(x=>[x.path,x.signedUrl]));
@@ -2053,12 +2057,24 @@ async function kjFoto(p){
   el.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus foto ini?'))return;b.disabled=true;
    const {data:path,error:e}=await sb.rpc('prospect_photo_del',{p_photo:+b.dataset.d});if(e){er(e.message);b.disabled=false;return}
    if(path)await sb.storage.from('prospect-photos').remove([path]);draw()})};
- m.querySelector('#ftf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;er('');const b=m.querySelector('#ftb');b.classList.add('off');b.firstChild.textContent='Mengunggah…';
-  try{const blob=await fotoKecil(f),path=`${p.id}/${crypto.randomUUID()}.jpg`;
+ // unggah satu foto (Blob JPEG) lalu muat ulang daftar
+ const kirim=async fn=>{er('');const b=m.querySelector('#ftb'),g=m.querySelector('#ftg');b.classList.add('off');g.classList.add('off');b.textContent='Mengunggah…';
+  try{const blob=await fn(),path=`${p.id}/${crypto.randomUUID()}.jpg`;
    const {error:u}=await sb.storage.from('prospect-photos').upload(path,blob,{contentType:'image/jpeg'});if(u)throw u;
    const {error:r}=await sb.rpc('prospect_photo_add',{p_id:p.id,p_path:path});if(r){await sb.storage.from('prospect-photos').remove([path]);throw r}
   }catch(x){er('Foto gagal disimpan: '+(x.message||x))}
-  b.classList.remove('off');b.firstChild.textContent='Ambil foto';draw()};
+  b.classList.remove('off');g.classList.remove('off');b.textContent='Ambil foto';draw()};
+ // galeri (atau kamera HP kalau kamera dalam halaman tidak tersedia)
+ m.querySelector('#ftf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)kirim(()=>fotoKecil(f))};
+ m.querySelector('#ftb').onclick=async()=>{er('');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){er('Kamera tidak tersedia di sini. Pakai "Dari galeri".');return}
+  try{m._s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(x){er(x&&x.name==='NotAllowedError'?'Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, atau pakai "Dari galeri".':'Kamera tidak bisa dibuka. Pakai "Dari galeri".');return}
+  const v=m.querySelector('#ftv');v.srcObject=m._s;m.querySelector('#ftrow').style.display='none';m.querySelector('#ftcam').style.display='block';v.play().catch(()=>{})};
+ m.querySelector('#ftcc').onclick=stopCam;
+ m.querySelector('#ftsnap').onclick=()=>{const v=m.querySelector('#ftv');if(!v.videoWidth){er('Kamera belum siap, coba lagi sebentar lagi.');return}
+  const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  stopCam();kirim(()=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('Foto tidak bisa diproses')),'image/jpeg',.7)))};
  draw();
 }
 async function kjLink(p){
