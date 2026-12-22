@@ -50,7 +50,9 @@ async function jobSend(t0: number) {
       form[`detailItem[${i}].quantity`] = Number(l.qty);
       form[`detailItem[${i}].unitPrice`] = Number(l.price);
       if (l.unit) form[`detailItem[${i}].itemUnitName`] = l.unit;
-      if (Number(l.disc_pct) > 0) form[`detailItem[${i}].itemDiscPercent`] = String(Number(l.disc_pct));
+      // diskon bertingkat dikirim apa adanya ("10+5+1"), bukan angka gabungan; satu angka tetap dikirim sebagai angka
+      if (l.disc_text && /^\d+(\.\d+)?(\+\d+(\.\d+)?){1,4}$/.test(String(l.disc_text))) form[`detailItem[${i}].itemDiscPercent`] = String(l.disc_text);
+      else if (Number(l.disc_pct) > 0) form[`detailItem[${i}].itemDiscPercent`] = String(Number(l.disc_pct));
     });
     let r;
     try {

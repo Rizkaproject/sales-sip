@@ -177,7 +177,7 @@ nav.side .s{display:none}
 .fab{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;align-items:center;gap:8px;width:auto;padding:12px 16px;border-radius:999px;background:var(--blue);color:#fff;border:0;font-weight:700;box-shadow:0 8px 24px rgba(31,95,209,.35);cursor:pointer}.fab:hover{filter:brightness(1.08)}.fab .fbn{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font-style:normal;font-size:12px;display:grid;place-items:center;border:2px solid #fff}
 @media(max-width:760px){.fab{bottom:88px;right:14px;padding:12px}.fab .fl{display:none}}
 @media print{.fab{display:none}}
-.fbl{display:grid;gap:10px}.fbi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.fbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fbi p{margin:6px 0;white-space:pre-wrap}.fbi .fbn2{background:var(--bg);border-radius:8px;padding:6px 8px;font-size:14px}
+.fbg{background:#13965a}.fbup{border-color:#13965a;background:#f3fbf6}.fbl{display:grid;gap:10px}.fbi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.fbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fbi p{margin:6px 0;white-space:pre-wrap}.fbi .fbn2{background:var(--bg);border-radius:8px;padding:6px 8px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:50;box-shadow:var(--sh)}
 @media(max-width:760px){.toast{bottom:90px}}
 .modal{position:fixed;inset:0;background:rgba(10,18,35,.45);display:grid;place-items:center;z-index:40;padding:16px}
@@ -590,7 +590,7 @@ main .filters:not([style]).stuck{box-shadow:0 8px 16px -10px rgba(15,40,100,.35)
 .kjarq input{font-size:15px;min-height:40px}.kjarq .kjlist{max-height:40vh}
 .kjarbx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.kjarbx div{background:#f5f8fe;border-radius:14px;padding:10px 12px;display:grid;gap:2px}
 .kjarbx span{font-size:13px;color:var(--mut)}.kjarbx b{font-size:18px}.kjarbx small{font-size:12px;color:var(--mut)}.kjarbx .late{background:#ffe9e4}.kjarbx .late b,.kjlate{color:#c4321b}
-.kjarh4{margin:14px 0 4px;font-size:15px}.kjbk{cursor:pointer}.kjbk:hover td,.kjbk:focus td{background:#f1f6ff}.kjbki{cursor:pointer}.kjbki:hover{background:#f1f6ff}
+.kjarh4{margin:14px 0 4px;font-size:15px}.dfw{display:flex;gap:6px}.dfw input{flex:1;min-width:0}.dfw .dplus{flex:none;width:40px;min-height:0;padding:0;font-size:20px;font-weight:700;border-radius:10px}.kjbk{cursor:pointer}.kjbk:hover td,.kjbk:focus td{background:#f1f6ff}.kjbki{cursor:pointer}.kjbki:hover{background:#f1f6ff}
 .kjarl{display:grid}.kjarl>div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.kjarl span{display:grid}.kjarl small{font-size:12px;color:var(--mut)}.kjarl .r{text-align:right;flex:none}.kjarl .r small b{font-weight:700}
 .kjarc{width:100%}.kjarv{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#f5f8fe;border:1px solid #e3eaf7;color:var(--ink);padding:10px 14px;border-radius:14px;font-weight:500;min-height:0}
 .kjarv span{display:grid;flex:1}.kjarv small{font-size:12px;color:var(--mut)}.kjarv u{color:var(--blue);font-size:14px;flex:none}.kjarv.late{background:#ffe9e4;border-color:#f6c3b8}.kjarv.late b{color:#c4321b}
@@ -807,6 +807,8 @@ function pwaBar(){
 const FB_KIND={ide:'Ide / fitur baru',salah:'Ada yang error / salah',angka:'Angka tidak cocok',lain:'Lainnya'};
 const FB_ST={baru:['Menunggu persetujuan','kjop'],disetujui:['Disetujui, antri dikerjakan','kjty'],ditolak:['Ditolak','kjno'],dikerjakan:['Sedang dikerjakan','kjty'],selesai:['Selesai','kjmy']};
 const VIEWN={dash:'Dashboard',kunj:'Kunjungan',toko:'Pelanggan',brg:'Analisa barang',stok:'Cek stok',rank:'Pencapaian sales',admin:'Administrator',lain:'Lainnya / umum'};
+// masukan milik sendiri yang statusnya berubah sejak terakhir dilihat (selain "baru")
+const fbNews=rows=>(rows||[]).filter(r=>r.status!=='baru'&&r.seen_status!==r.status).length;
 const fbPill=s=>`<span class="pill ${(FB_ST[s]||['',''])[1]}">${esc((FB_ST[s]||[s])[0])}</span>`;
 // tombol bulat di pojok kanan bawah; admin melihat jumlah masukan yang menunggu
 async function fbFab(){
@@ -815,6 +817,7 @@ async function fbFab(){
  b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg><span class="fl">Masukan</span>';
  b.onclick=()=>fbOpen();document.body.appendChild(b);
  if(st.me.role==='admin'){const {count}=await sb.from('feedback').select('id',{count:'exact',head:true}).eq('status','baru');if(count)b.insertAdjacentHTML('beforeend',`<i class="fbn">${count}</i>`)}
+ else{const {data}=await sb.from('feedback').select('id,status,seen_status').eq('user_id',st.me.id);const n=fbNews(data);if(n){b.insertAdjacentHTML('beforeend',`<i class="fbn fbg" title="Ada kabar baru untuk masukan Anda">${n}</i>`);b.title='Ada kabar baru untuk masukan Anda'}}
 }
 async function fbOpen(tab){
  const adm=st.me.role==='admin';tab=tab||'kirim';
@@ -835,7 +838,8 @@ async function fbOpen(tab){
   <label class="lbl" style="margin-top:8px">Halaman<select id="fbpg">${opt2(VIEWN,VIEWN[st.view]?st.view:'lain')}</select></label>
   <label class="lbl" style="margin-top:8px">Masukan Anda<textarea id="fbtx" rows="4" maxlength="2000" placeholder="Contoh: di menu Pelanggan, tolong tambahkan kolom nomor HP toko"></textarea></label>
   <div class="err" id="fber"></div><div class="row-actions"><button class="pri" id="fbsend">Kirim masukan</button></div>
-  <h4 style="margin:16px 0 6px">Masukan saya</h4>${fbList(mine||[],false)}`;
+  <h4 style="margin:16px 0 6px">Masukan saya</h4>${fbList(mine||[],false,true)}`;
+ if(fbNews(mine)){await sb.rpc('feedback_seen');fbFab()}
  m.querySelector('#fbsend').onclick=async()=>{const b=m.querySelector('#fbsend'),tx=m.querySelector('#fbtx').value.trim(),er=m.querySelector('#fber');
   if(tx.length<5){er.textContent='Tulis masukan minimal 5 huruf.';return}
   b.disabled=true;b.textContent='Mengirim…';
@@ -845,9 +849,9 @@ async function fbOpen(tab){
   m.remove();toast('Terima kasih! Masukan terkirim ke admin.');fbFab();
  };
 }
-function fbList(rows,adm){
+function fbList(rows,adm,mark){
  if(!rows.length)return '<p class="sub">Belum ada masukan.</p>';
- return `<div class="fbl">${rows.map(r=>`<div class="fbi"><div class="fbh">${fbPill(r.status)}<small class="sub">#${r.id} · ${tglK(r.created_at)} ${jam(r.created_at)} · ${esc(FB_KIND[r.kind]||r.kind)}${r.page?' · '+esc(r.page):''}${adm?' · <b>'+esc(r.user_name||'?')+'</b>':''}</small></div>
+ return `<div class="fbl">${rows.map(r=>`<div class="fbi${mark&&fbNews([r])?' fbup':''}"><div class="fbh">${mark&&fbNews([r])?'<span class="pill kjmy">Ada kabar baru</span>':''}${fbPill(r.status)}<small class="sub">#${r.id} · ${tglK(r.created_at)} ${jam(r.created_at)} · ${esc(FB_KIND[r.kind]||r.kind)}${r.page?' · '+esc(r.page):''}${adm?' · <b>'+esc(r.user_name||'?')+'</b>':''}</small></div>
   <p>${esc(r.body)}</p>${r.admin_note?`<p class="fbn2"><b>Catatan admin:</b> ${esc(r.admin_note)}</p>`:''}
   ${adm?`<div class="row-actions">${r.status==='baru'||r.status==='ditolak'?`<button class="pri" data-fd="disetujui" data-id="${r.id}">Setujui</button>`:''}${r.status==='baru'||r.status==='disetujui'?`<button data-fd="ditolak" data-id="${r.id}">Tolak</button>`:''}${r.status==='disetujui'||r.status==='dikerjakan'?`<button data-fd="selesai" data-id="${r.id}">Tandai selesai</button>`:''}<button data-fd="note" data-id="${r.id}">Catatan</button></div>`:''}</div>`).join('')}</div>`;
 }
@@ -1890,7 +1894,11 @@ async function kjOrder(o,done){
    :cr.amt_on&&cr.room!=null?`<p class="sub" style="margin:0 0 8px">Sisa batas piutang toko ini: <b>${rpF(Math.max(0,cr.room))}</b>${cr.age_on?` · faktur maks. ${cr.age_days} hari`:''}</p>`:''};
  if(o.no)sb.rpc('credit_info',{p_customer_no:o.no}).then(({data})=>{cr=data;crBox();try{if(m.isConnected)drawL()}catch(e){/* form belum siap; total digambar ulang saat barang ditambah */}});
  const items=await kjItems();if(!m.isConnected)return;
- const lp=(l)=>l.it.price*(l.u2?l.it.ratio2:1),la=l=>l.qty*lp(l)*(1-l.disc/100);
+ const lp=(l)=>l.it.price*(l.u2?l.it.ratio2:1),la=l=>l.qty*lp(l)*(1-l.disc/100),dpf=n=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:3});
+ // diskon bertingkat: "10+5+1" = 10%, lalu 5% dari sisanya, lalu 1% dari sisanya. Hasil: satu angka diskon efektif.
+ const parseDisc=t=>{const raw=String(t||'').replace(/%/g,'').replace(/\s+/g,'').replace(/,/g,'.');if(!raw)return {ok:true,tiers:[],eff:0};
+  const parts=raw.split('+').filter(x=>x!=='');if(!parts.length||parts.length>5||!parts.every(x=>/^\d+(\.\d+)?$/.test(x)&&Number(x)<=100))return {ok:false};
+  const keep=parts.reduce((a,x)=>a*(1-Number(x)/100),1);return {ok:true,tiers:parts.map(Number),eff:Math.round(100*(1-keep)*1e6)/1e6}};
  const drawL=()=>{const el=m.querySelector('#olines');
   if(!lines.length){el.innerHTML='<p class="sub" style="margin:10px 0">Belum ada barang. Cari barang di atas lalu klik untuk menambahkan.</p>';return}
   const tot=lines.reduce((a,l)=>a+la(l),0),gross=lines.reduce((a,l)=>a+l.qty*lp(l),0);
@@ -1898,12 +1906,15 @@ async function kjOrder(o,done){
    <div class="olf"><label>Qty<input type="number" inputmode="decimal" min="0" step="any" data-q="${i}" value="${l.qty||''}"></label>
    <label>Satuan<select data-u="${i}"><option value="0">${esc(l.it.unit||'-')}</option>${l.it.unit2&&l.it.ratio2?`<option value="1"${l.u2?' selected':''}>${esc(l.it.unit2)} (${mtr(l.it.ratio2)} ${esc(l.it.unit)})</option>`:''}</select></label>
    <label>Harga / ${esc(l.u2?l.it.unit2:l.it.unit)}<input readonly value="${rpF(lp(l))}" tabindex="-1"></label>
-   <label>Diskon %<input type="number" inputmode="decimal" min="0" max="100" step="any" data-d="${i}" value="${l.disc||''}" placeholder="0"></label></div>
-   <div class="ols">Subtotal <b>${rpF(la(l))}</b>${l.disc?` <small class="sub">(sebelum diskon ${rpF(l.qty*lp(l))})</small>`:''}</div></div>`).join('')}</div>
+   <label>Diskon %<span class="dfw"><input type="text" autocomplete="off" data-d="${i}" value="${esc(l.dtxt||(l.disc?String(l.disc).replace('.',','):''))}" placeholder="0 atau 10+5"><button type="button" class="dplus" data-dp="${i}" aria-label="Tambah tingkat diskon">+</button></span></label></div>
+   <div class="ols">Subtotal <b>${rpF(la(l))}</b>${l.disc?` <small class="sub">(sebelum diskon ${rpF(l.qty*lp(l))}${l.dtxt?` · diskon ${esc(l.dtxt)} = ${dpf(l.disc)}%`:''})</small>`:''}</div></div>`).join('')}</div>
    <div class="otot"><span>${lines.length} barang${gross>tot?` · diskon ${rpF(gross-tot)}`:''}</span><b>Total ${rpF(tot)}</b></div>${cr&&cr.checked&&!(cr.reasons||[]).length&&cr.room!=null&&tot>cr.room?`<p class="warn" style="margin:6px 0 0">Total ini melebihi sisa batas piutang toko (${rpF(Math.max(0,cr.room))}). Pesanan akan <b>ditahan</b> sampai admin menyetujui.</p>`:''}<p class="sub" style="font-size:12px;margin:2px 0 0">Harga jual dari data barang di Accurate, sudah termasuk PPN. Total final tetap mengikuti Pesanan Penjualan di Accurate.</p>`;
   el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{lines.splice(+b.dataset.x,1);drawL()});
   el.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{lines[+x.dataset.q].qty=Math.max(0,num(x.value));drawL()});
-  el.querySelectorAll('[data-d]').forEach(x=>x.onchange=()=>{lines[+x.dataset.d].disc=Math.min(100,Math.max(0,num(x.value)));drawL()});
+  el.querySelectorAll('[data-d]').forEach(x=>x.onchange=()=>{const l=lines[+x.dataset.d],r=parseDisc(x.value);
+   if(!r.ok){toast('Diskon tidak valid. Contoh: 10 atau 10+5+1 (maksimal 5 tingkat, tiap tingkat 0–100).');x.value=l.dtxt||(l.disc?String(l.disc).replace('.',','):'');return}
+   l.disc=r.eff;l.dtxt=r.tiers.length>1?r.tiers.join('+'):'';drawL()});
+  el.querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{const x=el.querySelector('[data-d="'+b.dataset.dp+'"]');if(x&&x.value&&!/\+\s*$/.test(x.value))x.value=x.value.trim()+'+';if(x)x.focus()});
   el.querySelectorAll('[data-u]').forEach(x=>x.onchange=()=>{lines[+x.dataset.u].u2=x.value==='1';drawL()});
  };
  const drawR=()=>{const ws=m.querySelector('#oq').value.toLowerCase().split(/\s+/).filter(Boolean),el=m.querySelector('#ores');
@@ -1918,13 +1929,13 @@ async function kjOrder(o,done){
   if(!lines.length){er.textContent='Tambahkan minimal satu barang.';return}
   if(lines.some(l=>!(l.qty>0))){er.textContent='Qty setiap barang harus lebih dari 0.';return}
   const b=m.querySelector('#ook');b.disabled=true;b.textContent='Menyimpan…';
-  const {data,error}=await sb.rpc('order_save',{p_lines:lines.map(l=>({item_no:l.it.no,qty:l.qty,unit2:l.u2,disc:l.disc})),p_customer_no:o.visit?null:o.no||null,p_prospect_id:o.visit?null:o.pid||null,p_visit_id:o.visit||null,p_note:m.querySelector('#ono').value});
+  const {data,error}=await sb.rpc('order_save',{p_lines:lines.map(l=>({item_no:l.it.no,qty:l.qty,unit2:l.u2,disc:l.disc,disc_text:l.dtxt||null})),p_customer_no:o.visit?null:o.no||null,p_prospect_id:o.visit?null:o.pid||null,p_visit_id:o.visit||null,p_note:m.querySelector('#ono').value});
   if(error){er.textContent=error.message;b.disabled=false;b.textContent='Simpan pesanan';return}
   m.remove();const held=cr&&cr.checked&&((cr.reasons||[]).length||(cr.room!=null&&num(data.total)>cr.room));toast(held?'Pesanan tersimpan, tapi ditahan karena batas piutang. Admin akan memutuskan.':'Pesanan tersimpan: '+rpF(data.total));if(done)done(data)};
 }
 // Ringkas pesanan sebagai teks (untuk disalin ke WA / catatan)
 const orderText=o=>[`Pesanan #${o.id} · ${o.cust_name}${o.customer_no?' ('+o.customer_no+')':''}`,`${tglK(o.created_at)} ${jam(o.created_at)} · ${o.user_name||o.salesman}`,
- ...(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no).map((l,i)=>`${i+1}. ${l.item_no} ${l.item_name} — ${mtr(l.qty)} ${l.unit} × ${rpF(l.price)}${num(l.disc_pct)?` disc ${mtr(l.disc_pct)}%`:''} = ${rpF(l.amount)}`),
+ ...(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no).map((l,i)=>`${i+1}. ${l.item_no} ${l.item_name} — ${mtr(l.qty)} ${l.unit} × ${rpF(l.price)}${num(l.disc_pct)?` disc ${l.disc_text?l.disc_text+'% (='+Number(l.disc_pct).toLocaleString('id-ID',{maximumFractionDigits:3})+'%)':mtr(l.disc_pct)+'%'}`:''} = ${rpF(l.amount)}`),
  `Total ${rpF(o.total)} (termasuk PPN)`,o.note?'Catatan: '+o.note:''].filter(Boolean).join('\n');
 async function kjPesanan(){
  const tk=st.tok,today=dkey(new Date()),wk=new Date();wk.setDate(wk.getDate()-6);
@@ -1976,7 +1987,7 @@ function kjOrderView(o){
  const ls=(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no),adm=st.me.role==='admin',mine=o.user_id===st.me.id,busy=['antri','mengirim','terkirim'].includes(o.send_status),canSend=adm&&o.status==='baru'&&!busy&&o.send_status!=='tunggu_toko'&&!!o.customer_no;
  const m=document.createElement('div');m.className='modal kjom';
  m.innerHTML=`<div class="card"><h3>Pesanan #${o.id} · ${esc(o.cust_name)}</h3><p class="sub">${tglK(o.created_at)} ${jam(o.created_at)} · ${esc(o.user_name||o.salesman)}${o.customer_no?' · No. pelanggan '+esc(o.customer_no):' · <b>calon pelanggan, belum ada di Accurate</b>'}</p>
-  <div class="tw"><table class="kjsum"><thead><tr><th>Barang</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Diskon</th><th class="r">Jumlah</th></tr></thead><tbody>${ls.map(l=>`<tr><td><b>${esc(l.item_name)}</b><small class="sub" style="display:block">${esc(l.item_no)}</small></td><td class="r">${mtr(l.qty)} ${esc(l.unit)}</td><td class="r">${rpF(l.price)}</td><td class="r">${num(l.disc_pct)?mtr(l.disc_pct)+'%':'–'}</td><td class="r">${rpF(l.amount)}</td></tr>`).join('')}</tbody>
+  <div class="tw"><table class="kjsum"><thead><tr><th>Barang</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Diskon</th><th class="r">Jumlah</th></tr></thead><tbody>${ls.map(l=>`<tr><td><b>${esc(l.item_name)}</b><small class="sub" style="display:block">${esc(l.item_no)}</small></td><td class="r">${mtr(l.qty)} ${esc(l.unit)}</td><td class="r">${rpF(l.price)}</td><td class="r">${num(l.disc_pct)?(l.disc_text?esc(l.disc_text)+'%<br><small class="sub">= '+Number(l.disc_pct).toLocaleString('id-ID',{maximumFractionDigits:3})+'%</small>':mtr(l.disc_pct)+'%'):'–'}</td><td class="r">${rpF(l.amount)}</td></tr>`).join('')}</tbody>
   <tfoot><tr><td colspan="4"><b>Total (termasuk PPN)</b></td><td class="r"><b>${rpF(o.total)}</b></td></tr></tfoot></table></div>
   ${o.note?`<p><b>Catatan:</b> ${esc(o.note)}</p>`:''}
   ${o.send_error&&o.send_status!=='terkirim'?`<div class="card warn" style="margin:8px 0"><b>${esc(SEND_O[o.send_status]?SEND_O[o.send_status][0]:'Catatan kirim')}:</b> ${esc(o.send_error)}${o.send_status==='tertahan'?'<br><small>Pesanan ini tidak dikirim ke Accurate. '+(adm?'Kalau disetujui (misalnya toko sudah bayar), klik "Kirim tetap ke Accurate". Kalau tidak, batalkan pesanan.':'Admin akan memutuskan apakah pesanan tetap dikirim.')+'</small>':''}${o.send_status==='cek'?'<br><small>Buka Accurate dan cari pesanan dengan keterangan "Pesanan web #'+o.id+'". Kalau sudah ada, isi nomornya di bawah lalu klik "Tandai sudah diproses". Kalau belum ada, klik "Kirim ulang".</small>':''}</div>`:''}
