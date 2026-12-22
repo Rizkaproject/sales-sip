@@ -590,7 +590,7 @@ main .filters:not([style]).stuck{box-shadow:0 8px 16px -10px rgba(15,40,100,.35)
 .kjarq input{font-size:15px;min-height:40px}.kjarq .kjlist{max-height:40vh}
 .kjarbx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.kjarbx div{background:#f5f8fe;border-radius:14px;padding:10px 12px;display:grid;gap:2px}
 .kjarbx span{font-size:13px;color:var(--mut)}.kjarbx b{font-size:18px}.kjarbx small{font-size:12px;color:var(--mut)}.kjarbx .late{background:#ffe9e4}.kjarbx .late b,.kjlate{color:#c4321b}
-.kjarh4{margin:14px 0 4px;font-size:15px}
+.kjarh4{margin:14px 0 4px;font-size:15px}.kjbk{cursor:pointer}.kjbk:hover td,.kjbk:focus td{background:#f1f6ff}.kjbki{cursor:pointer}.kjbki:hover{background:#f1f6ff}
 .kjarl{display:grid}.kjarl>div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.kjarl span{display:grid}.kjarl small{font-size:12px;color:var(--mut)}.kjarl .r{text-align:right;flex:none}.kjarl .r small b{font-weight:700}
 .kjarc{width:100%}.kjarv{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#f5f8fe;border:1px solid #e3eaf7;color:var(--ink);padding:10px 14px;border-radius:14px;font-weight:500;min-height:0}
 .kjarv span{display:grid;flex:1}.kjarv small{font-size:12px;color:var(--mut)}.kjarv u{color:var(--blue);font-size:14px;flex:none}.kjarv.late{background:#ffe9e4;border-color:#f6c3b8}.kjarv.late b{color:#c4321b}
@@ -1595,12 +1595,13 @@ async function kjAR(){
   <div class="kjarn"><b>${rp(late)}</b><span class="sub">dari total piutang ${rp(d.total)} · ${fmtN(d.inv)} faktur · ${fmtN(d.toko)} toko</span></div>
   <div class="kjarbar" role="img" aria-label="${esc(d.buckets.map((b,i)=>AR_K[i]+' '+pf(b.amt)).join(', '))}">${d.buckets.map((b,i)=>num(b.amt)?`<i style="width:${pc(b.amt)}%;background:${AR_C[i]}"></i>`:'').join('')}</div>
   <div class="kjarq"><input id="kjarq" placeholder="Cek piutang satu toko: ketik nama toko…" autocomplete="off"><div id="kjarr"></div></div>
-  ${hide?'':`<div class="kjarg"><table class="kjart"><thead><tr><th>Lewat jatuh tempo</th><th>%</th><th>Nilai</th><th>Toko</th></tr></thead><tbody>${d.buckets.map((b,i)=>`<tr><td><span class="kjsw" style="background:${AR_C[i]}"></span>${AR_K[i]}</td><td><b>${pf(b.amt)}</b></td><td>${M(num(b.amt))}</td><td>${fmtN(b.toko)}</td></tr>`).join('')}</tbody></table>
+  ${hide?'':`<div class="kjarg"><table class="kjart"><thead><tr><th>Lewat jatuh tempo</th><th>%</th><th>Nilai</th><th>Toko</th></tr></thead><tbody>${d.buckets.map((b,i)=>`<tr class="kjbk" data-bk="${i+1}" tabindex="0" title="Klik untuk melihat daftar toko"><td><span class="kjsw" style="background:${AR_C[i]}"></span>${AR_K[i]}</td><td><b>${pf(b.amt)}</b></td><td>${M(num(b.amt))}</td><td>${fmtN(b.toko)}</td></tr>`).join('')}</tbody></table>
   <div><h4>5 toko paling lama lewat jatuh tempo</h4><div class="kjtop">${(d.top||[]).map((t,i)=>`<button data-i="${i}"><span><b>${esc(t.name)}</b><small>${esc(t.sales||'')} · ${fmtN(t.inv)} faktur</small></span><span class="r"><b>${fmtN(t.days)} hari</b><small>${rp(t.owing)}</small></span></button>`).join('')}</div></div></div>
-  <p class="sub">Persen dari nilai rupiah yang lewat jatuh tempo. Satu toko bisa masuk beberapa kelompok kalau umur fakturnya berbeda. Toko dengan salesman "Blacklist" tidak dihitung. Klik toko untuk melihat fakturnya.</p>`}
+  <p class="sub">Persen dari nilai rupiah yang lewat jatuh tempo. Satu toko bisa masuk beberapa kelompok kalau umur fakturnya berbeda. Toko dengan salesman "Blacklist" tidak dihitung. Klik satu baris kelompok untuk melihat daftar tokonya, lalu klik toko untuk melihat fakturnya.</p>`}
  </section>`;
  el.querySelector('#kjart').onclick=()=>{localStorage.setItem('kjar_hide',hide?'0':'1');kjAR()};
  el.querySelectorAll('.kjtop button').forEach(b=>b.onclick=()=>kjARcust(d.top[+b.dataset.i].no));
+ el.querySelectorAll('.kjbk').forEach(r=>{r.onclick=()=>kjARbk(+r.dataset.bk);r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();kjARbk(+r.dataset.bk)}}});
  // cari satu toko: daftar hanya muncul saat mengetik
  const q=el.querySelector('#kjarq'),r=el.querySelector('#kjarr');let tm;
  q.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const ws=q.value.toLowerCase().split(/\s+/).filter(Boolean);if(!ws.length){r.innerHTML='';return}
@@ -1609,6 +1610,22 @@ async function kjAR(){
   r.innerHTML=res.length?`<div class="kjlist">${res.map((x,i)=>`<button data-i="${i}"><b>${esc(x.n)}</b><small>${esc([x.c,x.no?'No. '+x.no:''].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`:'<p class="sub" style="margin:8px 0">Toko tidak ditemukan di daftar toko Anda.</p>';
   r.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>kjARcust(res[+b.dataset.i].no))},150)};
 }
+// Daftar toko di satu kelompok umur piutang (urut paling lama lewat jatuh tempo)
+async function kjARbk(k){const m=document.createElement('div');m.className='modal';document.body.appendChild(m);
+ m.innerHTML=`<div class="card kjwait"><div class="spin"></div><b>Memuat daftar toko…</b></div>`;
+ const close=()=>m.remove();m.onclick=e=>{if(e.target===m)close()};
+ const {data,error}=await sb.rpc('ar_bucket',{p_bk:k});
+ if(error){m.innerHTML=`<div class="card"><h3>Gagal</h3><p class="err">${esc(error.message)}</p><button id="cx">Tutup</button></div>`;m.querySelector('#cx').onclick=close;return}
+ const rows=data||[],tot=rows.reduce((a,x)=>a+num(x.owing),0);
+ m.innerHTML=`<div class="card"><h3>Piutang ${esc(AR_K[k-1])}</h3><p class="sub">${fmtN(rows.length)} toko · ${rpF(tot)} · urut paling lama lewat jatuh tempo</p>
+  ${rows.length>8?'<input id="kjbq" placeholder="Cari nama toko…" autocomplete="off" style="margin:8px 0">':''}
+  <div class="kjarl kjbkl" style="max-height:55vh;overflow:auto"></div>
+  <button id="cx" style="margin-top:10px">Tutup</button></div>`;
+ const box=m.querySelector('.kjbkl'),draw=()=>{const q=(m.querySelector('#kjbq')||{value:''}).value.toLowerCase().trim();
+  const v=rows.filter(x=>!q||(x.name+' '+(x.sales||'')).toLowerCase().includes(q));
+  box.innerHTML=v.length?v.map(x=>`<div class="kjbki" data-no="${esc(x.no)}" role="button" tabindex="0"><span><b>${esc(x.name)}</b><small>${esc(x.sales||'')} · ${fmtN(x.inv)} faktur</small></span><span class="r"><b>${fmtN(x.days)} hari</b><small>${rpF(x.owing)}</small></span></div>`).join(''):'<p class="sub" style="margin:8px 0">Tidak ada toko yang cocok.</p>';
+  box.querySelectorAll('.kjbki').forEach(r=>{r.onclick=()=>kjARcust(r.dataset.no);r.onkeydown=e=>{if(e.key==='Enter')kjARcust(r.dataset.no)}})};
+ draw();const q=m.querySelector('#kjbq');if(q)q.oninput=draw;m.querySelector('#cx').onclick=close}
 // Piutang satu toko: semua faktur belum lunas, dipisah lewat jatuh tempo / belum jatuh tempo
 const arTgl=x=>x?new Date(x+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'–';
 const arSt=od=>od>0?`<b class="kjlate">Lewat ${fmtN(od)} hari</b>`:od===0?'<b>Jatuh tempo hari ini</b>':`${fmtN(-od)} hari lagi`;
