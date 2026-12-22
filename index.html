@@ -182,6 +182,7 @@ nav.side .s{display:none}
 @media(max-width:760px){.toast{bottom:90px}}
 .modal{position:fixed;inset:0;background:rgba(10,18,35,.45);display:grid;place-items:center;z-index:40;padding:16px}
 .modal .card{width:min(520px,100%);max-height:88vh;overflow:auto}
+.ftl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}.ftl figure{margin:0}.ftl img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:#eef2f8}.ftl figcaption{font-size:12px;color:#5b6577;margin-top:4px;display:flex;justify-content:space-between;align-items:center;gap:6px}.ftadd.off{opacity:.55;pointer-events:none}
 .linkbox{display:flex;gap:8px;margin-top:10px}.linkbox input{font-size:13px}
 .stk{display:grid;gap:8px;margin-top:12px}
 .stk button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--bg);padding:12px 14px;font-weight:500}
@@ -1668,9 +1669,10 @@ async function kjIn(){
  if(open){
   kj().innerHTML=`<section class="card kjopen"><span class="kjdot"></span><span class="sub">Sedang berkunjung</span><h2>${esc(open.cust_name)}</h2>${open.prospect_id&&!open.customer_no?'<span class="pill kjcl">Calon pelanggan</span>':''}
    <div class="kjinfo"><div><span>Check-in</span><b>${jam(open.in_at)}</b></div><div><span>Sudah</span><b id="kjel">${durS(Date.now()-new Date(open.in_at))}</b></div><div><span>Lokasi</span><b>${locL(open.in_lat,open.in_lng,open.in_acc)}</b></div></div>
-   <div id="kjarc" class="kjarc"></div><div id="kjhist" class="kjhist"></div><div id="kjord" class="kjord"></div><button class="pri kjbig" id="kjout">Check-out</button><button class="sm-btn kjcan" id="kjcan">Salah toko? Batalkan check-in</button></section>`+list;
+   <div id="kjarc" class="kjarc"></div><div id="kjhist" class="kjhist"></div><div id="kjord" class="kjord"></div>${open.prospect_id&&!open.customer_no?'<button class="sm-btn" id="kjfoto">Foto toko</button>':''}<button class="pri kjbig" id="kjout">Check-out</button><button class="sm-btn kjcan" id="kjcan">Salah toko? Batalkan check-in</button></section>`+list;
   const t=setInterval(()=>{const e=document.getElementById('kjel');if(!e){clearInterval(t);return}e.textContent=durS(Date.now()-new Date(open.in_at))},30000);
   document.getElementById('kjout').onclick=()=>kjOut(open);
+  const kf=document.getElementById('kjfoto');if(kf)kf.onclick=()=>kjFoto({id:open.prospect_id,name:open.cust_name});
   kjHist(document.getElementById('kjhist'),open.customer_no,open.prospect_id,open.id);
   kjARvisit(document.getElementById('kjarc'),open.customer_no);
   kjOrdBox(open);
@@ -2019,12 +2021,45 @@ async function kjCalon(){
   ${show.length?`<table class="stack kjt"><thead><tr><th>Toko</th><th>Sales</th><th>Dibuat</th><th>Kunjungan</th><th>Status</th><th>Order pertama sejak dicatat</th><th></th></tr></thead><tbody>${show.map((p,i)=>`<tr><td><b>${esc(p.name)}</b><small class="sub" style="display:block">${esc([p.address,p.phone].filter(Boolean).join(' · '))}</small></td><td>${esc(p.salesman)}</td><td>${tglK(p.created_at)}</td><td>${p.visits}×${p.last_visit?` <small class="sub">terakhir ${tglK(p.last_visit)}</small>`:''}</td>
    <td>${p.customer_no?`<span class="pill kjmy">Pelanggan Accurate</span><small class="sub" style="display:block">${esc(p.cust_name||'')} · No. ${esc(p.customer_no)}</small>`:'<span class="pill kjcl">Belum di Accurate</span>'}</td>
    <td>${p.first_order?`<b>${tglK(p.first_order+'T12:00:00+07:00')}</b><small class="sub" style="display:block">Omset sejak itu ${rp(p.omset)}</small>`:p.customer_no?'<span class="sub">Belum ada faktur</span>':''}</td>
-   <td>${p.customer_no?`<button class="sm-btn" data-un="${i}">Lepas</button>`:`<button class="sm-btn pri" data-ln="${i}">Hubungkan</button>`}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-m"><img src="maskot.webp" alt="">Belum ada calon pelanggan. Tambahkan dari tab Check-in → "Calon pelanggan baru".</div>'}
+   <td>${p.customer_no?`<button class="sm-btn" data-un="${i}">Lepas</button>`:`<button class="sm-btn" data-ft="${i}">Foto</button> <button class="sm-btn pri" data-ln="${i}">Hubungkan</button>`}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-m"><img src="maskot.webp" alt="">Belum ada calon pelanggan. Tambahkan dari tab Check-in → "Calon pelanggan baru".</div>'}
   <p class="sub" style="margin-top:8px">Setelah toko dibuat di Accurate (biasanya saat order pertama), klik <b>Hubungkan</b> lalu pilih pelanggan Accurate-nya. Semua kunjungan sebelumnya ikut tersambung, dan tanggal order pertama muncul otomatis dari faktur.</p></section>`;
  document.getElementById('kcf').onchange=e=>{st.kcf=e.target.value;kjCalon()};
  kj().querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>kjLink(show[+b.dataset.ln]));
+ kj().querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>kjFoto(show[+b.dataset.ft]));
  kj().querySelectorAll('[data-un]').forEach(b=>b.onclick=async()=>{const p=show[+b.dataset.un];if(!confirm(`Lepas ${p.name} dari pelanggan Accurate ${p.cust_name||p.customer_no}?`))return;
   const {error}=await sb.rpc('prospect_link',{p_id:p.id,p_customer_no:null});if(error){toast(error.message);return}toast('Dilepas');kjCalon()});
+}
+/* ----- Foto calon pelanggan (maks 2, diperkecil di HP, hapus otomatis 60 hari) ----- */
+const FOTO_MAX=2,FOTO_HARI=60;
+// perkecil foto: sisi terpanjang 1280 px, JPEG kualitas 0,7 (sekitar 200-300 KB)
+async function fotoKecil(file){
+ const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('Foto tidak bisa diproses')),'image/jpeg',.7))}
+async function kjFoto(p){
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card"><h3>Foto · ${esc(p.name)}</h3><p class="sub">Maksimal ${FOTO_MAX} foto (misalnya papan toko dan depan toko). Foto dihapus otomatis ${FOTO_HARI} hari setelah diambil, atau saat toko ini dihubungkan ke Accurate.</p><div id="ftl" class="ftl"><div class="loading">Memuat…</div></div><div class="err" id="fter"></div>
+  <div class="row-actions" style="margin-top:12px"><label class="sm-btn pri ftadd" id="ftb">Ambil foto<input type="file" id="ftf" accept="image/*" capture="environment" hidden></label><button id="cx">Tutup</button></div></div>`;
+ document.body.appendChild(m);m.querySelector('#cx').onclick=()=>m.remove();
+ const er=t=>m.querySelector('#fter').textContent=t||'';
+ const draw=async()=>{const {data,error}=await sb.rpc('prospect_photos',{p_id:p.id});if(!m.isConnected)return;
+  const el=m.querySelector('#ftl');if(error){el.innerHTML='';er(error.message);return}
+  const fs=data||[];m.querySelector('#ftb').style.display=fs.length>=FOTO_MAX?'none':'';
+  if(!fs.length){el.innerHTML='<p class="sub">Belum ada foto.</p>';return}
+  const {data:su}=await sb.storage.from('prospect-photos').createSignedUrls(fs.map(f=>f.path),600);if(!m.isConnected)return;
+  const url=Object.fromEntries((su||[]).map(x=>[x.path,x.signedUrl]));
+  el.innerHTML=fs.map((f,i)=>{const sisa=Math.max(0,FOTO_HARI-Math.floor((Date.now()-new Date(f.created_at))/864e5));
+   return `<figure><a href="${esc(url[f.path]||'#')}" target="_blank" rel="noopener"><img src="${esc(url[f.path]||'')}" alt="Foto toko ${i+1}"></a><figcaption>Dihapus otomatis dalam ${sisa} hari <button class="sm-btn" data-d="${f.id}">Hapus</button></figcaption></figure>`}).join('');
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus foto ini?'))return;b.disabled=true;
+   const {data:path,error:e}=await sb.rpc('prospect_photo_del',{p_photo:+b.dataset.d});if(e){er(e.message);b.disabled=false;return}
+   if(path)await sb.storage.from('prospect-photos').remove([path]);draw()})};
+ m.querySelector('#ftf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;er('');const b=m.querySelector('#ftb');b.classList.add('off');b.firstChild.textContent='Mengunggah…';
+  try{const blob=await fotoKecil(f),path=`${p.id}/${crypto.randomUUID()}.jpg`;
+   const {error:u}=await sb.storage.from('prospect-photos').upload(path,blob,{contentType:'image/jpeg'});if(u)throw u;
+   const {error:r}=await sb.rpc('prospect_photo_add',{p_id:p.id,p_path:path});if(r){await sb.storage.from('prospect-photos').remove([path]);throw r}
+  }catch(x){er('Foto gagal disimpan: '+(x.message||x))}
+  b.classList.remove('off');b.firstChild.textContent='Ambil foto';draw()};
+ draw();
 }
 async function kjLink(p){
  const m=document.createElement('div');m.className='modal';
