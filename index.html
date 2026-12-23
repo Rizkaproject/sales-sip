@@ -1327,6 +1327,58 @@ async function toPdf(s){
   didDrawPage:()=>{const H=doc.internal.pageSize.getHeight();doc.setFontSize(8);doc.setTextColor(140);doc.text('Dashboard Penjualan SIP · diunduh '+new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}),40,H-18);doc.text('Hal. '+doc.internal.getNumberOfPages(),W-40,H-18,{align:'right'})}});
  doc.save(s.file+'.pdf');
 }
+/* ----- PDF Pesanan Penjualan (tata letak meniru cetakan Accurate) ----- */
+function terbilang(n){
+ const s=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+ const f=x=>x<12?s[x]:x<20?f(x-10)+' belas':x<100?f(Math.floor(x/10))+' puluh '+f(x%10):x<200?'seratus '+f(x-100):x<1000?f(Math.floor(x/100))+' ratus '+f(x%100):x<2000?'seribu '+f(x-1000):x<1e6?f(Math.floor(x/1e3))+' ribu '+f(x%1e3):x<1e9?f(Math.floor(x/1e6))+' juta '+f(x%1e6):x<1e12?f(Math.floor(x/1e9))+' miliar '+f(x%1e9):f(Math.floor(x/1e12))+' triliun '+f(x%1e12);
+ const t=f(Math.round(n)).replace(/\s+/g,' ').trim()||'nol';return t[0].toUpperCase()+t.slice(1)}
+const soNum=v=>num(v).toLocaleString('id-ID',{maximumFractionDigits:2});
+const soTgl=t=>{const [d,m,y]=String(t||'').split('/');return y?`${+d} ${['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][m-1]} ${y}`:''};
+async function soLogo(){const i=new Image();i.src='logo.webp';await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);return {url:c.toDataURL('image/png'),r:i.naturalWidth/i.naturalHeight}}
+async function soPdf(d){
+ await loadPdf();
+ const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
+ const T=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?(o.i?'bolditalic':'bold'):o.i?'italic':'normal');doc.setFontSize(o.s||8.5);doc.text(t,x,y,o.a?{align:o.a}:undefined)};
+ const L=(a,b,c,e)=>doc.line(a,b,c,e),B=(x,y,w,h)=>doc.rect(x,y,w,h);
+ doc.setTextColor(0);doc.setDrawColor(0);doc.setLineWidth(.8);
+ try{const g=await soLogo(),h=Math.min(75,85/g.r);doc.addImage(g.url,'PNG',33,30,h*g.r,h)}catch(e){}
+ T('CV. SUKSES INDO PRATAMA',228,55,{b:1,s:18});
+ T(['Rukan Exclusive Mediterania I no. 10, Kamal muara, Penjaringan','Kota Administrasi Jakarta Utara DKI Jakarta 14460','Indonesia'],228,71);
+ T('Pesanan Penjualan',413,120,{s:16,a:'center'});
+ L(31,131,250,131);T('Kepada',33,141);L(31,146,250,146);T(d.customer,33,156);
+ T(doc.setFontSize(8.5).splitTextToSize(d.address,215),33,171);
+ // kotak keterangan kanan: 4 baris x 2 kolom
+ const bx=269,bw=294,by=129,rh=30,mid=bx+bw/2;B(bx,by,bw,rh*4);
+ doc.setLineDashPattern([4,3],0);for(let i=1;i<4;i++)L(bx,by+rh*i,bx+bw,by+rh*i);L(mid,by,mid,by+rh*4);doc.setLineDashPattern([],0);
+ [['Tanggal',soTgl(d.date),'Nomor',d.number],['Syarat Pembayaran',d.term,'FOB',d.fob],['Ekspedisi',d.shipment,'Tanggal Pengiriman',soTgl(d.shipDate)],['PO No',d.po,'Penjual',d.salesman]].forEach(([a,av,c,cv],i)=>{const y=by+rh*i;
+  T(a,bx+3,y+8,{s:7.5});T(String(av||''),bx+7,y+21,{b:1,s:7.5});T(c,mid+3,y+8,{s:7.5});T(String(cv||''),mid+7,y+21,{b:1,s:7.5})});
+ doc.autoTable({startY:255,margin:{left:31,right:31,bottom:40},theme:'plain',
+  head:[['Kode Barang','Nama Barang','Kts.','@Harga','Diskon','Total Harga']],body:d.lines.map(l=>[l.code,l.name,soNum(l.qty),soNum(l.price),l.disc||'0',soNum(l.total)]),
+  styles:{font:'helvetica',fontSize:8.5,textColor:0,lineColor:0,cellPadding:{top:2,bottom:2,left:3,right:3},lineWidth:{left:.8,right:.8}},
+  headStyles:{fontStyle:'normal',halign:'center',lineWidth:.8},
+  columnStyles:{0:{cellWidth:90},1:{cellWidth:150},2:{cellWidth:55,halign:'right'},3:{cellWidth:80,halign:'right'},4:{cellWidth:60,halign:'right'},5:{cellWidth:98,halign:'right'}},
+  didDrawPage:h=>{L(31,h.cursor.y,564,h.cursor.y)}});
+ let y=doc.lastAutoTable.finalY+17;
+ if(y>560){doc.addPage();y=50}
+ T('Terbilang :',33,y+9);const tb=doc.setFontSize(8.5).splitTextToSize(terbilang(d.total),470),th=Math.max(17,tb.length*11+6);B(85,y,479,th);T(tb,88,y+11);
+ y+=th+6;B(32,y,292,68);const ket=doc.setFontSize(8.5).splitTextToSize(d.note||'',282);
+ doc.setFillColor(255,255,255);doc.rect(37,y-4,58,8,'F');T('Keterangan :',39,y+3);T(ket.slice(0,5),36,y+16);
+ T('Disetujui,',88,y+86);L(31,y+155,181,y+155);T('Tgl.',33,y+166);
+ [['Sub Total',d.subTotal],['Diskon',d.discount],[`PPN (${soNum(d.taxRate)}%)`,d.tax],['Biaya Lain-lain',d.expense],['Total',d.total]].forEach(([k,v],i)=>{
+  const yy=y-2+[0,16,37,58,79][i],b=i===4;doc.setLineWidth(b?1.8:.8);B(385,yy,179,16);L(466,yy,466,yy+16);T(k,388,yy+11,{b});T(soNum(v),561,yy+11,{a:'right',b})});
+ const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);T(`Halaman ${i} dari ${n}`,533,806,{i:1,s:7.5,a:'right'})}
+ return doc;
+}
+async function unduhSo(o,btn){
+ const t=btn.textContent;btn.disabled=true;btn.textContent='Menyiapkan…';
+ try{
+  const {data,error}=await sb.functions.invoke('so-print',{body:{id:o.id}});
+  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}throw new Error(m)}
+  (await soPdf(data)).save('SO-'+String(data.number).replace(/[^\w.-]+/g,'-')+'.pdf');toast('PDF diunduh')
+ }catch(e){toast('Gagal membuat PDF: '+(e&&e.message||e))}
+ finally{btn.disabled=false;btn.textContent=t}
+}
+
 /* ================= analisa barang ================= */
 // Data dari barang_pivot: [kategori, barang, [[bulan, qty, omset, profit], ...]] — dibaca dari item_summary (RLS sama dengan dashboard)
 async function barang(){
@@ -2116,12 +2168,14 @@ function kjOrderView(o){
   ${adm&&o.status==='baru'&&!busy?`<label class="lbl">No. Pesanan Penjualan di Accurate <small>(boleh kosong)</small><input id="oan" placeholder="Misalnya 2612.0001/WEB"></label>`:''}
   <div class="err" id="ovr"></div><div class="row-actions" style="margin-top:12px">
    <button id="ocp">Salin teks</button>
+   ${o.accurate_id&&o.status!=='batal'?'<button class="pri" id="opdf">Unduh PDF</button>':''}
    ${canSend?`<button class="pri" id="osend">${o.send_status==='tertahan'?'Kirim tetap ke Accurate':o.send_status==='gagal'||o.send_status==='cek'?'Kirim ulang ke Accurate':'Kirim ke Accurate'}</button>`:''}
    ${adm&&o.status==='baru'&&!busy?'<button id="odone">Tandai sudah diproses</button>':''}
    ${adm&&o.status!=='baru'&&!busy?'<button id="oback">Kembalikan ke Baru</button>':''}
    ${o.status==='baru'&&!busy&&(adm||mine)?'<button id="obat" class="kjdel">Batalkan pesanan</button>':''}
    <button id="cx">Tutup</button></div></div>`;
  document.body.appendChild(m);m.querySelector('#cx').onclick=()=>m.remove();
+ const pf=m.querySelector('#opdf');if(pf)pf.onclick=()=>unduhSo(o,pf);
  m.querySelector('#ocp').onclick=()=>navigator.clipboard.writeText(orderText(o)).then(()=>toast('Teks pesanan disalin'),()=>toast('Salin manual, ya'));
  const set=async(s,no)=>{const {error}=await sb.rpc('order_set_status',{p_id:o.id,p_status:s,p_accurate_no:no||null});if(error){m.querySelector('#ovr').textContent=error.message;return}m.remove();toast('Status pesanan diperbarui');kjPesanan()};
  const d=m.querySelector('#odone');if(d)d.onclick=()=>set('diproses',m.querySelector('#oan').value);

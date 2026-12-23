@@ -74,6 +74,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 
 - **Notifikasi pesanan tertahan** (23 Des 2026): sales pembuat dapat notifikasi HP, diulang tiap 5 menit sampai dibuka (07.00–19.00 WIB); admin & finance dapat satu email per pesanan. Trigger `sales_orders_held` mengisi `held_at`; cron `held-notify` → edge function `held-notify` (x-cron-key, verify_jwt false) → `held_due()`/`held_mark()`. Penerima email: secret `HELD_TO` (kosong = `DIGEST_TO`), diisi admin sendiri. Uji tanpa kirim: `select private.call_held(true)`. Tautan `?pesanan=ID` membuka pesanan. Pengiriman notifikasi & email belum diuji di perangkat asli.
 
+- **PDF Pesanan Penjualan** (23 Des 2026): tombol "Unduh PDF" di jendela pesanan, hanya untuk pesanan yang sudah ada di Accurate (`accurate_id`, tidak batal). Edge function `so-print` (verify_jwt true, hanya baca `sales-order/detail.do`; pembuat pesanan/admin/manager), PDF dibuat di HP (`soPdf`) meniru cetakan Accurate. Sengaja bukan bentuk Faktur (bisa dikira tagihan). Belum dicoba dengan akun & pesanan asli.
+
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.
