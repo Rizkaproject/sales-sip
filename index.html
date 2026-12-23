@@ -987,7 +987,7 @@ const srt=a=>(a||[]).filter(x=>x!=null).slice().sort((x,y)=>String(x).localeComp
 // Pilihan kota: kota kosong di data pelanggan Accurate ditampilkan sebagai "(Tanpa kota)" (nilai filternya tetap teks kosong)
 const cityOpts=a=>srt(a).map(([v,l])=>[v,String(l).trim()?l:'(Tanpa kota)']);
 function filters(d,{kota=true,group=true,sales=true,cab=false}={}){
- return `<div class="filters">${yearSel()}${all()&&sales?mpick('s','Salesman',srt(d.sales_opts),st.s,'Semua salesman'):''}
+ return `<div class="filters">${yearSel()}${sales&&(all()||smList(st.me.salesman).length>1)?mpick('s','Salesman',srt(all()?d.sales_opts:(d.sales_opts||[]).filter(x=>smList(st.me.salesman).includes(x))),st.s,all()?'Semua salesman':'Semua'):''}
  ${monthPicker()}
  ${cab?mpick('cab','Cabang',[['JKT','Jakarta'],['SBY','Surabaya'],['LAIN','Lainnya']],st.cab,'Semua cabang'):''}
  ${group?mpick('g','Nama HPP',srt(d.group_opts),st.g,'Semua'):''}
