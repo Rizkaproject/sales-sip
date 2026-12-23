@@ -197,7 +197,7 @@ nav.side .s{display:none}
 .stk b{display:block}.stk .q{font-weight:800;font-size:18px;white-space:nowrap}
 .bigq{font-size:clamp(36px,6vw,52px);font-weight:800;line-height:1}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
-.tabs button{font-size:14px;min-height:40px}.tabs button.on{background:var(--blue);color:#fff}
+.tabs button{font-size:14px;min-height:40px}@media(max-width:760px){nav.side button{min-width:0;padding-inline:0;font-size:clamp(9px,2.55vw,13px);letter-spacing:-.2px}.kjtabs{flex-wrap:nowrap}.kjtabs button{flex:auto;min-width:0;padding-inline:6px;white-space:nowrap;font-size:13.5px}}.tabs button.on{background:var(--blue);color:#fff}
 .muted{color:var(--mut)}
 .loading{padding:40px;text-align:center;color:var(--mut)}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:12px 0}
@@ -772,7 +772,7 @@ window.addEventListener('popstate',e=>{
 // [menu, judul, untuk apa, isi(role)] — kalau menu/tab berubah, perbarui juga di sini
 const PANDUAN=[
  ['dash','Beranda','Melihat ringkasan omset dan target.',r=>['Omset, target, profit dan margin sesuai filter (tahun, bulan, Nama HPP, kota).','Bagan omset per bulan dibanding target. Ketuk batangnya untuk melihat angka.','Meter kabel per cabang dan omset per Nama HPP.',...(r==='sales'?['Pencapaian omset per bulan milik Anda (tombol Lihat detail).']:[])]],
- ['kunj','Kunjungan','Mencatat kunjungan toko dan pesanan.',r=>['<b>Check-in</b>: "Saya di toko" untuk check-in, buat pesanan, lalu check-out. "Pesanan lewat WA / telepon" untuk pesanan tanpa datang ke toko.','<b>Pesanan</b>: daftar pesanan dan statusnya.',...(r!=='sales'?['<b>Laporan kunjungan</b>: kunjungan sales, peta lokasi dan KPI.']:[]),'<b>Calon pelanggan</b>: toko baru yang belum ada di Accurate, termasuk foto toko (maks 2, terhapus setelah 60 hari).','Piutang jatuh tempo: toko mana yang tagihannya sudah lewat.']],
+ ['kunj','Kunjungan','Mencatat kunjungan toko dan pesanan.',r=>['<b>Check-in</b>: "Saya di toko" untuk check-in, buat pesanan, lalu check-out. "Pesanan lewat WA / telepon" untuk pesanan tanpa datang ke toko.','<b>Pesanan</b>: daftar pesanan dan statusnya.',...(r!=='sales'?['<b>Laporan</b>: kunjungan sales, peta lokasi dan KPI.']:[]),'<b>Calon toko</b>: toko baru yang belum ada di Accurate, termasuk foto toko (maks 2, terhapus setelah 60 hari).','Piutang jatuh tempo: toko mana yang tagihannya sudah lewat.']],
  ['toko','Pelanggan','Melihat penjualan per toko.',()=>['Total omset, jumlah toko dan kontribusi 10 toko terbesar.','Tren omset per bulan.','Tabel omset per pelanggan per bulan. Ketuk nama toko untuk rinciannya.','Warna tabel membandingkan tiap toko dengan bulannya sendiri: merah terendah, hijau tertinggi.']],
  ['brg','Analisa barang','Melihat barang apa yang laku.',()=>['Penjualan per barang sesuai filter.','Tren penjualan dan kontribusi per kategori.']],
  ['stok','Cek stok','Mengecek sisa barang di gudang.',()=>['Ketik atau filter nama barang, stok per gudang langsung tampil.','Cek dulu di sini sebelum menjanjikan barang ke toko.']],
@@ -1662,9 +1662,9 @@ async function allRows(q){let out=[],from=0;for(;;){const {data,error}=await q()
 
 async function kunj(){
  const r=st.me.role,canIn=true,canLap=r!=='sales';
- const tabs=[['in','Check-in'],['ord','Pesanan'],...(canLap?[['lap','Laporan kunjungan']]:[]),['calon','Calon pelanggan']];
+ const tabs=[['in','Check-in'],['ord','Pesanan'],...(canLap?[['lap','Laporan']]:[]),['calon','Calon toko']];
  if(!st.kv||!tabs.some(t=>t[0]===st.kv))st.kv=r==='admin'||r==='manager'?'lap':'in';
- main().innerHTML=title('Kunjungan','Check-in saat tiba di toko, check-out saat selesai')+`<div id="kjar"></div><div class="tabs">${tabs.map(([k,l])=>`<button data-k="${k}" class="${st.kv===k?'on':''}">${l}</button>`).join('')}</div><div id="kj"><div class="loading">Memuat…</div></div>`;
+ main().innerHTML=title('Kunjungan','Check-in saat tiba di toko, check-out saat selesai')+`<div id="kjar"></div><div class="tabs kjtabs">${tabs.map(([k,l])=>`<button data-k="${k}" class="${st.kv===k?'on':''}">${l}</button>`).join('')}</div><div id="kj"><div class="loading">Memuat…</div></div>`;
  main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st.kv=b.dataset.k;kunj()});
  if(st.kv==='in')main().appendChild(document.getElementById('kjar'));
  navMark();
@@ -1840,7 +1840,7 @@ async function kjRemote(pesan){
 }
 function kjNew(){
  const m=document.createElement('div');m.className='modal';
- m.innerHTML=`<div class="card"><h3>Calon pelanggan baru</h3><p class="sub">Untuk toko yang belum ada di Accurate. Nanti setelah toko ini order dan dibuat di Accurate, hubungkan di tab "Calon pelanggan" supaya riwayat kunjungannya tersambung.</p>
+ m.innerHTML=`<div class="card"><h3>Calon pelanggan baru</h3><p class="sub">Untuk toko yang belum ada di Accurate. Nanti setelah toko ini order dan dibuat di Accurate, hubungkan di tab "Calon toko" supaya riwayat kunjungannya tersambung.</p>
   <label class="lbl">Nama toko<input id="pnn" autocomplete="off"></label><label class="lbl">Alamat <small>(boleh kosong)</small><input id="pna" autocomplete="off"></label><label class="lbl">No. telepon <small>(boleh kosong)</small><input id="pnp" inputmode="tel" autocomplete="off"></label>
   <div class="err" id="pner"></div><div class="row-actions" style="margin-top:12px"><button class="pri" id="pnok">Check-in di toko ini</button><button id="cx">Batal</button></div></div>`;
  document.body.appendChild(m);m.querySelector('#pnn').focus();m.querySelector('#cx').onclick=()=>m.remove();
