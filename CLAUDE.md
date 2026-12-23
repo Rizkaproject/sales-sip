@@ -70,6 +70,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 - **Tanda kabar baru untuk pengirim masukan** (22 Des 2026): `feedback.seen_status` = status terakhir yang dilihat pengirim; beda dengan `status` (selain "baru") → angka hijau di tombol Masukan + tulisan "Ada kabar baru" di "Masukan saya"; dibuka → `feedback_seen()` menyamakan. Saat menandai selesai, isi `admin_note` supaya pengirim tahu apa yang berubah.
 - **Ringkasan email harian** (diputuskan 14 Des 2026, bukan email per masukan): edge function `feedback-digest`, cron `feedback-digest` 00.00 UTC (07.00 WIB) lewat `private.call_digest(dry)`. Kirim hanya kalau ada masukan 24 jam terakhir. Pengirim Resend; secrets `RESEND_API_KEY`, `DIGEST_TO` (alamat penerima, jangan ditulis di repo), opsional `DIGEST_FROM`, diisi sendiri oleh admin. Uji tanpa kirim: `select private.call_digest(true)` lalu baca `net._http_response`.
 
+- **Profil, panduan, tombol kembali, bagan sentuh** (23 Des 2026, masukan No 6 & 7): lingkaran inisial → `profil()` (ubah password, warna utama `sip.warna`, notifikasi, pasang aplikasi, keluar). Tombol "i" → `panduan()`; **kalau menu/tab berubah, perbarui `PANDUAN`**. Tombol kembali HP memakai riwayat browser (`navMark()` + pengamat `.modal`). Keterangan bagan di layar sentuh tetap tampil sampai menyentuh tempat lain (`tapTip`).
+
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.

@@ -54,6 +54,10 @@ nav.side button{background:none;color:inherit;text-align:left;font-weight:500;di
 nav.side button svg{width:20px;height:20px;flex:none}
 nav.side button.on{background:rgba(255,255,255,.12);color:#fff;font-weight:700}
 nav.side .grp{font-size:13px;opacity:.6;margin:16px 12px 4px}
+.prf{border-top:1px solid var(--line);padding:4px 0}.prf summary{cursor:pointer;font-weight:700;padding:10px 0}.prf form{display:grid;gap:8px;padding-bottom:8px}.prf .pushc{box-shadow:none;margin:0 0 8px}
+.prw{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:8px}.prw button{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line)}.prw button.on{border-color:var(--blue);background:var(--soft)}.prw i{width:16px;height:16px;border-radius:50%}
+.pdl{margin:0 0 10px;padding-left:18px;font-size:14px;line-height:1.5}header.mtop button.inf,nav.side .me button.inf{width:28px;height:28px;min-height:28px;padding:0;margin:0;flex:none;border-radius:50%;border:2px solid currentColor;background:transparent;font:italic 800 15px Georgia,serif;cursor:pointer}header.mtop button.inf{color:var(--blue)}nav.side .me button.inf{color:#fff}
+#prfn{cursor:pointer}nav.side .me button.av{width:34px;color:var(--blue);background:var(--soft)}header.mtop button.av,.me button.av{margin:0;border:0;border-radius:50%;width:34px;height:34px;min-height:34px;padding:0;background:var(--soft);color:var(--blue);font-weight:800;cursor:pointer;flex:none}
 .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px;border-top:1px solid rgba(255,255,255,.12)}
 .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none;background:var(--or);color:#1d1300;font-size:15px}
 .me b{color:#fff;display:block;font-size:14px;line-height:1.2}.me span{font-size:13px}
@@ -122,6 +126,7 @@ td input{min-height:40px;max-width:130px;margin-left:auto;display:block}
 .ck input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--blue)}
 .ck:has(input:checked){background:var(--soft);color:var(--blue)}
 .mpe{color:var(--rd);font-size:13px;min-height:1em}
+.ttip{position:fixed;z-index:60;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;max-width:80vw}
 .tip{position:absolute;z-index:5;pointer-events:none;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:12px;padding:10px 12px;font-size:13px;min-width:190px}
 .tip .tr{display:flex;justify-content:space-between;gap:14px;margin-top:4px}.tip .tr span{color:var(--mut)}
 nav.side .s{display:none}
@@ -724,15 +729,92 @@ function shell(){
  if(r!=='sales')menu.push(['rank','Pencapaian sales','Capai']);
  if(r==='admin')menu.push(['admin','Administrator','Admin']);
  const b=([k,l,s])=>`<button data-v="${k}" class="${st.view===k?'on':''}" title="${l}">${ic(k)}<span class="l">${l}</span><span class="s">${s}</span></button>`;
- app.innerHTML=`<div class="shell${st.mini?' mini':''}"><header class="mtop">${mark}<span class="av">${esc(ini(st.me.nama))}</span><button id="out2">Keluar</button></header><nav class="side"><div class="sidetop">${mark}<button id="tg" class="tg" title="${st.mini?'Tampilkan menu':'Sembunyikan menu'}" aria-label="Sembunyikan atau tampilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6'}"/></svg></button></div>${menu.map(b).join('')}
- <div class="me"><span class="av">${esc(ini(st.me.nama))}</span><div><b title="${esc(st.me.nama)}">${esc(st.me.nama)}</b><span>${ROLE[r]}</span></div><button id="out" aria-label="Keluar" title="Keluar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button></div></nav><main><div id="main"><div class="loading">Memuat…</div></div></main></div>`;
+ app.innerHTML=`<div class="shell${st.mini?' mini':''}"><header class="mtop">${mark}<button id="inf2" class="inf" title="Panduan menu" aria-label="Panduan menu">i</button><button id="prf2" class="av" title="Profil saya" aria-label="Profil saya">${esc(ini(st.me.nama))}</button><button id="out2">Keluar</button></header><nav class="side"><div class="sidetop">${mark}<button id="tg" class="tg" title="${st.mini?'Tampilkan menu':'Sembunyikan menu'}" aria-label="Sembunyikan atau tampilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6'}"/></svg></button></div>${menu.map(b).join('')}
+ <div class="me"><button id="prf" class="av" title="Profil saya" aria-label="Profil saya">${esc(ini(st.me.nama))}</button><div id="prfn" title="Profil saya"><b title="${esc(st.me.nama)}">${esc(st.me.nama)}</b><span>${ROLE[r]}</span></div><button id="inf" class="inf" title="Panduan menu" aria-label="Panduan menu">i</button><button id="out" aria-label="Keluar" title="Keluar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button></div></nav><main><div id="main"><div class="loading">Memuat…</div></div></main></div>`;
  app.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{st.view=x.dataset.v;shell()});
  const out=async()=>{await sb.auth.signOut();st.me=null;loginView()};
  document.getElementById('out').onclick=out;document.getElementById('out2').onclick=out;
+ ['prf','prf2','prfn'].forEach(i=>document.getElementById(i).onclick=profil);['inf','inf2'].forEach(i=>document.getElementById(i).onclick=panduan);navMark();
  document.getElementById('tg').onclick=()=>{st.mini=!st.mini;try{localStorage.setItem('sip.mini',st.mini?'1':'')}catch(e){}const sh=app.querySelector('.shell');sh.classList.toggle('mini',st.mini);const t=document.getElementById('tg');t.title=st.mini?'Tampilkan menu':'Sembunyikan menu';t.querySelector('path').setAttribute('d',st.mini?'M9 6l6 6-6 6':'M15 6l-6 6 6 6');setTimeout(draw,250)};window.scrollTo(0,0);
  ({dash,kunj,toko,brg:barang,stok,rank,admin:adminView})[st.view]();
  fbFab();
  pwaBar();
+}
+
+/* ================= tombol "kembali" di HP ================= */
+// Tiap pindah menu/tab dan tiap jendela yang dibuka dicatat di riwayat browser, supaya tombol kembali
+// menutup jendela atau kembali ke menu sebelumnya, bukan keluar dari aplikasi.
+let navBack=false,navSkip=0,navModals=0;
+function navMark(){
+ if(!st.me)return;const cur={sip:1,v:st.view,kv:st.view==='kunj'?st.kv||null:null},h=history.state;
+ if(!h||!h.sip||navBack){history.replaceState(cur,'');return}
+ if(h.v===cur.v&&h.kv===cur.kv)return;
+ if(h.v===cur.v&&!h.kv){history.replaceState(cur,'');return} // tab awal Kunjungan terisi otomatis
+ history.pushState(cur,'');
+}
+const modals=()=>document.querySelectorAll('body>.modal');
+new MutationObserver(()=>{const n=modals().length;
+ while(navModals<n){navModals++;history.pushState({...(history.state||{sip:1,v:st.view}),m:navModals},'')}
+ if(navModals>n){const k=navModals-n;navModals=n;if(history.state&&history.state.m){navSkip++;history.go(-k)}}
+}).observe(document.body,{childList:true});
+window.addEventListener('popstate',e=>{
+ if(navSkip){navSkip--;return}
+ const ms=modals();
+ if(ms.length){const m=ms[ms.length-1];navModals=ms.length-1;const x=m.querySelector('#cx,#fbx,#ptx');if(x)x.click();if(m.isConnected)m.remove();return}
+ const h=e.state;if(!st.me||!h||!h.sip)return;
+ navBack=true;st.view=h.v;if(h.kv)st.kv=h.kv;document.getElementById('ttip')?.remove();shell();navBack=false;
+});
+
+/* ================= panduan menu (tombol i) ================= */
+// [menu, judul, untuk apa, isi(role)] — kalau menu/tab berubah, perbarui juga di sini
+const PANDUAN=[
+ ['dash','Beranda','Melihat ringkasan omset dan target.',r=>['Omset, target, profit dan margin sesuai filter (tahun, bulan, Nama HPP, kota).','Bagan omset per bulan dibanding target. Ketuk batangnya untuk melihat angka.','Meter kabel per cabang dan omset per Nama HPP.',...(r==='sales'?['Pencapaian omset per bulan milik Anda (tombol Lihat detail).']:[])]],
+ ['kunj','Kunjungan','Mencatat kunjungan toko dan pesanan.',r=>['<b>Check-in</b>: catat saat tiba di toko, check-out saat selesai. Ada juga "Catat tanpa kunjungan" (misalnya pesanan lewat WhatsApp).','<b>Pesanan</b>: daftar pesanan dan statusnya.',...(r!=='sales'?['<b>Laporan kunjungan</b>: kunjungan sales, peta lokasi dan KPI.']:[]),'<b>Calon pelanggan</b>: toko baru yang belum ada di Accurate, termasuk foto toko (maks 2, terhapus setelah 60 hari).','Piutang jatuh tempo: toko mana yang tagihannya sudah lewat.']],
+ ['toko','Pelanggan','Melihat penjualan per toko.',()=>['Total omset, jumlah toko dan kontribusi 10 toko terbesar.','Tren omset per bulan.','Tabel omset per pelanggan per bulan. Ketuk nama toko untuk rinciannya.','Warna tabel membandingkan tiap toko dengan bulannya sendiri: merah terendah, hijau tertinggi.']],
+ ['brg','Analisa barang','Melihat barang apa yang laku.',()=>['Penjualan per barang sesuai filter.','Tren penjualan dan kontribusi per kategori.']],
+ ['stok','Cek stok','Mengecek sisa barang di gudang.',()=>['Ketik atau filter nama barang, stok per gudang langsung tampil.','Cek dulu di sini sebelum menjanjikan barang ke toko.']],
+ ['rank','Pencapaian sales','Membandingkan pencapaian tiap sales.',()=>['Peringkat menurut omset, pencapaian target, kategori kabel dan Nama HPP.','Rekap omset per bulan.'],r=>r!=='sales'],
+ ['admin','Administrator','Mengatur akses dan data.',()=>['Pengguna: undang, ubah peran, kirim ulang link.','Pindah salesman.','Rumus & target.','Upload HPP bulanan.','Sinkron Accurate (tarik data).'],r=>r==='admin'],
+];
+function panduan(){
+ const r=st.me.role,m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card"><h3>Panduan menu</h3><p class="sub" style="margin-top:0">Ketuk nama menu untuk melihat isinya.</p>${PANDUAN.filter(x=>!x[4]||x[4](r)).map(([k,n,u,isi])=>`<details class="prf"${k===st.view?' open':''}><summary>${n}</summary><p class="sub">${u}</p><ul class="pdl">${isi(r).map(t=>`<li>${t}</li>`).join('')}</ul></details>`).join('')}
+ <details class="prf"><summary>Tombol lain</summary><ul class="pdl"><li><b>Lingkaran inisial</b>: ubah password, warna, notifikasi, pasang aplikasi.</li><li><b>Masukan</b>: kirim ide atau laporkan yang salah.</li></ul></details>
+ <div class="row-actions" style="margin-top:14px"><button id="cx">Tutup</button></div></div>`;
+ document.body.appendChild(m);m.querySelector('#cx').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
+}
+
+/* ================= menu profil ================= */
+const AKSEN={biru:['Biru','#1f5fd1','#eaf2ff'],hijau:['Hijau','#0f7a52','#e4f5ee'],ungu:['Ungu','#6b3fc9','#f1ebfd'],marun:['Marun','#a8323e','#fbe9eb']};
+const aksenNow=()=>{try{const a=localStorage.getItem('sip.warna');return AKSEN[a]?a:'biru'}catch(e){return 'biru'}};
+function aksen(k){
+ let el=document.getElementById('aksen');if(!el){el=document.createElement('style');el.id='aksen';document.head.appendChild(el)}
+ const [,c,soft]=AKSEN[k];
+ el.textContent=k==='biru'?'':`:root,:root[data-theme=dark],:root[data-theme=light]{--blue:${c};--navy:${c};--soft:${soft}}
+ nav.side{background:linear-gradient(180deg,color-mix(in srgb,${c} 70%,#000) 0%,${c} 100%)}
+ .greet,.greet.g3{background:linear-gradient(115deg,color-mix(in srgb,${c} 75%,#000) 0%,${c} 50%,color-mix(in srgb,${c} 65%,#fff) 100%)}
+ .mark{color:${c}}`;
+}
+aksen(aksenNow());
+function profil(){
+ const m=document.createElement('div');m.className='modal';
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ m.innerHTML=`<div class="card"><h3>${esc(st.me.nama)}</h3><p class="sub" style="margin-top:0">${ROLE[st.me.role]}</p>
+  <details class="prf"><summary>Ubah password</summary><form id="prpw"><label class="lbl">Password baru<input id="pw1" type="password" minlength="8" autocomplete="new-password" required></label><label class="lbl">Ulangi password<input id="pw2" type="password" minlength="8" autocomplete="new-password" required></label><div class="hint">Minimal 8 karakter.</div><div class="err" id="pwer"></div><button class="pri" type="submit">Simpan password</button></form></details>
+  <details class="prf"><summary>Warna tampilan</summary><div class="prw">${Object.entries(AKSEN).map(([k,[l,c]])=>`<button type="button" data-w="${k}" class="${k===aksenNow()?'on':''}"><i style="background:${c}"></i>${l}</button>`).join('')}</div></details>
+  <details class="prf"><summary>Notifikasi sore (17.00 WIB)</summary><div id="pushp"></div></details>
+  <details class="prf"><summary>Pasang aplikasi di HP</summary><p class="sub">${standalone?'Aplikasi sudah terpasang dan sedang Anda pakai.':ios?'Di Safari, tekan tombol Bagikan lalu pilih <b>Tambahkan ke Layar Utama</b>.':pwaEvt?'Tekan tombol di bawah.':'Buka menu ⋮ di Chrome, lalu pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>.'}</p>${!standalone&&pwaEvt?'<button class="pri" id="prin">Pasang aplikasi</button>':''}</details>
+  <div class="row-actions" style="margin-top:14px"><button id="prout">Keluar akun</button><button id="cx">Tutup</button></div></div>`;
+ document.body.appendChild(m);
+ m.querySelector('#cx').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
+ m.querySelector('#prout').onclick=async()=>{m.remove();await sb.auth.signOut();st.me=null;loginView()};
+ m.querySelector('#prpw').onsubmit=async e=>{e.preventDefault();const a=m.querySelector('#pw1').value,b=m.querySelector('#pw2').value,r=m.querySelector('#pwer');
+  if(a!==b){r.textContent='Password tidak sama.';return}
+  const {error}=await sb.auth.updateUser({password:a});if(error){r.textContent='Gagal: '+error.message;return}
+  r.textContent='';e.target.reset();toast('Password diganti')};
+ m.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('sip.warna',b.dataset.w)}catch(e){}aksen(b.dataset.w);m.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b))});
+ pushCard('pushp');
+ const pi=m.querySelector('#prin');if(pi)pi.onclick=async()=>{const ev=pwaEvt;if(!ev)return;ev.prompt();await ev.userChoice;pwaEvt=null;m.remove()};
 }
 
 /* ================= pencapaian harian + notifikasi sore ================= */
@@ -743,8 +825,8 @@ const BRANDS=['FED','DV','PRG','SPR','IM','UT','Legrand','Schneider','Simon','Br
 // Kartu tombol notifikasi (per HP). Butuh izin notifikasi + service worker; iPhone hanya dari aplikasi yang sudah dipasang (iOS 16.4+).
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 async function pushSub(){try{const r=await navigator.serviceWorker?.getRegistration();return r?await r.pushManager.getSubscription():null}catch(e){return null}}
-async function pushCard(){
- const el=document.getElementById('pushc');if(!el)return;
+async function pushCard(id='pushc'){
+ const el=document.getElementById(id);if(!el)return;
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
  let msg,btn='';
@@ -753,7 +835,7 @@ async function pushCard(){
  else{const sub=await pushSub();if(sub&&st.me){const j=sub.toJSON();sb.from('push_subs').upsert({user_id:st.me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'}).then(()=>{})}msg=sub?'<b>Notifikasi sore menyala</b> · ringkasan tiap hari 17.00 WIB.':'Terima ringkasan pencapaian <b>tiap hari 17.00 WIB</b> di HP ini.';
   btn=sub?'<button class="sm-btn" id="pushoff">Matikan</button>':'<button class="pri" id="pushon">Nyalakan notifikasi</button>'}
  el.innerHTML=`<section class="card pushc"><div class="pushi">🔔</div><div class="pusht">${msg}</div>${btn}</section>`;
- const on=document.getElementById('pushon'),off=document.getElementById('pushoff');
+ const on=el.querySelector('#pushon'),off=el.querySelector('#pushoff');
  if(on)on.onclick=async()=>{
   // Setiap langkah ditulis di kartu, supaya kalau macet kelihatan di langkah mana
   const say=t=>{const x=el.querySelector('.pusht');if(x)x.innerHTML=t};
@@ -776,9 +858,9 @@ async function pushCard(){
    if(sub&&sub.options&&sub.options.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey)))!==btoa(String.fromCharCode(...key))){await sub.unsubscribe();sub=null}
    sub=sub||await wait(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}),20000,'HP tidak menjawab saat mendaftar notifikasi. Cek internet, lalu coba lagi');
    step='simpan';const j=sub.toJSON(),{error}=await sb.from('push_subs').upsert({user_id:st.me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'});
-   if(error)throw error;toast('Notifikasi sore menyala');pushCard()
+   if(error)throw error;toast('Notifikasi sore menyala');pushCard(id)
   }catch(e){say(`<b>Gagal di langkah "${step}":</b> ${esc(e.message||e)}<br>Kirim screenshot pesan ini ke admin kalau tetap gagal.`);on.disabled=false;on.textContent='Coba lagi'}};
- if(off)off.onclick=async()=>{off.disabled=true;const sub=await pushSub();if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe().catch(()=>{})}toast('Notifikasi sore dimatikan');pushCard()};
+ if(off)off.onclick=async()=>{off.disabled=true;const sub=await pushSub();if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe().catch(()=>{})}toast('Notifikasi sore dimatikan');pushCard(id)};
 }
 // Aplikasi sudah terbuka lalu notifikasi diketuk → pindah ke Pencapaian
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data&&e.data.go==='capai'&&st.me&&st.me.role!=='sales'){st.view='rank';shell()}});
@@ -1154,7 +1236,7 @@ function bindToko(re){
  const names=[...document.querySelectorAll('[data-ti]')];names.forEach(b=>b.onclick=()=>tokoDetail(b.textContent,b.nextElementSibling?.textContent||''));
 }
 /* ================= bagian bersama: kartu, grafik, donat, unduh ================= */
-const DCOL=['#1f5fd1','#60a5fa','#a855f7','#f5a000','#22a35a','#cbd5e1'];
+const DCOL=['var(--blue)','#60a5fa','#a855f7','#f5a000','#22a35a','#cbd5e1'];
 const CABN={JKT:'Jakarta',SBY:'Surabaya',LAIN:'Lainnya'};
 const f1=n=>Number(n).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
 const selMonths=()=>[...st.ms].sort((a,b)=>a-b).map(x=>x+1);
@@ -1174,8 +1256,8 @@ function areaChart(m){
  const ticks=[];for(let v=bot;v<=top+step/2;v+=step)ticks.push(v);
  return `<svg class="btr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik omset per bulan"><defs><linearGradient id="bga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".32"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
  ${ticks.map(v=>{const y=Y(v);return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e8eef8" ${v?'stroke-dasharray="3 4"':''}/><text x="${L-8}" y="${y+4}" text-anchor="end" class="ax">${ax(v)}</text>`}).join('')}
- ${pts.length>1?`<path d="${line} L${pts[pts.length-1][0]} ${Y(0)} L${pts[0][0]} ${Y(0)}Z" fill="url(#bga)"/><path d="${line}" fill="none" stroke="#1f5fd1" stroke-width="2.5" stroke-linejoin="round"/>`:''}
- ${pts.map(v=>`<g><circle cx="${v[0]}" cy="${v[1]}" r="${v===hi?6:4}" fill="#1f5fd1" stroke="#fff" stroke-width="2"/><circle cx="${v[0]}" cy="${v[1]}" r="14" fill="transparent"><title>${BLN[v[2]-1]} ${st.year}: ${rp(v[3])}</title></circle><text x="${v[0]}" y="${H-8}" text-anchor="middle" class="ax">${BLN[v[2]-1].slice(0,3)}</text></g>`).join('')}
+ ${pts.length>1?`<path d="${line} L${pts[pts.length-1][0]} ${Y(0)} L${pts[0][0]} ${Y(0)}Z" fill="url(#bga)"/><path d="${line}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/>`:''}
+ ${pts.map(v=>`<g><circle cx="${v[0]}" cy="${v[1]}" r="${v===hi?6:4}" fill="var(--blue)" stroke="#fff" stroke-width="2"/><circle cx="${v[0]}" cy="${v[1]}" r="14" fill="transparent"><title>${BLN[v[2]-1]} ${st.year}: ${rp(v[3])}</title></circle><text x="${v[0]}" y="${H-8}" text-anchor="middle" class="ax">${BLN[v[2]-1].slice(0,3)}</text></g>`).join('')}
  <g><rect x="${lx}" y="${ly}" width="${lw}" height="36" rx="8" fill="#fff" stroke="#dbe5f5"/><text x="${lx+8}" y="${ly+14}" class="ax">${BLN[hi[2]-1].slice(0,3)} ${st.year} · tertinggi</text><text x="${lx+8}" y="${ly+30}" class="hv">${rp(hi[3])}</text></g></svg>`;
 }
 // Donat. seg = [{label, v, attr}] — attr diisi = baris legenda bisa diklik.
@@ -1581,6 +1663,7 @@ async function kunj(){
  if(!st.kv||!tabs.some(t=>t[0]===st.kv))st.kv=r==='admin'||r==='manager'?'lap':'in';
  main().innerHTML=title('Kunjungan','Check-in saat tiba di toko, check-out saat selesai')+`<div id="kjar"></div><div class="tabs">${tabs.map(([k,l])=>`<button data-k="${k}" class="${st.kv===k?'on':''}">${l}</button>`).join('')}</div><div id="kj"><div class="loading">Memuat…</div></div>`;
  main().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st.kv=b.dataset.k;kunj()});
+ navMark();
  ({in:kjIn,ord:kjPesanan,lap:kjLap,calon:kjCalon})[st.kv]();
  kjAR();
 }
@@ -2422,8 +2505,25 @@ function bindTip(){
   const z=fig.offsetWidth?fb.width/fig.offsetWidth:1; // skala tampilan (zoom otomatis di laptop)
   let left=(rb.left-fb.left+rb.width/2)/z-tip.offsetWidth/2;left=Math.max(0,Math.min(fig.clientWidth-tip.offsetWidth,left));
   tip.style.left=left+'px';tip.style.top='0px'};
- s.onpointermove=show;s.onpointerdown=show;s.onpointerleave=()=>{tip.hidden=true};
+ s.onpointermove=show;s.onpointerdown=show;s.style.touchAction='pan-y';
+ // di HP jari yang diangkat dianggap "keluar": keterangan dibiarkan sampai menyentuh tempat lain
+ s.onpointerleave=e=>{if(e.pointerType==='mouse')tip.hidden=true};
 }
+/* ketuk bagan di HP: tampilkan keterangan sampai menyentuh tempat lain (keterangan bawaan <title> tidak muncul / cepat hilang di layar sentuh) */
+let ptype='mouse';
+function tapTip(e){
+ document.getElementById('ttip')?.remove();
+ const sv=document.getElementById('sv'),tip=sv&&sv.parentElement.querySelector('.tip');
+ if(tip&&!sv.contains(e.target))tip.hidden=true;
+ if(ptype==='mouse')return;
+ const el=e.target.closest&&e.target.closest('svg.btr circle,.dnt svg circle');if(!el)return;
+ const t=el.querySelector(':scope>title');if(!t)return;
+ const d=document.createElement('div');d.id='ttip';d.className='ttip';d.textContent=t.textContent;document.body.appendChild(d);
+ const z=d.getBoundingClientRect().width/d.offsetWidth||1,w=d.offsetWidth,h=d.offsetHeight;
+ d.style.left=Math.max(8,Math.min(innerWidth/z-w-8,e.clientX/z-w/2))+'px';d.style.top=Math.max(8,e.clientY/z-h-18)+'px';
+}
+document.addEventListener('pointerdown',e=>{ptype=e.pointerType||'mouse';tapTip(e)},true);
+
 const ro=new ResizeObserver(draw);
 start();
 }
