@@ -722,7 +722,7 @@ async function start(){
  st.me=p;sb.rpc('mark_active').then(()=>{});
  const {data:s}=await sb.from('settings').select('*').eq('key','target_margin_pct').maybeSingle();if(s)st.margin=num(s.value);
  if((p.role==='sales'||p.role==='supervisor')&&!smList(p.salesman).length){app.innerHTML='<div class="loading">Akun Anda belum dihubungkan ke nama salesman. Hubungi admin.</div>';return}
- shell();
+ shell(); const pid=+new URLSearchParams(location.search).get('pesanan');if(pid){history.replaceState(history.state,'',location.pathname);bukaPesanan(pid)}
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')passwordView(false)});
 
@@ -835,7 +835,7 @@ async function pushCard(id='pushc'){
  let msg,btn='';
  if(!can)msg=ios&&!standalone?'Di iPhone, notifikasi hanya bisa dari aplikasi <b>Sales SIP</b> yang sudah dipasang (Safari → Bagikan → Tambahkan ke Layar Utama). Buka dari aplikasinya, lalu nyalakan di sini.':'Browser ini belum mendukung notifikasi. Coba dari aplikasi Sales SIP di HP atau Chrome.';
  else if(Notification.permission==='denied')msg='Notifikasi diblokir di HP ini. Buka pengaturan aplikasi/browser → Notifikasi → izinkan, lalu muat ulang halaman.';
- else{const sub=await pushSub();if(sub&&st.me){const j=sub.toJSON();sb.from('push_subs').upsert({user_id:st.me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'}).then(()=>{})}msg=sub?'<b>Notifikasi sore menyala</b> · ringkasan tiap hari 17.00 WIB.':'Terima ringkasan pencapaian <b>tiap hari 17.00 WIB</b> di HP ini.';
+ else{const sub=await pushSub();if(sub&&st.me){const j=sub.toJSON();sb.from('push_subs').upsert({user_id:st.me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'}).then(()=>{})}msg=sub?'<b>Notifikasi menyala</b> · ringkasan 17.00 WIB dan pesanan yang tertahan.':'Terima ringkasan pencapaian 17.00 WIB dan peringatan <b>pesanan tertahan</b> di HP ini.';
   btn=sub?'<button class="sm-btn" id="pushoff">Matikan</button>':'<button class="pri" id="pushon">Nyalakan notifikasi</button>'}
  el.innerHTML=`<section class="card pushc"><div class="pushi">🔔</div><div class="pusht">${msg}</div>${btn}</section>`;
  const on=el.querySelector('#pushon'),off=el.querySelector('#pushoff');
@@ -865,8 +865,14 @@ async function pushCard(id='pushc'){
   }catch(e){say(`<b>Gagal di langkah "${step}":</b> ${esc(e.message||e)}<br>Kirim screenshot pesan ini ke admin kalau tetap gagal.`);on.disabled=false;on.textContent='Coba lagi'}};
  if(off)off.onclick=async()=>{off.disabled=true;const sub=await pushSub();if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe().catch(()=>{})}toast('Notifikasi sore dimatikan');pushCard(id)};
 }
-// Aplikasi sudah terbuka lalu notifikasi diketuk → pindah ke Pencapaian
-navigator.serviceWorker?.addEventListener('message',e=>{if(e.data&&e.data.go==='capai'&&st.me&&st.me.role!=='sales'){st.view='rank';shell()}});
+// Buka satu pesanan dari notifikasi / email pesanan tertahan
+async function bukaPesanan(id){
+ const {data:o,error}=await sb.from('sales_orders').select('*,sales_order_lines(*)').eq('id',id).maybeSingle();
+ if(error||!o){toast('Pesanan tidak ditemukan');return}
+ st.view='kunj';st.kv='ord';shell();kjOrderView(o);
+}
+// Aplikasi sudah terbuka lalu notifikasi diketuk → pindah ke halamannya
+navigator.serviceWorker?.addEventListener('message',e=>{if(!e.data||!st.me)return;if(e.data.go==='pesanan')bukaPesanan(e.data.id);else if(e.data.go==='capai'&&st.me.role!=='sales'){st.view='rank';shell()}});
 
 /* ================= pasang sebagai aplikasi (PWA) ================= */
 let pwaEvt=null;
@@ -2044,7 +2050,7 @@ async function kjOrder(o,done){
   if(error){er.textContent=error.message;b.disabled=false;b.textContent=`Simpan pesanan (${lines.length} barang)`;return}
   const set=await sb.from('settings').select('value').eq('key','order_auto_send').maybeSingle(),auto=!!(set.data&&set.data.value===true);
   m.remove();const held=cr&&cr.checked&&((cr.reasons||[]).length||(cr.room!=null&&num(data.total)>cr.room));if(done)done(data);
-  info('Pesanan tersimpan',`<p style="margin:0 0 6px">${lines.length} barang · <b>${rpF(data.total)}</b></p>`+(held?'<p class="warn">Pesanan <b>ditahan</b> karena batas piutang, belum dikirim ke Accurate. Admin akan memutuskan.</p>':!o.no&&o.pid?'<p class="sub">Toko masih calon pelanggan. Pesanan dikirim setelah admin membuat pelanggannya di Accurate.</p>':auto?'<p class="sub">Sedang antri ke Accurate. Biasanya terkirim dalam <b>±1 menit</b>. Jangan simpan ulang. Cek statusnya di tab <b>Pesanan</b>.</p>':'<p class="sub">Admin akan memproses pesanan ini. Jangan simpan ulang.</p>')+(o.visit?'<p><b>Selanjutnya:</b> tekan <b>Check-out</b> saat selesai di toko.</p>':''))};
+  info('Pesanan tersimpan',`<p style="margin:0 0 6px">${lines.length} barang · <b>${rpF(data.total)}</b></p>`+(held?'<p class="warn">Pesanan <b>ditahan</b> karena batas piutang, belum dikirim ke Accurate. Admin akan memutuskan.</p>'+(window.Notification&&Notification.permission==='granted'?'':'<p><b>Notifikasi HP ini belum menyala.</b> Ketuk lingkaran inisial di kanan atas untuk menyalakan, supaya diingatkan.</p>'):!o.no&&o.pid?'<p class="sub">Toko masih calon pelanggan. Pesanan dikirim setelah admin membuat pelanggannya di Accurate.</p>':auto?'<p class="sub">Sedang antri ke Accurate. Biasanya terkirim dalam <b>±1 menit</b>. Jangan simpan ulang. Cek statusnya di tab <b>Pesanan</b>.</p>':'<p class="sub">Admin akan memproses pesanan ini. Jangan simpan ulang.</p>')+(o.visit?'<p><b>Selanjutnya:</b> tekan <b>Check-out</b> saat selesai di toko.</p>':''))};
 }
 function info(judul,html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card"><h3>${esc(judul)}</h3>${html}<div class="row-actions" style="margin-top:12px"><button class="pri" id="cx">OK</button></div></div>`;document.body.appendChild(m);m.querySelector('#cx').onclick=()=>m.remove()}
 // Ringkas pesanan sebagai teks (untuk disalin ke WA / catatan)
@@ -2098,6 +2104,7 @@ async function kjPesanan(){
   rows:acc.map(o=>[o.trans_date,o.number,smOf(o)?'Salesmania':'Accurate',o.po_number||'',o.salesman||'',o.customer_no||'',o.customer||'',num(o.total),o.status_name||'',num(o.pct_shipped),o.description||''])}));
 }
 function kjOrderView(o){
+ if(o.send_status==='tertahan'&&o.user_id===st.me.id)sb.rpc('order_held_seen',{p_id:o.id}).then(()=>{});
  const ls=(o.sales_order_lines||[]).sort((a,b)=>a.line_no-b.line_no),adm=st.me.role==='admin',mine=o.user_id===st.me.id,busy=['antri','mengirim','terkirim'].includes(o.send_status),canSend=adm&&o.status==='baru'&&!busy&&o.send_status!=='tunggu_toko'&&!!o.customer_no;
  const m=document.createElement('div');m.className='modal kjom';
  m.innerHTML=`<div class="card"><h3>Pesanan #${o.id} · ${esc(o.cust_name)}</h3><p class="sub">${tglK(o.created_at)} ${jam(o.created_at)} · ${esc(o.user_name||o.salesman)}${o.customer_no?' · No. pelanggan '+esc(o.customer_no):' · <b>calon pelanggan, belum ada di Accurate</b>'}</p>

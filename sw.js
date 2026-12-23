@@ -39,13 +39,14 @@ self.addEventListener('push', e => {
   }));
 });
 
-// Ketuk notifikasi → buka halaman Pencapaian (pakai jendela aplikasi yang sudah terbuka kalau ada)
+// Ketuk notifikasi → buka halaman yang dituju (Pencapaian, atau pesanan yang tertahan)
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL(e.notification.data && e.notification.data.url || './?v=capai', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     const w = ws.find(x => x.url.startsWith(self.registration.scope));
-    if (w) { w.postMessage({ go: 'capai' }); return w.focus(); }
+    const id = new URL(url).searchParams.get('pesanan');
+    if (w) { w.postMessage(id ? { go: 'pesanan', id: +id } : { go: 'capai' }); return w.focus(); }
     return self.clients.openWindow(url);
   }));
 });
