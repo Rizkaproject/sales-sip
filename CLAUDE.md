@@ -80,6 +80,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 
 - **Email pesanan calon toko** (24 Des 2026): pesanan calon toko berstatus `tunggu_toko` → satu email ke `HELD_TO` (kosong = `DIGEST_TO`) berisi langkah membuat pelanggan di Accurate. Kolom `wait_at/wait_mailed_at`, trigger `sales_orders_wait`, `wait_due()`/`wait_mark()`, dikirim oleh `held-notify`. Pesanan yang sudah menunggu sebelum dipasang tidak diemail. Pengiriman email belum diuji sungguhan.
 
+- **Ganti nama & keterangan pesanan** (24 Des 2026): Profil → "Ubah nama" → `set_my_name()` (hanya `profiles.nama` sendiri, 3–40 huruf, tidak boleh sama; data lama tetap nama lama). Keterangan Pesanan Penjualan dari web sekarang dua baris: `Pembuat data : <nama>` dan `Note Pesanan : <catatan>` (tanpa nomor pesanan web). Belum dilihat di pesanan asli.
+
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.

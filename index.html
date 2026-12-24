@@ -822,6 +822,7 @@ function profil(){
  const m=document.createElement('div');m.className='modal';
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  m.innerHTML=`<div class="card"><h3>${esc(st.me.nama)}</h3><p class="sub" style="margin-top:0">${ROLE[st.me.role]}</p>
+  <details class="prf"><summary>Ubah nama</summary><form id="prnm"><label class="lbl">Nama Anda<input id="nm1" value="${esc(st.me.nama)}" minlength="3" maxlength="40" autocomplete="name" required></label><div class="hint">Nama ini muncul di pesanan, keterangan Accurate, dan laporan kunjungan.</div><div class="err" id="nmer"></div><button class="pri" type="submit">Simpan nama</button></form></details>
   <details class="prf"><summary>Ubah password</summary><form id="prpw"><label class="lbl">Password baru<input id="pw1" type="password" minlength="8" autocomplete="new-password" required></label><label class="lbl">Ulangi password<input id="pw2" type="password" minlength="8" autocomplete="new-password" required></label><div class="hint">Minimal 8 karakter.</div><div class="err" id="pwer"></div><button class="pri" type="submit">Simpan password</button></form></details>
   <details class="prf"><summary>Warna tampilan</summary><div class="prw">${Object.entries(AKSEN).map(([k,[l,c]])=>`<button type="button" data-w="${k}" class="${k===aksenNow()?'on':''}"><i style="background:${c}"></i>${l}</button>`).join('')}</div></details>
   <details class="prf"><summary>Notifikasi sore (17.00 WIB)</summary><div id="pushp"></div></details>
@@ -830,6 +831,9 @@ function profil(){
  document.body.appendChild(m);
  m.querySelector('#cx').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
  m.querySelector('#prout').onclick=async()=>{m.remove();await sb.auth.signOut();st.me=null;loginView()};
+ m.querySelector('#prnm').onsubmit=async e=>{e.preventDefault();const r=m.querySelector('#nmer'),b=e.target.querySelector('button');r.textContent='';b.disabled=true;
+  const {data,error}=await sb.rpc('set_my_name',{p_nama:m.querySelector('#nm1').value});b.disabled=false;if(error){r.textContent=error.message;return}
+  st.me.nama=data;m.querySelector('h3').textContent=data;toast('Nama tersimpan')};
  m.querySelector('#prpw').onsubmit=async e=>{e.preventDefault();const a=m.querySelector('#pw1').value,b=m.querySelector('#pw2').value,r=m.querySelector('#pwer');
   if(a!==b){r.textContent='Password tidak sama.';return}
   const {error}=await sb.auth.updateUser({password:a});if(error){r.textContent='Gagal: '+error.message;return}
