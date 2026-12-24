@@ -2520,7 +2520,8 @@ function parseNilaiPersediaan(A){
  if(m1!==m2||y1!==y2)throw new Error('Laporan harus untuk 1 bulan saja (contoh: 01 Des s/d 31 Des)');
  const hi=A.findIndex(r=>r&&r.some(c=>/^kode barang$/i.test(String(c??'').trim())));
  if(hi<0)throw new Error('Kolom "Kode Barang" tidak ditemukan');
- const h=A[hi].map(c=>String(c??'').trim().toLowerCase());
+ // Array.from: sel kosong di Excel jadi '' (map() melewatinya, lalu findIndex membacanya sebagai undefined dan error)
+ const h=Array.from(A[hi],c=>String(c??'').trim().toLowerCase());
  const ci=h.indexOf('kode barang'),gi=h.findIndex(c=>c.includes('beban pokok')||c.includes('harga pokok')),ki=h.indexOf('keluar');
  if(ki<0)throw new Error('Kolom "Keluar" tidak ditemukan');
  const sub=(A[hi+1]||[]).map(c=>String(c??'').trim().toLowerCase());
