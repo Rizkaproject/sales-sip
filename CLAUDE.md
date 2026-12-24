@@ -78,6 +78,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 
 - **Cek stok di HP** (24 Des 2026, keputusan admin): daftar ringkas (bukan tabel geser), angka besar = **Siap jual** (semua gudang), baris kecil = stok fisik per gudang, ketuk untuk rincian. Sales memilih gudang (HRC/KEN/SBY, disimpan di `localStorage sip.gudang`). Filter jenis/panjang/warna/ukuran/status dihapus; cukup kotak cari (kode, nama, kategori; urutan kata bebas) dan kartu Ready/Kosong/Negatif (dihitung dari stok gudang terpilih). Gudang lain yang aktif di Accurate (CTR, NC, NC SBY, FREE HARCO, FREE KENARI) belum ditampilkan.
 
+- **Email pesanan calon toko** (24 Des 2026): pesanan calon toko berstatus `tunggu_toko` → satu email ke `HELD_TO` (kosong = `DIGEST_TO`) berisi langkah membuat pelanggan di Accurate. Kolom `wait_at/wait_mailed_at`, trigger `sales_orders_wait`, `wait_due()`/`wait_mark()`, dikirim oleh `held-notify`. Pesanan yang sudah menunggu sebelum dipasang tidak diemail. Pengiriman email belum diuji sungguhan.
+
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.

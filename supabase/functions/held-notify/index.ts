@@ -3,6 +3,7 @@
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  sama dengan daily-push
 //   RESEND_API_KEY, DIGEST_FROM          sama dengan daily-email
 //   HELD_TO  penerima email pesanan tertahan (admin, finance), pisahkan koma; kosong = pakai DIGEST_TO
+// Juga: pesanan calon toko yang menunggu dibuat di Accurate → satu email ke penerima yang sama (HELD_TO).
 // body {dry:true} = tidak mengirim dan tidak menandai, hanya mengembalikan jumlahnya.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -29,7 +30,11 @@ Deno.serve(async (req) => {
     if (error) throw new Error(error.message);
     // deno-lint-ignore no-explicit-any
     const push: any[] = data?.push ?? [], mail: any[] = data?.mail ?? [];
-    if (body.dry) return out({ ok: true, dry: true, push: push.map((p) => ({ order_id: p.order_id, hp: p.subs.length })), mail: mail.map((m) => m.order_id) });
+    const w = await db.rpc("wait_due");
+    if (w.error) throw new Error(w.error.message);
+    // deno-lint-ignore no-explicit-any
+    const wait: any[] = w.data ?? [];
+    if (body.dry) return out({ ok: true, dry: true, push: push.map((p) => ({ order_id: p.order_id, hp: p.subs.length })), mail: mail.map((m) => m.order_id), wait: wait.map((m) => m.order_id) });
 
     const notes: string[] = [];
     const pushed: number[] = [], mailed: number[] = [], failed: number[] = [];
@@ -71,9 +76,30 @@ Deno.serve(async (req) => {
       }
     } else if (mail.length) { notes.push("RESEND_API_KEY / HELD_TO belum diisi"); failed.push(...mail.map((m) => m.order_id)); }
 
+    const waitOk: number[] = [], waitFail: number[] = [];
+
+    if (wait.length && apiKey && to.length) {
+      for (const m of wait) {
+        const html = `<div style="font-family:Arial,sans-serif;color:#14213d;font-size:15px;line-height:1.6"><p>Halo,</p><p>Ada pesanan dari <b>calon toko</b> yang belum bisa dikirim ke Accurate, karena tokonya belum jadi pelanggan:</p><ul><li>Toko: <b>${esc(m.cust)}</b></li><li>Alamat: ${esc(m.address || "-")}</li><li>Sales: ${esc(m.sales)}</li><li>Total: <b>${esc(rp(m.total))}</b></li><li>Pesanan web no. ${esc(m.order_id)}</li></ul><p><b>Langkahnya:</b></p><ol><li>Buat pelanggan di Accurate, salesman default: ${esc(m.salesman || "-")}.</li><li>Tunggu web menarik data pelanggan (paling lama sekitar 3 jam).</li><li>Di web: Kunjungan → Calon toko → <b>Hubungkan</b>. Pesanan terkirim otomatis.</li></ol><p>Pesanan tidak perlu diinput ulang.</p><p><a href="${WEB}?pesanan=${encodeURIComponent(m.order_id)}">Buka pesanan di dashboard</a></p></div>`;
+        let sent = 0;
+        for (const addr of to) {
+          const r = await fetch("https://api.resend.com/emails", {
+            method: "POST", headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ from: Deno.env.get("DIGEST_FROM") || "Dashboard SIP <onboarding@resend.dev>", to: [addr], subject: `Buat pelanggan di Accurate: ${m.cust} · ${rp(m.total)}`, html }),
+          });
+          if (r.ok) sent++; else notes.push(`email calon #${m.order_id} ditolak ${r.status}`);
+        }
+        (sent ? waitOk : waitFail).push(m.order_id);
+      }
+    } else if (wait.length) { notes.push("RESEND_API_KEY / HELD_TO belum diisi"); waitFail.push(...wait.map((m) => m.order_id)); }
+    if (wait.length) {
+      const { error: e3 } = await db.rpc("wait_mark", { p_mailed: waitOk, p_failed: waitFail });
+      if (e3) throw new Error(e3.message);
+    }
+
     const { error: e2 } = await db.rpc("held_mark", { p_pushed: pushed, p_mailed: mailed, p_mail_failed: failed });
     if (e2) throw new Error(e2.message);
-    await log(!notes.length, `notif ${pushed.length}, email ${mailed.length}${notes.length ? " · " + notes.join("; ") : ""}`);
+    await log(!notes.length, `notif ${pushed.length}, email ${mailed.length}, calon ${waitOk.length}${notes.length ? " · " + notes.join("; ") : ""}`);
     return out({ ok: true, pushed: pushed.length, mailed: mailed.length, failed: failed.length });
   } catch (e) {
     await log(false, String(e));
