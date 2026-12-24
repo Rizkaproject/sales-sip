@@ -76,6 +76,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 
 - **PDF Pesanan Penjualan** (23 Des 2026): tombol "Unduh PDF" di jendela pesanan, hanya untuk pesanan yang sudah ada di Accurate (`accurate_id`, tidak batal). Edge function `so-print` (verify_jwt true, hanya baca `sales-order/detail.do`; pembuat pesanan/admin/manager), PDF dibuat di HP (`soPdf`) meniru cetakan Accurate. Sengaja bukan bentuk Faktur (bisa dikira tagihan). Belum dicoba dengan akun & pesanan asli.
 
+- **Cek stok di HP** (24 Des 2026, keputusan admin): daftar ringkas (bukan tabel geser), angka besar = **Siap jual** (semua gudang), baris kecil = stok fisik per gudang, ketuk untuk rincian. Sales memilih gudang (HRC/KEN/SBY, disimpan di `localStorage sip.gudang`). Filter jenis/panjang/warna/ukuran/status dihapus; cukup kotak cari (kode, nama, kategori; urutan kata bebas) dan kartu Ready/Kosong/Negatif (dihitung dari stok gudang terpilih). Gudang lain yang aktif di Accurate (CTR, NC, NC SBY, FREE HARCO, FREE KENARI) belum ditampilkan.
+
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.

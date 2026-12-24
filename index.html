@@ -185,6 +185,25 @@ nav.side .s{display:none}
 .fab{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;align-items:center;gap:8px;width:auto;padding:12px 16px;border-radius:999px;background:var(--blue);color:#fff;border:0;font-weight:700;box-shadow:0 8px 24px rgba(31,95,209,.35);cursor:pointer}.fab:hover{filter:brightness(1.08)}.fab .fbn{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font-style:normal;font-size:12px;display:grid;place-items:center;border:2px solid #fff}
 @media(max-width:760px){.fab{bottom:88px;right:14px;padding:12px}.fab .fl{display:none}}
 @media print{.fab{display:none}}
+.sg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.sg span{font-size:13px;opacity:.7}
+.sg button{min-width:64px}
+.sg button.on{background:#1f5fd1;border-color:#1f5fd1;color:#fff}
+@media(max-width:760px){
+#skc .skcards{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}#skc .skc{display:block!important;padding:8px 4px!important;text-align:center;min-height:0!important}#skc .skc svg,#skc .skc em,#skc .skc small{display:none}#skc .skc span{font-size:11px;line-height:1.2;display:block}#skc .skc b{font-size:17px;display:block}
+}
+.ski{border-bottom:1px solid rgba(128,140,170,.25)}
+.ski summary{display:flex;gap:10px;align-items:flex-start;padding:11px 0;cursor:pointer;list-style:none}
+.ski summary::-webkit-details-marker{display:none}
+.ski .kiri{flex:1;min-width:0}.ski .kiri>b{font-size:14px;line-height:1.35;display:block}
+.ski .per{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-top:4px;opacity:.85}
+.ski .per span{opacity:.6}.ski .per .ada{opacity:1}.ski .neg{color:#d93636}
+.ski .kanan{text-align:right;flex:none;max-width:38%}
+.ski .kanan b{font-size:18px;color:#13965a}.ski .kanan.nol b{color:#e07b00}.ski .kanan.neg b{color:#d93636}
+.ski .kanan small{margin-left:3px}.ski .kanan i{display:block;font-style:normal;font-size:11px;font-weight:700;opacity:.6}.ski .kanan em{display:block;font-style:normal;font-size:12px;opacity:.7}
+.ski .rinci{padding:0 0 12px}.ski .rinci table{width:100%;font-size:13px;border-collapse:collapse}
+.ski .rinci td{padding:5px 4px;border-top:1px dashed rgba(128,140,170,.3)}.ski .rinci td+td{text-align:right}
+.ski .rinci .sj{font-weight:700}
 .fbg{background:#13965a}.fbup{border-color:#13965a;background:#f3fbf6}.fbl{display:grid;gap:10px}.fbi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.fbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fbi p{margin:6px 0;white-space:pre-wrap}.fbi .fbn2{background:var(--bg);border-radius:8px;padding:6px 8px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:50;box-shadow:var(--sh)}
 @media(max-width:760px){.toast{bottom:90px}}
@@ -775,7 +794,7 @@ const PANDUAN=[
  ['kunj','Kunjungan','Mencatat kunjungan toko dan pesanan.',r=>['<b>Check-in</b>: "Saya di toko" untuk check-in, buat pesanan, lalu check-out. "Pesanan lewat WA / telepon" untuk pesanan tanpa datang ke toko.','<b>Pesanan</b>: daftar pesanan dan statusnya.',...(r!=='sales'?['<b>Laporan</b>: kunjungan sales, peta lokasi dan KPI.']:[]),'<b>Calon toko</b>: toko baru yang belum ada di Accurate, termasuk foto toko (maks 2, terhapus setelah 60 hari).','Piutang jatuh tempo: toko mana yang tagihannya sudah lewat.']],
  ['toko','Pelanggan','Melihat penjualan per toko.',()=>['Total omset, jumlah toko dan kontribusi 10 toko terbesar.','Tren omset per bulan.','Tabel omset per pelanggan per bulan. Ketuk nama toko untuk rinciannya.','Warna tabel membandingkan tiap toko dengan bulannya sendiri: merah terendah, hijau tertinggi.']],
  ['brg','Analisa barang','Melihat barang apa yang laku.',()=>['Penjualan per barang sesuai filter.','Tren penjualan dan kontribusi per kategori.']],
- ['stok','Cek stok','Mengecek sisa barang di gudang.',()=>['Ketik atau filter nama barang, stok per gudang langsung tampil.','Cek dulu di sini sebelum menjanjikan barang ke toko.']],
+ ['stok','Cek stok','Mengecek sisa barang di gudang.',()=>['Ketik kode atau nama barang (boleh sebagian, urutan bebas). Pilih gudang yang mau dilihat.','Di HP, angka besar = siap jual; ketuk barang untuk rincian per gudang.','Cek dulu di sini sebelum menjanjikan barang ke toko.']],
  ['rank','Pencapaian sales','Membandingkan pencapaian tiap sales.',()=>['Peringkat menurut omset, pencapaian target, kategori kabel dan Nama HPP.','Rekap omset per bulan.'],r=>r!=='sales'],
  ['admin','Administrator','Mengatur akses dan data.',()=>['Pengguna: undang, ubah peran, kirim ulang link.','Pindah salesman.','Rumus & target.','Upload HPP bulanan.','Sinkron Accurate (tarik data).'],r=>r==='admin'],
 ];
@@ -1614,6 +1633,8 @@ function rankBody(){
 }
 /* ================= stok ================= */
 const GUDANG=['HRC','KEN','SBY']; // gudang yang ditampilkan
+const gudangPilih=()=>{let v=[];try{v=JSON.parse(localStorage.getItem('sip.gudang'))||[]}catch(e){}v=GUDANG.filter(g=>v.includes(g));return v.length?v:GUDANG.slice()};
+const hpStok=()=>window.matchMedia('(max-width:760px)').matches;
 function parseItem(x){
  const [no,name,cat,qty,avail,unit,wh,unit2,ratio2,price]=x,nm=String(name||'');
  const pj=nm.match(/@\s*([\d.,]+)\s*([A-Za-z]+)/),len=pj?num(pj[1].replace(',','.')):0,lu=pj?pj[2].toUpperCase():'';
@@ -1630,22 +1651,12 @@ async function stok(){
  main().innerHTML=title('Cek stok','Ketik atau filter barang, stok per gudang langsung terlihat')+'<div class="loading">Memuat stok…</div>';
  const {data,error}=await sb.rpc('stock_list');if(tk!==st.tok)return;
  if(error){main().innerHTML+=`<div class="card warn">Gagal memuat stok: ${esc(error.message)}</div>`;return}
- st.sk={items:(data.items||[]).map(parseItem),wh:data.warehouses||[],updated:data.updated};st.sf=st.sf||{cat:[],panjang:[],warna:[],ukuran:[],status:[]};st.slim=200;
- const it=st.sk.items,opts=k=>[...new Set(it.map(x=>x[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'id',{numeric:true})).map(v=>[v,v]);
+ st.sk={items:(data.items||[]).map(parseItem),wh:data.warehouses||[],updated:data.updated};st.sf=st.sf||{status:[]};st.slim=200;
  main().innerHTML=`<div class="head"><div><h1>Cek stok</h1><p>Ketik atau filter barang, stok per gudang langsung terlihat</p></div><span class="demo">${st.sk.updated?'Stok per '+new Date(st.sk.updated).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'Stok sedang ditarik pertama kali'}</span></div>
  <div class="stkbar"><input id="sq" value="${esc(st.sq||'')}" placeholder="Cari kode atau nama barang…" autocomplete="off"></div>
- <div class="filters sf">${mpick('cat','Jenis / kategori',opts('cat'),st.sf.cat,'Semua jenis')}${mpick('panjang','Panjang',opts('panjang'),st.sf.panjang,'Semua panjang')}${mpick('warna','Warna',opts('warna'),st.sf.warna,'Semua warna')}${mpick('ukuran','Ukuran',opts('ukuran'),st.sf.ukuran,'Semua ukuran')}${mpick('status','Status',[['Ready','Ready stok'],['Kosong','Stok kosong'],['Negatif','Stok negatif']],st.sf.status,'Semua status')}</div>
+ <div class="sg" id="sg"></div>
  <div id="skc"></div><section class="card" style="margin-top:14px"><div id="skt"></div></section>`;
  const re=()=>{renderStock()};
- main().querySelectorAll('.sf .mp').forEach(mp=>{const key=mp.dataset.key,boxes=[...mp.querySelectorAll('input[type=checkbox]')];
-  mp.addEventListener('toggle',()=>{if(mp.open)document.querySelectorAll('.mp[open]').forEach(o=>{if(o!==mp)o.open=false})});
-  mp.querySelector('[data-ma=all]').onclick=()=>boxes.forEach(b=>{if(b.closest('.ck').style.display!=='none')b.checked=true});
-  mp.querySelector('[data-ma=none]').onclick=()=>boxes.forEach(b=>{if(b.closest('.ck').style.display!=='none')b.checked=false});
-  const se=mp.querySelector('.mps');if(se)se.oninput=()=>{const q=se.value.toLowerCase();boxes.forEach(b=>{b.closest('.ck').style.display=b.closest('.ck').textContent.toLowerCase().includes(q)?'':'none'})};
-  mp.querySelector('[data-ma=ok]').onclick=()=>{const v=boxes.filter(b=>b.checked).map(b=>b.value);if(!v.length){mp.querySelector('.mpe').textContent='Pilih minimal 1, ya.';return}
-   st.sf[key]=v.length===boxes.length?[]:v;mp.open=false;const allSel=!st.sf[key].length;mp.querySelector('summary').textContent=allSel?mp.querySelector('summary').dataset.all||'Semua':v.length===1?v[0]:v.length+' dipilih';st.slim=200;re()};
-  mp.querySelector('summary').dataset.all=['Semua jenis','Semua panjang','Semua warna','Semua ukuran','Semua status'][['cat','panjang','warna','ukuran','status'].indexOf(key)];
- });
  let t;document.getElementById('sq').oninput=e=>{st.sq=e.target.value;clearTimeout(t);t=setTimeout(()=>{st.slim=200;re()},200)};
  re();
 }
@@ -1653,35 +1664,46 @@ const SKI={
  ok:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#dcf5e8"/><path d="M20 9l10 5v12l-10 5-10-5V14z" fill="none" stroke="#13965a" stroke-width="2.4" stroke-linejoin="round"/><path d="M15.5 20.5l3.2 3.2 6-6.2" fill="none" stroke="#13965a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  empty:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#ffeedb"/><path d="M20 9l10 5v12l-10 5-10-5V14z" fill="none" stroke="#e07b00" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="3.5 2.5"/><path d="M10 14l10 5 10-5" fill="none" stroke="#e07b00" stroke-width="2.4" stroke-linejoin="round"/></svg>',
  neg:'<svg viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="11" fill="#ffe1e1"/><path d="M20 10.5l10.5 18h-21z" fill="none" stroke="#d93636" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 17v5.5" stroke="#d93636" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="25.6" r="1.5" fill="#d93636"/></svg>'};
-// Samakan pilihan filter Status dengan kartu yang diklik
-function syncStatusPick(){
- const mp=main().querySelector('.sf .mp[data-key=status]');if(!mp)return;const s=st.sf.status,boxes=[...mp.querySelectorAll('input[type=checkbox]')];
- boxes.forEach(b=>b.checked=!s.length||s.includes(b.value));
- const sm=mp.querySelector('summary');sm.textContent=!s.length?sm.dataset.all||'Semua status':s.length===1?boxes.find(b=>b.value===s[0]).closest('.ck').textContent.trim():s.length+' dipilih';
-}
 function renderStock(){
  const words=(st.sq||'').toLowerCase().split(/\s+/).filter(Boolean),f=st.sf;
- // fx = hasil semua filter kecuali Status (dipakai untuk angka kartu), list = ditambah filter Status
- const fx=st.sk.items.filter(x=>(!words.length||words.every(w=>(x.no+' '+x.name).toLowerCase().includes(w)))&&(!f.cat.length||f.cat.includes(x.cat))&&(!f.panjang.length||f.panjang.includes(x.panjang))&&(!f.warna.length||f.warna.includes(x.warna))&&(!f.ukuran.length||f.ukuran.includes(x.ukuran)));
+ // fx = hasil pencarian tanpa Status (dipakai untuk angka kartu), list = ditambah filter Status
+ // Angka stok dan status mengikuti gudang yang dipilih
+ const whs=gudangPilih(),sg=document.getElementById('sg');
+ st.sk.items.forEach(x=>{x.qty=whs.reduce((a,g)=>a+num(x.wh[g]),0);x.status=x.qty>0?'Ready':x.qty<0?'Negatif':'Kosong'});
+ sg.innerHTML='<span>Gudang:</span>'+GUDANG.map(g=>`<button type="button" data-g="${g}" class="${whs.includes(g)?'on':''}" aria-pressed="${whs.includes(g)}">${g}</button>`).join('');
+ sg.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,v=whs.includes(g)?whs.filter(y=>y!==g):GUDANG.filter(y=>y===g||whs.includes(y));
+  if(!v.length){toast('Pilih minimal 1 gudang, ya.');return}localStorage.setItem('sip.gudang',JSON.stringify(v));st.slim=200;renderStock()});
+ const fx=st.sk.items.filter(x=>(!words.length||words.every(w=>(x.no+' '+x.name+' '+x.cat).toLowerCase().includes(w))));
  const list=fx.filter(x=>!f.status.length||f.status.includes(x.status));
  const n=fx.length,c=k=>fx.filter(x=>x.status===k).length,one=f.status.length===1?f.status[0]:null;
  const card=(k,cls,ic,lbl,v,pct)=>{const on=k?one===k:!f.status.length;return `<button type="button" class="skc ${cls}${on?' on':''}" data-ss="${k}" aria-pressed="${on}" title="${k?(on?'Klik lagi untuk menampilkan semua':'Klik untuk menampilkan '+lbl.toLowerCase()+' saja'):'Tampilkan semua barang'}">${ic}<div class="tx"><span>${lbl}</span><b>${v.toLocaleString('id-ID')}</b>${pct!=null&&n?`<em>${f1(pct*100)}%</em>`:''}<small>${on&&k?'Filter aktif':''}</small></div></button>`};
  document.getElementById('skc').innerHTML=`<div class="skcards">${card('','c1',IC.box,'Total item',n)}${card('Ready','c2',SKI.ok,'Ready stok',c('Ready'),c('Ready')/n)}${card('Kosong','c3',SKI.empty,'Stok kosong',c('Kosong'),c('Kosong')/n)}${card('Negatif','c4',SKI.neg,'Stok negatif',c('Negatif'))}</div>`;
- document.querySelectorAll('#skc [data-ss]').forEach(b=>b.onclick=()=>{const k=b.dataset.ss;st.sf.status=!k||one===k?[]:[k];syncStatusPick();st.slim=200;renderStock()});
- const whs=GUDANG,shown=list.slice(0,st.slim);
+ document.querySelectorAll('#skc [data-ss]').forEach(b=>b.onclick=()=>{const k=b.dataset.ss;st.sf.status=!k||one===k?[]:[k];st.slim=200;renderStock()});
+ const shown=list.slice(0,st.slim);
  const el=document.getElementById('skt');
- if(!list.length){el.innerHTML='<div class="empty-m"><img src="maskot.webp" alt="">Barang tidak ditemukan. Coba kata atau filter lain, ya.</div>';return}
+ if(!list.length){el.innerHTML='<div class="empty-m"><img src="maskot.webp" alt="">Barang tidak ditemukan. Coba kata lain, ya.</div>';return}
  const u1=(v,x)=>v?`${mtr(v)} <small>${esc(x.unit)}</small>`:'–',u2=(v,x)=>v&&x.ratio2?`${mtr(v/x.ratio2)} <small>${esc(x.unit2)}</small>`:'–';
+ const more=list.length>shown.length?`<button id="skmore" style="margin-top:12px">Tampilkan semua (${list.length.toLocaleString('id-ID')} barang)</button>`:'';
+ const lagi=()=>{const mb=document.getElementById('skmore');if(mb)mb.onclick=()=>{st.slim=1e9;renderStock()}};
+ if(hpStok()){ // HP: daftar ringkas, ketuk barang untuk rincian per gudang
+  const big=(v,x)=>x.ratio2&&v?`${mtr(v/x.ratio2)} ${esc(x.unit2)}`:'';
+  // Angka besar = siap jual (semua gudang); kalau belum ada datanya, pakai stok gudang yang dipilih
+  el.innerHTML=`<div class="skl">${shown.map(x=>{const j=x.avail!=null,n=j?x.avail:x.qty;return `<details class="ski"><summary><div class="kiri"><b>${esc(x.name)}</b><div class="per">${whs.map(w=>{const v=x.wh[w]||0;return `<span class="${v>0?'ada':v<0?'neg':''}">${w} ${v?mtr(v):'0'}</span>`}).join('')}</div></div>
+   <div class="kanan ${n>0?'':n<0?'neg':'nol'}"><b>${n?mtr(n):'0'}</b><small>${esc(x.unit)}</small>${big(n,x)?`<em>${big(n,x)}</em>`:''}<i>${j?'siap jual':'stok'}</i></div></summary>
+   <div class="rinci"><table>${whs.map(w=>{const v=x.wh[w]||0;return `<tr><td>${w}</td><td class="${v<0?'neg':''}">${v?mtr(v):'0'} ${esc(x.unit)}</td><td>${big(v,x)}</td></tr>`}).join('')}${x.avail!=null?`<tr class="sj"><td>Siap jual <small>semua gudang</small></td><td class="${x.avail<0?'neg':''}">${x.avail?mtr(x.avail):'0'} ${esc(x.unit)}</td><td>${big(x.avail,x)}</td></tr>`:''}</table>
+   <p class="sub">${esc(x.no)} · ${esc(x.cat)}</p></div></details>`}).join('')}</div>${more}
+   <p class="sub" style="margin-top:8px">Ketuk barang untuk melihat rincian. Angka besar = siap jual (dari semua gudang, sudah memperhitungkan pesanan). Baris kecil = stok fisik tiap gudang.</p>`;
+  lagi();return}
  el.innerHTML=`<div class="pvwrap sk"><table class="pv"><thead><tr><th class="no" rowspan="2">No.</th><th class="kd" rowspan="2">Kode barang</th><th class="nm2" rowspan="2">Deskripsi barang</th><th class="sj" rowspan="2">Siap jual</th>${whs.map((w,j)=>`<th colspan="2" class="gh w${j%3}">${esc(w)}</th>`).join('')}</tr><tr>${whs.map((w,j)=>`<th class="u gh w${j%3}">Unit 1</th><th class="u w${j%3}">Unit 2</th>`).join('')}</tr></thead>
  <tbody>${shown.map((x,i)=>`<tr><td class="no">${i+1}</td><td class="kd">${esc(x.no)}</td><td class="nm2">${esc(x.name)}<small>${esc(x.cat)}</small></td><td class="sj${x.avail<0?' neg':''}">${x.avail==null||!x.avail?'–':`<b>${u1(x.avail,x)}</b>`}</td>${whs.map(w=>{const v=x.wh[w]||0,c=v<0?'neg':'';return `<td class="${c} g1">${u1(v,x)}</td><td class="${c}">${u2(v,x)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
- ${list.length>shown.length?`<button id="skmore" style="margin-top:12px">Tampilkan semua (${list.length.toLocaleString('id-ID')} barang)</button>`:''}
+ ${more}
  <p class="sub" style="margin-top:8px">Klik kartu di atas untuk menyaring status stok. Kolom kode dan deskripsi tetap terlihat saat tabel digeser ke samping. Hanya barang aktif. Unit 1 = satuan dasar (misalnya Mtr), Unit 2 = satuan besar (misalnya Rol) sesuai pengaturan barang di Accurate. Siap jual dari Accurate (semua gudang). Stok diperbarui otomatis sekitar tiap 5 menit.</p>`;
  // Posisi kolom beku mengikuti lebar kolom No. dan Kode yang sebenarnya
  const tb=el.querySelector('table'),wr=el.querySelector('.pvwrap'),h1=tb.querySelector('thead .no'),h2=tb.querySelector('thead .kd');
  const fit=()=>{if(!tb.isConnected||!tb.offsetWidth)return;const z=tb.getBoundingClientRect().width/tb.offsetWidth||1;
   const b1=tb.querySelector('tbody .no'),a=b1&&getComputedStyle(b1).position==='sticky'?h1.getBoundingClientRect().width/z:0;tb.style.setProperty('--l1',a+'px');tb.style.setProperty('--l2',(a+h2.getBoundingClientRect().width/z)+'px')};
  fit();if(st.skRO)st.skRO.disconnect();if(window.ResizeObserver){st.skRO=new ResizeObserver(()=>requestAnimationFrame(fit));st.skRO.observe(wr)}
- const mb=document.getElementById('skmore');if(mb)mb.onclick=()=>{st.slim=1e9;renderStock()};
+ lagi();
 }
 /* ================= kunjungan (check-in / check-out) ================= */
 const TZ='Asia/Jakarta';
