@@ -82,6 +82,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 
 - **Ganti nama & keterangan pesanan** (24 Des 2026): Profil → "Ubah nama" → `set_my_name()` (hanya `profiles.nama` sendiri, 3–40 huruf, tidak boleh sama; data lama tetap nama lama). Keterangan Pesanan Penjualan dari web sekarang dua baris: `Pembuat data : <nama>` dan `Note Pesanan : <catatan>` (tanpa nomor pesanan web). Belum dilihat di pesanan asli.
 
+- **Faktur & retur yang diubah di Accurate** (24 Des 2026): dikenali dari `lastUpdate` (`list.do` tidak mengirim `optLock`, jadi sebelumnya perubahan tidak pernah terbaca). Kolom `last_update` di `invoice_queue`/`return_sync`; yang berubah ditarik ulang (`claim_invoices`: faktur baru dulu, lalu tanggal terbaru). Perubahan terbaca dalam beberapa jam (satu putaran daftar faktur).
+
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.

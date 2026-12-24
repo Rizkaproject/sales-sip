@@ -40,28 +40,47 @@ async function log(job: string, ok: boolean, note: string) {
   await db.from("sync_log").insert({ job, ok, note: note.slice(0, 500) });
 }
 
+// "15/12/2026 10:40:07" (WIB) -> waktu (ms)
+const wib = (s: string) => {
+  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2}:\d{2})/);
+  return m ? Date.parse(`${m[3]}-${m[2]}-${m[1]}T${m[4]}+07:00`) : NaN;
+};
+
+// Faktur yang diubah di Accurate dikenali dari lastUpdate (list.do tidak mengirim optLock).
 async function jobList(t0: number) {
   let st = (await getState("list")) ?? { page: 1, round: 0 };
   let pages = 0, changed = 0;
   while (Date.now() - t0 < BUDGET_MS) {
     const r = await acc("sales-invoice/list.do", {
-      fields: "id,number,transDate,optLock", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
+      fields: "id,number,transDate,lastUpdate", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
       "filter.transDate.op": "BETWEEN", "filter.transDate.val[0]": FROM_ACC, "filter.transDate.val[1]": `31/12/${YEAR}`,
     });
     // deno-lint-ignore no-explicit-any
-    const list = (r.d ?? []).map((x: any) => ({ id: x.id, number: x.number, trans_date: isoDate(x.transDate), opt_lock: x.optLock ?? null }))
+    const list = (r.d ?? []).map((x: any) => ({ id: x.id, number: x.number, trans_date: isoDate(x.transDate), last_update: x.lastUpdate ?? null }))
       // deno-lint-ignore no-explicit-any
       .filter((x: any) => x.trans_date && x.trans_date >= FROM_ISO);
     if (list.length) {
       // deno-lint-ignore no-explicit-any
-      const { data: old } = await db.from("invoice_queue").select("id,opt_lock").in("id", list.map((x: any) => x.id));
+      const { data: old, error: e0 } = await db.from("invoice_queue").select("id,last_update,done_at").in("id", list.map((x: any) => x.id));
+      if (e0) throw new Error(e0.message);
       // deno-lint-ignore no-explicit-any
-      const m = new Map((old ?? []).map((o: any) => [o.id, o.opt_lock]));
+      const m = new Map((old ?? []).map((o: any) => [o.id, o]));
       // deno-lint-ignore no-explicit-any
-      const up = list.filter((x: any) => !m.has(x.id) || (x.opt_lock !== null && m.get(x.id) !== x.opt_lock))
-        // deno-lint-ignore no-explicit-any
-        .map((x: any) => ({ ...x, status: "pending", seen_at: new Date().toISOString() }));
-      if (up.length) { await db.from("invoice_queue").upsert(up); changed += up.length; }
+      const up: any[] = [], keep: any[] = [];
+      for (const x of list) {
+        const o = m.get(x.id);
+        // belum pernah dicatat lastUpdate-nya: tarik ulang hanya kalau diubah sesudah rinciannya ditarik
+        const beda = !o || (x.last_update != null && (o.last_update != null ? o.last_update !== x.last_update
+          : o.done_at != null && wib(x.last_update) > Date.parse(o.done_at) - 10 * 60e3));
+        if (beda) up.push({ ...x, status: "pending", seen_at: new Date().toISOString(), claimed_at: null });
+        else if (x.last_update != null && o.last_update == null) keep.push(x);
+      }
+      for (const rows of [up, keep]) {
+        if (!rows.length) continue;
+        const { error } = await db.from("invoice_queue").upsert(rows);
+        if (error) throw new Error(error.message);
+      }
+      changed += up.length;
       // deno-lint-ignore no-explicit-any
       await db.from("invoice_queue").update({ seen_round: st.round ?? 0 }).in("id", list.map((x: any) => x.id));
     }
@@ -117,7 +136,8 @@ async function jobDetail(t0: number) {
         const { error } = await db.from("sales_lines").insert(rows);
         if (error) throw new Error(error.message);
       }
-      await db.from("invoice_queue").update({ status: "done", error: null, done_at: new Date().toISOString() }).eq("id", id);
+      await db.from("invoice_queue").update({ status: "done", error: null, done_at: new Date().toISOString() }).eq("id", id)
+        .not("claimed_at", "is", null); // kalau diubah lagi saat ditarik, tetap antri
       done++; lines += rows.length;
     } catch (e) {
       failed++;
@@ -133,19 +153,19 @@ async function jobRetur(t0: number) {
   const all: any[] = [];
   for (let page = 1; page < 50; page++) {
     const r = await acc("sales-return/list.do", {
-      fields: "id,number,transDate,optLock", "sp.page": page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
+      fields: "id,number,transDate,lastUpdate", "sp.page": page, "sp.pageSize": PAGE, "sp.sort": "id|asc",
       "filter.transDate.op": "BETWEEN", "filter.transDate.val[0]": FROM_ACC, "filter.transDate.val[1]": `31/12/${YEAR}`,
     });
     all.push(...(r.d ?? []));
     if (page >= (r.sp?.pageCount ?? page) || !(r.d ?? []).length) break;
   }
-  const { data: old } = await db.from("return_sync").select("id,opt_lock");
+  const { data: old } = await db.from("return_sync").select("id,last_update");
   // deno-lint-ignore no-explicit-any
-  const m = new Map((old ?? []).map((o: any) => [o.id, o.opt_lock]));
+  const m = new Map((old ?? []).map((o: any) => [o.id, o.last_update]));
   let done = 0, lines = 0;
   for (const x of all) {
     if (Date.now() - t0 > BUDGET_MS) break;
-    if (m.has(x.id) && m.get(x.id) === (x.optLock ?? null)) continue;
+    if (m.has(x.id) && m.get(x.id) === (x.lastUpdate ?? null)) continue;
     const d = (await acc("sales-return/detail.do", { id: x.id })).d;
     lineSeenKey = "r" + x.id;
     const date = isoDate(d.transDate);
@@ -165,7 +185,7 @@ async function jobRetur(t0: number) {
     }));
     await db.from("sales_lines").delete().eq("accurate_invoice_id", -x.id);
     if (rows.length) { const { error } = await db.from("sales_lines").insert(rows); if (error) throw new Error(error.message); }
-    await db.from("return_sync").upsert({ id: x.id, opt_lock: x.optLock ?? null, number: d.number, trans_date: date });
+    await db.from("return_sync").upsert({ id: x.id, last_update: x.lastUpdate ?? null, number: d.number, trans_date: date });
     done++; lines += rows.length;
   }
   // retur yang sudah dihapus di Accurate
