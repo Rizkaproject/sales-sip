@@ -84,6 +84,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 
 - **Faktur & retur yang diubah di Accurate** (24 Des 2026): dikenali dari `lastUpdate` (`list.do` tidak mengirim `optLock`, jadi sebelumnya perubahan tidak pernah terbaca). Kolom `last_update` di `invoice_queue`/`return_sync`; yang berubah ditarik ulang (`claim_invoices`: faktur baru dulu, lalu tanggal terbaru). Perubahan terbaca dalam beberapa jam (satu putaran daftar faktur).
 
+- **Info faktur diubah** (30 Des 2026): kotak "Data sedang diperbarui" di Beranda (semua pengguna) kalau ≥20 faktur sedang ditarik ulang (`resync_info()`); daftar 50 perubahan nilai terakhir di Admin → Sinkron Accurate (tabel `invoice_changes`, hanya admin), dicatat oleh job `detail` mulai tanggal pasang.
+
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.

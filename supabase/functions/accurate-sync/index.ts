@@ -131,6 +131,9 @@ async function jobDetail(t0: number) {
         amount: Number(x.salesAmount ?? x.totalPrice ?? 0), total_price: x.totalPrice ?? null, dpp_amount: x.dppAmount ?? null,
         unit_price: x.unitPrice ?? null, warehouse: x.warehouse?.name ?? null, synced_at: new Date().toISOString(),
       }));
+      // faktur yang ditarik ULANG: catat kalau nilainya berubah
+      const { data: q0 } = await db.from("invoice_queue").select("done_at,last_update").eq("id", id).maybeSingle();
+      const { data: lama } = q0?.done_at ? await db.from("sales_lines").select("amount").eq("accurate_invoice_id", id) : { data: null };
       await db.from("sales_lines").delete().eq("accurate_invoice_id", id);
       if (rows.length) {
         const { error } = await db.from("sales_lines").insert(rows);
@@ -138,6 +141,14 @@ async function jobDetail(t0: number) {
       }
       await db.from("invoice_queue").update({ status: "done", error: null, done_at: new Date().toISOString() }).eq("id", id)
         .not("claimed_at", "is", null); // kalau diubah lagi saat ditarik, tetap antri
+      if (lama) {
+        // deno-lint-ignore no-explicit-any
+        const sum = (a: any[]) => a.reduce((t, x) => t + Number(x.amount ?? 0), 0);
+        const lamaT = sum(lama), baruT = sum(rows);
+        if (Math.abs(baruT - lamaT) >= 1) {
+          await db.from("invoice_changes").insert({ invoice_id: id, number: d.number, trans_date: date, changed_at: q0?.last_update ?? null, old_amount: lamaT, new_amount: baruT });
+        }
+      }
       done++; lines += rows.length;
     } catch (e) {
       failed++;

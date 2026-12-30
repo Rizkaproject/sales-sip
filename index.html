@@ -1120,7 +1120,9 @@ function hppList(d){
  return `<div class="hl2">${grp.map((x,i)=>`<div class="hr${i<3?' top':''}">${badge(i)}<div class="hn"><div class="t"><span>${esc(x.g)}</span><b>${rp(x.om)} <i>|</i> <em style="color:${x.pr/x.om>=st.margin/100?'var(--gr)':'var(--am)'}">${pc(x.pr/x.om)}</em></b></div>${i<3?`<div class="track"><i style="width:${x.om/mx*100}%;background:${['#1f5fd1','#3b82f6','#60a5fa'][i]}"></i></div>`:''}</div></div>`).join('')}</div>`;
 }
 async function dash(){
- const d=await load();if(!d)return;
+ const [d,rs]=await Promise.all([load(),sb.rpc('resync_info')]);if(!d)return;
+ // kotak info hanya saat banyak faktur diubah sedang ditarik ulang (segelintir selesai dalam ±1 menit)
+ const resync=num(rs&&rs.data)>=20?`<div class="note" style="margin-bottom:12px"><b>Data sedang diperbarui.</b> ${num(rs.data).toLocaleString('id-ID')} faktur yang diubah di Accurate sedang ditarik ulang. Angka omset masih bisa berubah.</div>`:'';
  const om=num(d.om),pr=num(d.pr),full=!st.g.length&&!st.kota.length;
  const tO=full?num(d.target):NaN,tP=tO*st.margin/100,rO=om/tO,rP=pr/tP,mg=pr/om,dP=pr-tP,dM=mg*100-st.margin;
  const delta=(v,txt)=>isFinite(v)?`<span class="dl ${v>=0?'up':'dn'}">${v>=0?'↑ +':'↓ −'}${txt}</span>`:'';
@@ -1135,7 +1137,7 @@ async function dash(){
  const mdata=(d.by_month||[]).slice(0,nm()).filter(x=>num(x.om)>0);
  const avg=mdata.length?mdata.reduce((a,x)=>a+num(x.om),0)/mdata.length:0;
  const hi=mdata.reduce((a,x)=>!a||num(x.om)>num(a.om)?x:a,null),lo=mdata.reduce((a,x)=>!a||num(x.om)<num(a.om)?x:a,null);
- main().innerHTML=bannerHTML()+filters(d)+kpi+
+ main().innerHTML=bannerHTML()+resync+filters(d)+kpi+
  `${num(d.no_hpp)?`<div class="note">${num(d.no_hpp).toLocaleString('id-ID')} baris penjualan belum punya HPP bulan itu, jadi profitnya dihitung penuh. Admin bisa upload HPP di menu Admin. <button type="button" class="lnk" id="nhb">Lihat barangnya</button><div id="nhl"></div></div>`:''}
  <section class="card cc" style="margin-top:18px"><div class="chd"><div class="ct">${IC.bars}<div><h3>Omset per Bulan</h3><div class="legend"><span style="--c:var(--blue)">Omset</span><span class="ln" style="--c:var(--or)">Target</span><span style="--c:#22a35a">Tercapai</span></div></div></div>
   <div class="mchips">${mdata.length?`<div class="mc m1">${IC.cal}<div><span>Rata-rata omset</span><b>${rp(avg)} /bulan</b></div></div><div class="mc m2">${IC.arrowUp}<div><span>Bulan tertinggi</span><b>${BLN[hi.m-1]} – ${rp(hi.om)}</b></div></div><div class="mc m3">${IC.arrowDn}<div><span>Bulan terendah</span><b>${BLN[lo.m-1]} – ${rp(lo.om)}</b></div></div>`:''}</div></div>
@@ -2574,7 +2576,7 @@ async function admHpp(){
 async function admSync(){
  const tk=st.tok;
  const c=async s=>(await sb.from('invoice_queue').select('id',{count:'exact',head:true}).eq('status',s)).count||0;
- const [p,dn,er,{data:lg},{data:bm}]=await Promise.all([c('pending'),c('done'),c('error'),sb.from('sync_log').select('*').order('id',{ascending:false}).limit(10),sb.rpc('sync_by_month',{p_year:CUR_Y})]);
+ const [p,dn,er,{data:lg},{data:bm},{data:ch}]=await Promise.all([c('pending'),c('done'),c('error'),sb.from('sync_log').select('*').order('id',{ascending:false}).limit(10),sb.rpc('sync_by_month',{p_year:CUR_Y}),sb.from('invoice_changes').select('*').order('id',{ascending:false}).limit(50)]);
  const tot=p+dn+er;
  if(tk!==st.tok)return;
  ad().innerHTML=`<section class="card"><h3>Tarik data dari Accurate</h3><div class="sub">Berjalan otomatis: faktur baru dicek tiap 30 menit, rinciannya ditarik tiap 30 detik, stok barang disegarkan tiap jam.</div>
@@ -2582,6 +2584,7 @@ async function admSync(){
  <div class="track" style="height:12px"><i style="width:${tot?dn/tot*100:0}%;background:var(--gr)"></i></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="pri" data-j="list">Cek faktur baru</button><button data-j="detail">Tarik rincian</button><button data-j="items">Segarkan stok</button>${er?'<button data-retry>Ulangi yang gagal</button>':''}<button data-ref>Muat ulang</button></div></section>
  <section class="card" style="margin-top:18px"><h3>Status per bulan</h3><div class="sub">Bulan bertanda Lengkap sudah bisa dicek angkanya.</div><div class="scroll"><table class="stack"><thead><tr><th>Bulan</th><th class="n">Faktur</th><th class="n">Sudah ditarik</th><th>Status</th></tr></thead><tbody>${(bm||[]).map(x=>{const t=num(x.total),d=num(x.done),ok=t&&d===t;return`<tr><td><b>${BLN[x.m-1]}</b></td><td class="n">${t.toLocaleString('id-ID')}</td><td class="n">${d.toLocaleString('id-ID')} (${t?Math.floor(d/t*100):0}%)</td><td><span class="pill" style="background:var(--bg);color:${ok?'var(--gr)':'var(--am)'}">${ok?'Lengkap':num(x.err)?'Ada yang gagal':'Proses'}</span></td></tr>`}).join('')}</tbody></table></div></section>
+ <section class="card" style="margin-top:18px"><h3>Faktur yang diubah di Accurate</h3><div class="sub">50 perubahan nilai terakhir (omset sebelum PPN).</div>${(ch||[]).length?`<div class="scroll"><table class="stack"><thead><tr><th>No. faktur</th><th>Diubah</th><th class="n">Sebelum</th><th class="n">Sesudah</th><th class="n">Selisih</th></tr></thead><tbody>${ch.map(x=>{const d=num(x.new_amount)-num(x.old_amount),f=v=>Math.round(num(v)).toLocaleString('id-ID');return`<tr><td><b>${esc(x.number)}</b></td><td>${esc(String(x.changed_at||'').slice(0,16))}</td><td class="n">${f(x.old_amount)}</td><td class="n">${f(x.new_amount)}</td><td class="n" style="color:${d<0?'var(--rd)':'var(--gr)'}">${d<0?'−':'+'}${f(Math.abs(d))}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="sub" style="margin-top:8px">Belum ada perubahan tercatat.</div>'}</section>
  <section class="card" style="margin-top:18px"><h3>Catatan terakhir</h3><div class="log">${(lg||[]).map(l=>`<div><b style="color:${l.ok?'var(--gr)':'var(--rd)'}">${l.ok?'OK':'Gagal'}</b> ${esc(l.job)} · ${new Date(l.at).toLocaleString('id-ID',{timeStyle:'short',dateStyle:'short'})} · <span class="muted">${esc(String(l.note).slice(0,120))}</span></div>`).join('')||'Belum ada.'}</div></section>`;
  ad().querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='Berjalan…';try{const r=await fn('accurate-sync',{job:b.dataset.j});toast('Selesai');}catch(x){toast('Gagal: '+x.message)}admSync()});
  const rt=ad().querySelector('[data-retry]');if(rt)rt.onclick=async()=>{const {error}=await sb.rpc('retry_failed_invoices');toast(error?error.message:'Faktur gagal dimasukkan lagi ke antrian');admSync()};
