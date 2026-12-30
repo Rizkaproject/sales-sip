@@ -262,7 +262,7 @@ async function jobStock(t0: number) {
       continue;
     }
     // phase avail: stok siap jual
-    const r = await acc("item/list.do", { fields: "no,availableToSell,suspended,unit1,unit2,ratio2,unitPrice", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc" });
+    const r = await acc("item/list.do", { fields: "no,availableToSell,suspended,unit1,unit2,ratio2,unitPrice,defaultDiscount", "sp.page": st.page, "sp.pageSize": PAGE, "sp.sort": "id|asc" });
     const now = new Date().toISOString();
     // deno-lint-ignore no-explicit-any
     const rows = (r.d ?? []).map((x: any) => ({
@@ -270,6 +270,8 @@ async function jobStock(t0: number) {
       unit: x.unit1?.name ?? null, unit2: x.unit2?.name ?? null, ratio2: x.unit2 ? Number(x.ratio2 ?? 0) || null : null,
       // harga jual per satuan dasar (unit 1) dari data barang Accurate, untuk form pesanan sales
       unit_price: x.unitPrice != null ? Number(x.unitPrice) : null,
+      // diskon default barang di Accurate (teks, bisa bertingkat "10+5"), terisi otomatis di form pesanan
+      default_disc: x.defaultDiscount ? String(x.defaultDiscount) : null,
     }));
     if (rows.length) await db.from("items").upsert(rows);
     pages++;

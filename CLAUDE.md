@@ -86,6 +86,8 @@ Pemilik/pengguna utama: Riska (admin). Balas dalam **Bahasa Indonesia**, santai,
 
 - **Info faktur diubah** (30 Des 2026): kotak "Data sedang diperbarui" di Beranda (semua pengguna) kalau ≥20 faktur sedang ditarik ulang (`resync_info()`); daftar 50 perubahan nilai terakhir di Admin → Sinkron Accurate (tabel `invoice_changes`, hanya admin), dicatat oleh job `detail` mulai tanggal pasang.
 
+- **Diskon default & Cek lagi** (30 Des 2026, masukan No 8 & 9): kolom diskon di form pesanan terisi dari `defaultDiscount` barang di Accurate (`items.default_disc`, job `stock`), tetap bisa diubah. Pesanan tertahan punya tombol **Cek lagi** (`order_recheck`, pembuat pesanan atau admin): kalau sudah lolos batas piutang langsung antri kirim (bila kirim otomatis menyala), tanpa persetujuan admin (keputusan admin).
+
 ## Hal yang masih terbuka
 - Target margin 11,7% — belum dikonfirmasi Riska.
 - NYYHY 1KV digabung ke NYYHY atau tidak — belum dijawab.

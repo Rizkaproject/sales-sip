@@ -1642,13 +1642,13 @@ const GUDANG=['HRC','KEN','SBY']; // gudang yang ditampilkan
 const gudangPilih=()=>{let v=[];try{v=JSON.parse(localStorage.getItem('sip.gudang'))||[]}catch(e){}v=GUDANG.filter(g=>v.includes(g));return v.length?v:GUDANG.slice()};
 const hpStok=()=>window.matchMedia('(max-width:760px)').matches;
 function parseItem(x){
- const [no,name,cat,qty,avail,unit,wh,unit2,ratio2,price]=x,nm=String(name||'');
+ const [no,name,cat,qty,avail,unit,wh,unit2,ratio2,price,ddisc]=x,nm=String(name||'');
  const pj=nm.match(/@\s*([\d.,]+)\s*([A-Za-z]+)/),len=pj?num(pj[1].replace(',','.')):0,lu=pj?pj[2].toUpperCase():'';
  const isM=/^(M|MTR|METER)$/.test(lu);
  const uk=nm.match(/(\d+\s*[xX]\s*\d+(?:[.,]\d+)?)\s*mm/);
  const last=nm.trim().split(/\s+/).pop();const warna=pj&&/^[A-Z]{2,3}$/.test(last)?last:'';
  const w=wh||{},q=GUDANG.reduce((a,g)=>a+num(w[g]),0);
- return {no,name:nm,cat:cat||'Tanpa kategori',qty:q,avail:avail==null?null:num(avail),unit:unit||'',unit2:unit2||'',ratio2:num(ratio2),price:num(price)>0?num(price):null,wh:w,
+ return {no,name:nm,cat:cat||'Tanpa kategori',qty:q,avail:avail==null?null:num(avail),unit:unit||'',unit2:unit2||'',ratio2:num(ratio2),price:num(price)>0?num(price):null,ddisc:ddisc||'',wh:w,
   panjang:pj?`${pj[1]} ${isM?'M':lu}`:'',roll:isM&&len?q/len:null,ukuran:uk?uk[1].replace(/\s/g,'').toLowerCase()+'mm':'',warna,
   status:q>0?'Ready':q<0?'Negatif':'Kosong'};
 }
@@ -2095,7 +2095,7 @@ async function kjOrder(o,done){
    <label>Harga / ${esc(l.u2?l.it.unit2:l.it.unit)}<input readonly value="${rpF(lp(l))}" tabindex="-1"></label>
    <label>Diskon %<span class="dfw"><input type="text" autocomplete="off" data-d="${i}" value="${esc(l.dtxt||(l.disc?String(l.disc).replace('.',','):''))}" placeholder="0 atau 10+5"><button type="button" class="dplus" data-dp="${i}" aria-label="Tambah tingkat diskon">+</button></span></label></div>
    <div class="ols">Subtotal <b>${rpF(la(l))}</b>${l.disc?` <small class="sub">(sebelum diskon ${rpF(l.qty*lp(l))}${l.dtxt?` · diskon ${esc(l.dtxt)} = ${dpf(l.disc)}%`:''})</small>`:''}</div></div>`).join('')}</div>
-   <div class="otot"><span>${lines.length} barang${gross>tot?` · diskon ${rpF(gross-tot)}`:''}</span><b>Total ${rpF(tot)}</b></div>${cr&&cr.checked&&!(cr.reasons||[]).length&&cr.room!=null&&tot>cr.room?`<p class="warn" style="margin:6px 0 0">Total ini melebihi sisa batas piutang toko (${rpF(Math.max(0,cr.room))}). Pesanan akan <b>ditahan</b> sampai admin menyetujui.</p>`:''}<p class="sub" style="font-size:12px;margin:2px 0 0">Harga jual dari data barang di Accurate, sudah termasuk PPN. Total final tetap mengikuti Pesanan Penjualan di Accurate.</p>`;
+   <div class="otot"><span>${lines.length} barang${gross>tot?` · diskon ${rpF(gross-tot)}`:''}</span><b>Total ${rpF(tot)}</b></div>${cr&&cr.checked&&!(cr.reasons||[]).length&&cr.room!=null&&tot>cr.room?`<p class="warn" style="margin:6px 0 0">Total ini melebihi sisa batas piutang toko (${rpF(Math.max(0,cr.room))}). Pesanan akan <b>ditahan</b> sampai admin menyetujui.</p>`:''}<p class="sub" style="font-size:12px;margin:2px 0 0">Harga jual dan diskon awal dari data barang di Accurate (diskon boleh diubah). Harga sudah termasuk PPN. Total final tetap mengikuti Pesanan Penjualan di Accurate.</p>`;
   el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{lines.splice(+b.dataset.x,1);drawL()});
   el.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{lines[+x.dataset.q].qty=Math.max(0,num(x.value));drawL()});
   el.querySelectorAll('[data-d]').forEach(x=>x.onchange=()=>{const l=lines[+x.dataset.d],r=parseDisc(x.value);
@@ -2109,7 +2109,7 @@ async function kjOrder(o,done){
   const res=items.filter(x=>ws.every(w=>(x.no+' '+x.name).toLowerCase().includes(w))).slice(0,25);
   el.innerHTML=res.length?res.map((x,i)=>`<button data-i="${i}"${x.price==null?' disabled':''}><b>${esc(x.name)}</b>${x.price!=null?`<span class="pill kjty">${rpF(x.price)}/${esc(x.unit)}</span>`:'<span class="pill kjno">Belum ada harga</span>'}<small>${esc(x.no)} · Siap jual ${x.avail==null?'–':mtr(x.avail)+' '+esc(x.unit)}${x.unit2&&x.ratio2?` (${mtr(x.avail/x.ratio2)} ${esc(x.unit2)})`:''}</small></button>`).join(''):'<p class="sub">Barang tidak ditemukan.</p>';
   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const it=res[+b.dataset.i];if(lines.some(l=>l.it.no===it.no)){toast('Barang ini sudah ada di pesanan');return}
-   lines.push({it,qty:1,u2:!!(it.unit2&&it.ratio2&&/^(M|MTR|METER)$/i.test(it.unit)),disc:0});m.querySelector('#oq').value='';drawR();drawL();
+   const d=parseDisc(it.ddisc);lines.push({it,qty:1,u2:!!(it.unit2&&it.ratio2&&/^(M|MTR|METER)$/i.test(it.unit)),disc:d.ok?d.eff:0,dtxt:d.ok&&d.tiers.length>1?d.tiers.join('+'):''});m.querySelector('#oq').value='';drawR();drawL();
    const q=m.querySelectorAll('[data-q]');if(q.length)q[q.length-1].focus()})};
  let t;m.querySelector('#oq').oninput=()=>{clearTimeout(t);t=setTimeout(drawR,150)};drawL();m.querySelector('#oq').focus();
  m.querySelector('#oadd').onclick=()=>{const q=m.querySelector('#oq');q.scrollIntoView({block:'center'});q.focus()};
@@ -2130,7 +2130,7 @@ async function kjOrder(o,done){
   if(error){er.textContent=error.message;b.disabled=false;b.textContent=`Simpan pesanan (${lines.length} barang)`;return}
   const set=await sb.from('settings').select('value').eq('key','order_auto_send').maybeSingle(),auto=!!(set.data&&set.data.value===true);
   m.remove();const held=cr&&cr.checked&&((cr.reasons||[]).length||(cr.room!=null&&num(data.total)>cr.room));if(done)done(data);
-  info('Pesanan tersimpan',`<p style="margin:0 0 6px">${lines.length} barang · <b>${rpF(data.total)}</b></p>`+(held?'<p class="warn">Pesanan <b>ditahan</b> karena batas piutang, belum dikirim ke Accurate. Admin akan memutuskan.</p>'+(window.Notification&&Notification.permission==='granted'?'':'<p><b>Notifikasi HP ini belum menyala.</b> Ketuk lingkaran inisial di kanan atas untuk menyalakan, supaya diingatkan.</p>'):!o.no&&o.pid?'<p class="sub">Toko masih calon pelanggan. Pesanan dikirim setelah admin membuat pelanggannya di Accurate.</p>':auto?'<p class="sub">Sedang antri ke Accurate. Biasanya terkirim dalam <b>±1 menit</b>. Jangan simpan ulang. Cek statusnya di tab <b>Pesanan</b>.</p>':'<p class="sub">Admin akan memproses pesanan ini. Jangan simpan ulang.</p>')+(o.visit?'<p><b>Selanjutnya:</b> tekan <b>Check-out</b> saat selesai di toko.</p>':''))};
+  info('Pesanan tersimpan',`<p style="margin:0 0 6px">${lines.length} barang · <b>${rpF(data.total)}</b></p>`+(held?'<p class="warn">Pesanan <b>ditahan</b> karena batas piutang, belum dikirim ke Accurate. Admin akan memutuskan. Kalau toko sudah bayar, buka pesanan ini di tab <b>Pesanan</b> lalu tekan <b>Cek lagi</b>.</p>'+(window.Notification&&Notification.permission==='granted'?'':'<p><b>Notifikasi HP ini belum menyala.</b> Ketuk lingkaran inisial di kanan atas untuk menyalakan, supaya diingatkan.</p>'):!o.no&&o.pid?'<p class="sub">Toko masih calon pelanggan. Pesanan dikirim setelah admin membuat pelanggannya di Accurate.</p>':auto?'<p class="sub">Sedang antri ke Accurate. Biasanya terkirim dalam <b>±1 menit</b>. Jangan simpan ulang. Cek statusnya di tab <b>Pesanan</b>.</p>':'<p class="sub">Admin akan memproses pesanan ini. Jangan simpan ulang.</p>')+(o.visit?'<p><b>Selanjutnya:</b> tekan <b>Check-out</b> saat selesai di toko.</p>':''))};
 }
 function info(judul,html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card"><h3>${esc(judul)}</h3>${html}<div class="row-actions" style="margin-top:12px"><button class="pri" id="cx">OK</button></div></div>`;document.body.appendChild(m);m.querySelector('#cx').onclick=()=>m.remove()}
 // Ringkas pesanan sebagai teks (untuk disalin ke WA / catatan)
@@ -2191,12 +2191,13 @@ function kjOrderView(o){
   <div class="tw"><table class="kjsum"><thead><tr><th>Barang</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Diskon</th><th class="r">Jumlah</th></tr></thead><tbody>${ls.map(l=>`<tr><td><b>${esc(l.item_name)}</b><small class="sub" style="display:block">${esc(l.item_no)}</small></td><td class="r">${mtr(l.qty)} ${esc(l.unit)}</td><td class="r">${rpF(l.price)}</td><td class="r">${num(l.disc_pct)?(l.disc_text?esc(l.disc_text)+'%<br><small class="sub">= '+Number(l.disc_pct).toLocaleString('id-ID',{maximumFractionDigits:3})+'%</small>':mtr(l.disc_pct)+'%'):'–'}</td><td class="r">${rpF(l.amount)}</td></tr>`).join('')}</tbody>
   <tfoot><tr><td colspan="4"><b>Total (termasuk PPN)</b></td><td class="r"><b>${rpF(o.total)}</b></td></tr></tfoot></table></div>
   ${o.note?`<p><b>Catatan:</b> ${esc(o.note)}</p>`:''}
-  ${o.send_error&&o.send_status!=='terkirim'?`<div class="card warn" style="margin:8px 0"><b>${esc(SEND_O[o.send_status]?SEND_O[o.send_status][0]:'Catatan kirim')}:</b> ${esc(o.send_error)}${o.send_status==='tertahan'?'<br><small>Pesanan ini tidak dikirim ke Accurate. '+(adm?'Kalau disetujui (misalnya toko sudah bayar), klik "Kirim tetap ke Accurate". Kalau tidak, batalkan pesanan.':'Admin akan memutuskan apakah pesanan tetap dikirim.')+'</small>':''}${o.send_status==='cek'?'<br><small>Buka Accurate dan cari pesanan dengan keterangan "Pesanan web #'+o.id+'". Kalau sudah ada, isi nomornya di bawah lalu klik "Tandai sudah diproses". Kalau belum ada, klik "Kirim ulang".</small>':''}</div>`:''}
+  ${o.send_error&&o.send_status!=='terkirim'?`<div class="card warn" style="margin:8px 0"><b>${esc(SEND_O[o.send_status]?SEND_O[o.send_status][0]:'Catatan kirim')}:</b> ${esc(o.send_error)}${o.send_status==='tertahan'?'<br><small>Pesanan ini tidak dikirim ke Accurate. '+(adm?'Kalau disetujui (misalnya toko sudah bayar), klik "Kirim tetap ke Accurate". Kalau tidak, batalkan pesanan.':'Kalau toko sudah bayar, tekan "Cek lagi". Kalau belum, admin yang memutuskan.')+'</small>':''}${o.send_status==='cek'?'<br><small>Buka Accurate dan cari pesanan dengan keterangan "Pesanan web #'+o.id+'". Kalau sudah ada, isi nomornya di bawah lalu klik "Tandai sudah diproses". Kalau belum ada, klik "Kirim ulang".</small>':''}</div>`:''}
   <p>Status: <span class="pill ${ST_O[o.status][1]}">${ST_O[o.status][0]}</span> ${sendPill(o)}${o.processed_by?` <small class="sub">oleh ${esc(o.processed_by)}</small>`:''}${o.accurate_no?` · No. Accurate <b>${esc(o.accurate_no)}</b>`:''}</p>
   ${adm&&o.status==='baru'&&!busy?`<label class="lbl">No. Pesanan Penjualan di Accurate <small>(boleh kosong)</small><input id="oan" placeholder="Misalnya 2612.0001/WEB"></label>`:''}
   <div class="err" id="ovr"></div><div class="row-actions" style="margin-top:12px">
    <button id="ocp">Salin teks</button>
    ${o.accurate_id&&o.status!=='batal'?'<button class="pri" id="opdf">Unduh PDF</button>':''}
+   ${o.send_status==='tertahan'&&o.status==='baru'&&(adm||mine)?'<button class="pri" id="ochk">Cek lagi</button>':''}
    ${canSend?`<button class="pri" id="osend">${o.send_status==='tertahan'?'Kirim tetap ke Accurate':o.send_status==='gagal'||o.send_status==='cek'?'Kirim ulang ke Accurate':'Kirim ke Accurate'}</button>`:''}
    ${adm&&o.status==='baru'&&!busy?'<button id="odone">Tandai sudah diproses</button>':''}
    ${adm&&o.status!=='baru'&&!busy?'<button id="oback">Kembalikan ke Baru</button>':''}
@@ -2208,6 +2209,9 @@ function kjOrderView(o){
  const set=async(s,no)=>{const {error}=await sb.rpc('order_set_status',{p_id:o.id,p_status:s,p_accurate_no:no||null});if(error){m.querySelector('#ovr').textContent=error.message;return}m.remove();toast('Status pesanan diperbarui');kjPesanan()};
  const d=m.querySelector('#odone');if(d)d.onclick=()=>set('diproses',m.querySelector('#oan').value);
  const bk=m.querySelector('#oback');if(bk)bk.onclick=()=>set('baru');
+ const ck=m.querySelector('#ochk');if(ck)ck.onclick=async()=>{ck.disabled=true;ck.textContent='Mengecek…';const {data,error}=await sb.rpc('order_recheck',{p_id:o.id});
+  if(error){m.querySelector('#ovr').textContent=error.message;ck.disabled=false;ck.textContent='Cek lagi';return}
+  m.remove();if(data.ok){toast(data.auto?'Sudah lolos batas. Masuk antrian kirim, ±1 menit':'Sudah lolos batas. Menunggu diproses admin')}else{info('Masih tertahan',`<p>Toko masih melewati batas piutang. Alasan terbaru ada di pesanan ini.</p>${data.synced_at?`<p class="sub">Data piutang per ${tglK(data.synced_at)} ${jam(data.synced_at)}. Pembayaran sesudah itu belum terbaca.</p>`:''}`)}kjPesanan()};
  const os=m.querySelector('#osend');if(os)os.onclick=async()=>{if(o.send_status==='cek'&&!confirm('Sudah dicek di Accurate dan pesanan ini BELUM ada? Kalau sudah ada, jangan kirim ulang supaya tidak dobel.'))return;if(o.send_status==='tertahan'&&!confirm('Pesanan ini melewati batas piutang:\n'+(o.send_error||'')+'\n\nTetap kirim ke Accurate? (Accurate bisa saja tetap menolak.)'))return;if(o.send_status!=='cek'&&o.send_status!=='tertahan'&&!confirm('Kirim pesanan ini ke Accurate sekarang? Akan dibuat Pesanan Penjualan dengan nomor /WEB.'))return;os.disabled=true;const {error}=await sb.rpc('order_send',{p_id:o.id});if(error){m.querySelector('#ovr').textContent=error.message;os.disabled=false;return}m.remove();toast('Pesanan masuk antrian kirim, ±1 menit');kjPesanan()};
  const bt=m.querySelector('#obat');if(bt)bt.onclick=()=>{if(confirm('Batalkan pesanan ini?'))set('batal')};
 }
